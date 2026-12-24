@@ -216,7 +216,7 @@ ZIP 名称使用分享时的时间戳，例如 Game-20261218-173552-031.zip。�
 
 
 
-mGBA 0.10.5 源码归档位于 app/src/main/cpp，构建时校验 SHA-256。Zui Compose 1.0.1 随工程保存在 vendor。许可文件位于 app/src/main/assets/licenses。安装包不附带游戏。
+mGBA 0.10.5 源码归档位于 app/src/main/cpp，构建时校验 SHA-256。Zui Compose 1.0.1 随工程保存在 vendor。许可文件位于 app/src/main/assets/licenses。安装包不附带游戏。签名材料默认在 `E:\FOL\signing\android`，文件构成与证书指纹见[项目首页](../README.md#android-签名文件)，可用 `-SigningDir` 改写。
 
 ## 关于与使用声明
 

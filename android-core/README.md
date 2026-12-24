@@ -18,7 +18,7 @@
 
 ## 构建
 
-安卓工具箱与NDS模拟器分别构建、签名与发布。
+安卓工具箱与NDS模拟器分别构建、签名与发布。签名材料默认在 `E:\FOL\signing\android`，文件构成与证书指纹见[项目首页](../README.md#android-签名文件)，可用 `-SigningDir` 改写。
 
 
 ```powershell

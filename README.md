@@ -16,11 +16,28 @@
 请完整克隆仓库。首次构建需要联网获取依赖。六个应用的构建产物统一输出到 `E:\Soda`，可用 `build.cmd` 的第二个参数、`-DSODA_OUTPUT_DIR`（Windows）或 `-OutputDir`（Android）改写。构建目录中的原始文件仍照常生成，供测试脚本使用。
 
 - Windows 11 x64 需要 Visual Studio 的 C++ 桌面开发工作负载、Windows 11 SDK、CMake、Ninja 和 Python 3。三个目标分别输出 `汽水盒子.exe`、`汽水GBA模拟器.exe` 和 `汽水NDS模拟器.exe`，盒子旁边的 `SodaArchive.dll`、`7-Zip-License.txt` 与各自同名的 `-说明.md` 会一并同步。分发时还需按[构建说明](win-cpp/docs/BUILD.md)携带依赖和许可声明。
-- Android 使用 Android Studio JBR，设置 `JAVA_HOME` 和 `ANDROID_HOME`。准备 SDK 37、Build Tools 36.0.0、NDK 28.2.13676358 和 CMake 3.22.1。默认生成调试包，`.\build.ps1 -Variant Release` 生成发布包，用 `E:\FOL\signing` 中的正式材料签名后以 `汽水盒子.apk`、`汽水GBA模拟器.apk`、`汽水NDS模拟器.apk` 输出到 `E:\Soda`。签名目录可用 `-SigningDir` 改写。未签名包仍在各目录的 `app/build/outputs/apk`。
+- Android 使用 Android Studio JBR，设置 `JAVA_HOME` 和 `ANDROID_HOME`。准备 SDK 37、Build Tools 36.0.0、NDK 28.2.13676358 和 CMake 3.22.1。默认生成调试包，`.\build.ps1 -Variant Release` 生成发布包并签名，输出 `汽水盒子.apk`、`汽水GBA模拟器.apk`、`汽水NDS模拟器.apk` 到 `E:\Soda`。未签名包仍在各目录的 `app/build/outputs/apk`。
 - Android NDS 使用 android-core 的 Gradle Wrapper 和 `:soda`、`:ndscore` 模块。两者引用 android-gba 中的部分共享代码和 ZUI。Android 还会使用 win-cpp 中的图标。Windows 投屏源码位于 `win-cpp/flash/upstream`。另见[联机服务](android-gba/relay/README.md)和[远程控制](win-cpp/remote/README.md)。
+
+### Android 签名文件
+
+签名材料放在仓库外，默认目录 `E:\FOL\signing\android`，可用 `.\build.ps1 -SigningDir <目录>` 或 `tools/publish-apk.ps1 -SigningDir` 改写。三个文件缺一不可：
+
+| 文件 | 用于 | 别名 | 密码 |
+| --- | --- | --- | --- |
+| `debug.keystore` | 汽水盒子（`com.jdjy.litebox`） | `androiddebugkey` | `android`，Android 调试库的固定默认值 |
+| `RapidGBA.p12` | 汽水GBA模拟器（`com.jdjy.rapidgba`）与汽水NDS模拟器（`com.jdjy.soda`） | `rapidgba` | 见下一行 |
+| `RapidGBA.p12.password` | 存放上表的库密码与密钥密码，单行，两者相同 | — | 文件内容即密码 |
+
+签名后脚本会用 `apksigner verify --print-certs` 核对证书 SHA-256，与既有发布版本不符即中止，不写入输出目录：
+
+- 汽水盒子：`fc61247a43000371fc7d4e5325136393d7e32857d28c93693ce94b04908df9fd`
+- 汽水GBA模拟器、汽水NDS模拟器：`ec6dd3f5a49e498e27c9a6343ea27347fda55d83e9e448fadb297e73124df226`
+
+换机或恢复签名材料用同目录的 `AndroidSigning.ps1`，`pwsh -NoProfile -File AndroidSigning.ps1 Verify` 可只读核对两份证书。该目录已在 `.gitignore` 中排除，请勿提交，也不要放进 APK、用户下载包或公开镜像。
 
 ## 公开和分发前
 
-本仓库不包含原发布密钥和密码。请在仓库外保管自己的签名材料。原 Android 包名和 Windows 数据目录保留用于兼容。自行发布时请检查包名、更新渠道、服务地址、联系方式和收款二维码。
+本仓库不包含原发布密钥和密码，签名材料按[上文](#android-签名文件)放在仓库外。原 Android 包名和 Windows 数据目录保留用于兼容。自行发布时请检查包名、更新渠道、服务地址、联系方式和收款二维码。
 
 项目自有代码的开源许可证尚待确定。第三方依赖、模拟器核心、字体、图片和音视频组件需分别核对许可及再分发条件，并保留相应声明。

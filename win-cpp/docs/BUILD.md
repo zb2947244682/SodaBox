@@ -8,13 +8,20 @@
 
 ## 分别构建
 
-见[项目首页](../../README.md)。在本目录执行 `.\build.cmd core`、`.\build.cmd gba` 或 `.\build.cmd nds`，输出位于 build。脚本只构建选定目标及依赖，不执行安装或签名。
+见[项目首页](../../README.md)。在本目录执行 `.\build.cmd core`、`.\build.cmd gba` 或 `.\build.cmd nds`，输出位于 build。链接完成后按 `SODA_OUTPUT_DIR`（默认 `E:\Soda`）复制一份到统一目录，构建目录原文件保留给测试脚本。脚本只构建选定目标及依赖，不执行安装或签名。
+
+改写统一输出目录的两种方式：
+
+- `.\build.cmd core E:\其他目录`，第二个参数会传给 CMake。
+- `cmake -S . -B build -DSODA_OUTPUT_DIR=E:/其他目录`，之后照常 `cmake --build`。
+
+该值写入 CMakeCache。改为其他路径后再执行不带参数的 `build.cmd` 不会自动复位，需要显式传回 `E:/Soda`。
 
 ## 依赖和交付
 
 - SQLite 3.50.4 来自 [SQLite 官方 amalgamation](https://www.sqlite.org/2025/sqlite-amalgamation-3500400.zip)，原 ZIP SHA-256 为 `1D3049DD0F830A025A53105FC79FD2AB9431AEA99E137809D064D8EE8356B032`。third_party 下保留公共领域的 sqlite3.c 和 sqlite3.h。构建无需联网。禁用动态扩展加载，C 文件以 /O1 编译。
 - 应用使用 /MT，C++23，Release /O2。app.rc 引入自制的多尺寸应用 ICO 和版本信息。操作图标在 src/icons.cpp 中以路径定义，随代码编入 EXE。输入法接口使用 IMM32。无需安装图标字体、下载素材或链接 COMDLG32、COMCTL32。app.manifest 提供 PerMonitorV2、长路径和系统兼容性声明。链接器生成并合并 UAC 声明。
-- Windows 分发汽水盒子.exe、汽水GBA模拟器.exe 及各自同名的 .md 说明。不要分发 build 中的检查工具和托盘探针。盒子目录还需包含 `SodaArchive.dll` 和 `7-Zip-License.txt`，用于加密压缩包支持及许可说明。发布脚本会同步这两个文件。运行时使用 Windows API、字体和 WIC 编解码器。远程协助页面与 Markdown 预览还需系统 WebView2 运行环境。此技术验证版没有签名或安装器。重新链接可能改变文件散列。
+- Windows 分发汽水盒子.exe、汽水GBA模拟器.exe 及各自同名的 .md 说明。`E:\Soda` 中的三个应用已按此布置，检查工具和托盘探针只留在 build，不复制。盒子目录还需包含 `SodaArchive.dll` 和 `7-Zip-License.txt`，用于加密压缩包支持及许可说明，构建时会自动同步。运行时使用 Windows API、字体和 WIC 编解码器。远程协助页面与 Markdown 预览还需系统 WebView2 运行环境。此技术验证版没有签名或安装器。重新链接可能改变文件散列。
 - 运行测试需要交互式 Windows 会话。隔离桌面、私有窗口站或系统托盘不可用时检查 CTest 的 Skipped 项。未在交互会话验证的构建不可宣称已覆盖这些场景。
 
 ### 下载与批量复制模块

@@ -195,3 +195,31 @@ foreach(product Soda SodaChecks)
 endforeach()
 target_link_options(Soda PRIVATE /MANIFEST:EMBED "/MANIFESTUAC:level='requireAdministrator' uiAccess='false'" "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/src/app.manifest" /OPT:REF /OPT:ICF)
 target_compile_definitions(SodaChecks PRIVATE SODA_CHECKS)
+
+# 六个应用共用一个输出目录。可用 -DSODA_OUTPUT_DIR=<路径> 覆盖。
+set(SODA_OUTPUT_DIR "E:/Soda" CACHE PATH "六个应用的统一输出目录")
+# 复制即可，构建目录仍保留原始目标文件，测试脚本继续按 build 路径读取。
+function(soda_publish target name)
+  add_custom_command(TARGET ${target} POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${SODA_OUTPUT_DIR}"
+    COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${target}>" "${SODA_OUTPUT_DIR}/${name}"
+    COMMENT "输出 ${name} 到 ${SODA_OUTPUT_DIR}"
+    VERBATIM)
+endfunction()
+
+soda_publish(SodaBox "汽水盒子.exe")
+soda_publish(RapidGBA "汽水GBA模拟器.exe")
+soda_publish(Soda "汽水NDS模拟器.exe")
+
+# 盒子还需同目录的归档库与许可声明，三个应用各附一份说明。
+add_custom_command(TARGET SodaBox POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_BINARY_DIR}/SodaArchive.dll" "${SODA_OUTPUT_DIR}/SodaArchive.dll"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_BINARY_DIR}/7-Zip-License.txt" "${SODA_OUTPUT_DIR}/7-Zip-License.txt"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/README.md" "${SODA_OUTPUT_DIR}/汽水盒子-说明.md"
+  VERBATIM)
+add_custom_command(TARGET RapidGBA POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/RapidGBA.md" "${SODA_OUTPUT_DIR}/汽水GBA模拟器-说明.md"
+  VERBATIM)
+add_custom_command(TARGET Soda POST_BUILD
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${soda}/README.md" "${SODA_OUTPUT_DIR}/汽水NDS模拟器-说明.md"
+  VERBATIM)

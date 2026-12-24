@@ -10,7 +10,8 @@ if /i "%~1"=="core" set "TARGET=SodaBox"
 if /i "%~1"=="gba" set "TARGET=RapidGBA"
 if /i "%~1"=="nds" set "TARGET=Soda"
 if not defined TARGET (
-    echo Usage: build.cmd core ^| gba ^| nds
+    echo Usage: build.cmd core ^| gba ^| nds [output-dir]
+    echo   Output goes to E:\Soda by default; pass a second argument to override.
     exit /b 2
 )
 if "%TARGET%"=="SodaBox" powershell.exe -NoProfile -ExecutionPolicy Bypass -File video-deps.ps1 || exit /b 1
@@ -18,6 +19,8 @@ if "%TARGET%"=="Soda" (
     python nds\prepare.py
     if errorlevel 1 exit /b 1
 )
-cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl || exit /b 1
+set "OUTARG="
+if not "%~2"=="" set "OUTARG=-DSODA_OUTPUT_DIR=%~2"
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl %OUTARG% || exit /b 1
 cmake --build build --target %TARGET% || exit /b 1
 exit /b 0

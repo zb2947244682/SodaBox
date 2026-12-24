@@ -1,6 +1,6 @@
 # 汽水GBA模拟器
 
-在本目录运行 `.\build.ps1` 生成调试 APK，或运行 `.\build.ps1 -Variant Release` 生成未签名发布包。输出在 `app/build/outputs/apk`。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
+在本目录运行 `.\build.ps1` 生成调试 APK，或运行 `.\build.ps1 -Variant Release` 签名发布。发布包以 `汽水GBA模拟器.apk` 输出到 `E:\Soda`，可用 `-OutputDir` 改写；未签名原包留在 `app/build/outputs/apk`。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
 
 ## 首次使用与扫描游戏
 

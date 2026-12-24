@@ -14,4 +14,4 @@
 
 ## 构建
 
-Windows 构建使用 Libretro 的 latest 下载地址，并按 packages.txt 检查 SHA-256。上游更新后如果校验失败，请将匹配的 melondsds_libretro.dll.zip 放入本目录的 build 子目录，或审查新版再更新校验值。
+Windows 构建使用 Libretro 的 latest 下载地址，并按 packages.txt 检查 SHA-256。上游更新后如果校验失败，请将匹配的 melondsds_libretro.dll.zip 放入本目录的 build 子目录，或审查新版再更新校验值。产物汇总到 `E:\Soda`，与其他五个应用同目录。

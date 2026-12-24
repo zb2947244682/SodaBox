@@ -1,6 +1,6 @@
 # 汽水NDS模拟器
 
-在本目录运行 `.\build.ps1` 生成调试 APK，或运行 `.\build.ps1 -Variant Release` 生成未签名发布包。输出在 `app/build/outputs/apk`。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
+在本目录运行 `.\build.ps1` 生成调试 APK，或运行 `.\build.ps1 -Variant Release` 签名发布。发布包以 `汽水NDS模拟器.apk` 输出到 `E:\Soda`，可用 `-OutputDir` 改写；未签名原包留在 `app/build/outputs/apk`。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
 
 [Windows 版](../win-cpp/nds/README.md)与 Android 版独立发布。两端只运行 NDS，GBA 游戏使用[汽水GBA模拟器](../android-gba/README.md)。安卓包名保留 `com.jdjy.soda`，覆盖安装需要相同签名。其他平台的文件不会自动删除。
 

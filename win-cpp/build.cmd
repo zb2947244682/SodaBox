@@ -1,0 +1,23 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+for /f "usebackq tokens=*" %%v in (`"%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe" -latest -prerelease -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath`) do set "VSROOT=%%v"
+if not defined VSROOT exit /b 1
+call "%VSROOT%\Common7\Tools\VsDevCmd.bat" -arch=x64 -host_arch=x64 || exit /b 1
+set "PATH=%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\CMake\bin;%VSROOT%\Common7\IDE\CommonExtensions\Microsoft\CMake\Ninja;%PATH%"
+set "TARGET="
+if /i "%~1"=="core" set "TARGET=SodaBox"
+if /i "%~1"=="gba" set "TARGET=RapidGBA"
+if /i "%~1"=="nds" set "TARGET=Soda"
+if not defined TARGET (
+    echo Usage: build.cmd core ^| gba ^| nds
+    exit /b 2
+)
+if "%TARGET%"=="SodaBox" powershell.exe -NoProfile -ExecutionPolicy Bypass -File video-deps.ps1 || exit /b 1
+if "%TARGET%"=="Soda" (
+    python nds\prepare.py
+    if errorlevel 1 exit /b 1
+)
+cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl || exit /b 1
+cmake --build build --target %TARGET% || exit /b 1
+exit /b 0

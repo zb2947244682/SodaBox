@@ -1,0 +1,611 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src ws: wss:; media-src blob:; base-uri 'none'; form-action 'none'">
+<title>汽水盒子 · 远程协助</title>
+<style>
+:root{color-scheme:light dark;--bg:#f3f6fb;--ink:#142238;--sub:#52657f;--card:white;--accent:#215fb6;--line:#d3dfed}
+@media(prefers-color-scheme:dark){:root{--bg:#171c28;--ink:#ecf2fc;--sub:#afbdd6;--card:#242b3b;--accent:#325f9c;--line:#374259}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif}
+main{max-width:780px;margin:auto;padding:18px}section,details{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:14px}
+h2,h3,p{margin:0 0 10px}p,small{color:var(--sub)}button,input,select{font:inherit;border-radius:10px;padding:10px 14px;border:1px solid var(--line);background:var(--card);color:inherit;min-height:44px}
+button,summary,select{cursor:pointer}button:hover{border-color:var(--accent)}button:disabled{opacity:.55}input{width:100%;margin:6px 0 12px}
+.primary{color:white;background:var(--accent);border:0}.danger{color:white;background:#b33947;border:0}.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+#serviceRow{display:flex;align-items:center;gap:10px;cursor:pointer;margin:0 0 14px;font-weight:600}
+#service{appearance:none;width:44px;min-height:24px;height:24px;padding:2px;margin:0;background:var(--sub);border-radius:18px;border:none;cursor:pointer}
+#service:checked{background:var(--accent)}
+#service:before{content:"";display:block;background:white;border-radius:50%;width:20px;height:20px}
+#service:checked:before{transform:translateX(20px)}
+#pairing{display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+#pairing>div{flex:1;min-width:205px}
+#qr{width:205px;height:205px;image-rendering:pixelated;border-radius:10px}
+#status{font-weight:600;margin:10px 0 18px;overflow-wrap:anywhere}#number{user-select:all;font:bold 19px/1.6 monospace;word-break:break-all;margin-bottom:10px}
+#stage{position:relative;background:#090d15;border-radius:12px;overflow:hidden;margin-bottom:10px}video{width:100%;height:min(56vh,65vw);display:block;outline:none;object-fit:contain;touch-action:none}
+#stage:fullscreen video,#stage.big video{height:100%}#stage.big{position:fixed;inset:0;z-index:4}#exit{position:absolute;top:8px;right:8px;opacity:.8}
+[hidden]{display:none!important}#stats{color:var(--sub);margin:10px 0;font-size:14px}label{display:block;margin-top:8px}#code{font-family:monospace;font-size:17px}
+body{font-size:14px}.shell{display:grid;grid-template-columns:190px minmax(0,1fr);min-height:100vh}
+aside{background:var(--card);border-right:1px solid var(--line);padding:24px 14px;display:flex;flex-direction:column}
+.identity{display:grid;justify-items:center;gap:4px;margin:6px 0 30px}.identity b{font-size:17px}.brand{display:grid;place-items:center;width:52px;height:52px;border-radius:17px;background:var(--accent);color:white;margin-bottom:8px}
+nav{display:grid;gap:7px}nav button{display:flex;gap:12px;align-items:center;justify-content:flex-start;font-weight:600;border:1px solid transparent;background:none;color:var(--sub);padding:11px 13px}
+nav button.chosen{background:color-mix(in srgb,var(--accent) 13%,transparent);color:light-dark(#164e9e,#adccff)}
+.sidefoot{display:flex;align-items:center;gap:9px;margin-top:auto;padding:16px 14px;color:var(--sub)}
+i{display:inline-block;border-radius:50%;width:8px;height:8px;background:#91a0b6}.online i,.device i{background:#27bd85}
+main{width:100%;max-width:900px;padding:26px 32px}h2,h3{margin:0}h2{font-size:22px}h3{font-size:16px}p{margin:7px 0 16px}
+.top,.setting,.joinrow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#secure{font-size:13px;color:var(--sub);border-radius:20px;border:1px solid var(--line);padding:4px 13px;background:var(--card)}
+.joinrow input{margin:0;min-width:100px;flex:1}.joinrow button{white-space:nowrap}
+section{padding:20px 22px;border-radius:14px}.hint{border:0;background:transparent;padding:10px 4px;color:var(--sub)}
+#status{font-size:14px;color:var(--sub);margin:5px 0 20px;font-weight:400}
+.actions{display:grid;gap:12px;grid-template-columns:1fr 1fr;margin-top:12px}
+.setting,.device{padding-top:14px;margin-top:16px;border-top:1px solid var(--line)}.device i{margin-right:10px}
+#quality{padding:12px 20px}#quality label{margin:0}#controls{margin:10px 0}#inputStatus{font-size:14px;color:var(--sub);padding:6px 0}
+#stage video:focus-visible{outline:2px solid #569bf1;outline-offset:-2px}
+#stopRow{position:sticky;bottom:0;padding:8px 0;background:var(--bg)}
+@media(max-width:700px){.shell{display:block}aside{padding:8px}.identity,.sidefoot{display:none}nav{display:flex;gap:2px;overflow-x:auto}nav button{font-size:13px;white-space:nowrap;padding:8px}nav svg{display:none}main{padding:14px}section{padding:14px}.joinrow{display:grid;grid-template-columns:1fr}.actions{grid-template-columns:1fr}}
+</style><div class="shell">
+<aside>
+<div class="identity"><div class="brand"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8m-4 0v-4M7 10h10m-3-3 3 3-3 3"/></svg></div>
+<b>汽水盒子</b><small>远程协助</small></div>
+<nav>
+<button data-pane="connect" class="chosen">远程连接</button>
+<button data-pane="transfer">文件传输</button>
+<button data-pane="prefs">连接设置</button>
+</nav>
+<div class="sidefoot"><i></i><span id="badge">本机待机</span></div>
+</aside>
+<main>
+<div class="top"><h2 id="heading">远程连接</h2><span id="secure">按次授权</span></div>
+<div role="status" id="status">等待连接</div>
+<label id="serviceRow"><input type="checkbox" role="switch" id="service" checked>是否启用远程服务</label>
+<div id="setup">
+<div id="connect">
+<section class="joinbox"><h3>连接另一台电脑</h3>
+<input id="guestPass" type="password" maxlength="128" placeholder="对方设置的访问密码（如有）" aria-label="访问密码" autocomplete="off">
+<button id="forget" hidden>忘记该电脑的密码</button>
+<div class="joinrow"><input id="code" aria-label="一次性连接码" spellcheck="false" autocomplete="off" maxlength="88" placeholder="输入一次性连接码"><button class="primary" id="join">请求连接</button></div></section>
+<section id="share"><h3>共享本机屏幕</h3><p>连接码仅本次有效。提前选屏时请设置至少 8 位访问密码。</p><input id="hostPass" type="password" maxlength="128" placeholder="设置本次访问密码" aria-label="设置本次访问密码" autocomplete="new-password">
+<div class="actions"><button id="create" class="primary">生成连接码</button><button id="preselect">提前选屏</button></div>
+<p>提前选屏后，五分钟内凭连接码和密码直接查看一次。键鼠需在电脑上单独开启。</p></section>
+<section class="hint"><b>本机授权</b><p>需要键鼠操作时，请共享整个显示器，连接后点「授权单个窗口」，切到目标窗口并按 Ctrl + Alt + F11。切换窗口即收回。</p></section>
+</div>
+<div id="transfer" hidden><section><h3>在手机与电脑间传文件</h3>
+<p>同一局域网内，先选择文件或保存位置，然后在手机端扫码。文件单独加密，无需共享屏幕。</p>
+<div class="actions"><button class="primary" data-local="5">发送文件到手机</button><button data-local="6">从手机接收文件</button></div></section>
+<section class="hint"><b>每次只传一个文件</b><p>二维码两分钟内有效。请勿转发，接收文件时选择未使用的新文件名。</p></section></div>
+<div id="prefs" hidden><section><h3>网络</h3>
+<label>登记与中继地址<input id="server" maxlength="256" autocomplete="off"></label>
+<div class="row"><button class="primary" id="save">保存地址</button><button id="reset">恢复默认</button></div>
+<label class="setting">连接方式<select id="policy"><option value="all">优先直连</option><option value="relay">强制中继</option></select></label>
+<p>优先使用局域网或公网直连。中继带宽有限，建议使用 720p。</p>
+</section></div></div>
+<section id="waiting" hidden><div id="pairing">
+<canvas id="qr" hidden aria-label="手机扫码连接"></canvas>
+<div><h3>一次性连接码</h3><div id="number"></div>
+<button id="copyCode" class="primary">复制连接码</button>
+<p>手机打开「汽水盒子 → 远程协助 → 扫码连接电脑」。两端服务地址需一致。连接码五分钟内有效，请勿转发。</p>
+</div></div></section>
+<section id="consent" hidden><h3>允许对方查看屏幕？</h3><p>选择屏幕后开始共享。请先关闭敏感窗口。系统声音需在选择时勾选。</p><button class="primary" id="allow">选择屏幕并共享</button></section>
+<div id="session" hidden>
+<div id="stage"><video id="picture" autoplay playsinline tabindex="0"></video><button id="exit" hidden>退出全屏</button></div>
+<div class="row"><button id="changeScreen" hidden>切换共享屏幕</button><button id="askScreen" hidden>请求切屏</button></div>
+<div id="files" hidden><div class="row"><input type="file" id="pick" hidden><button id="copyFile">复制文件 · Ctrl+C</button><button id="acceptFile" disabled>保存到本机 · Ctrl+V</button></div>
+<div id="incoming" style="overflow-wrap:anywhere"></div></div><div id="transferState" role="status"></div>
+<div id="stats">正在测量连接…</div>
+<div id="controls"><div id="inputStatus">仅查看画面</div><button id="grant" hidden>授权单个窗口</button></div><div class="row" id="viewer"><button id="full">全屏</button><button id="sound">开启声音</button></div>
+</div>
+<section id="quality"><div class="row">
+<label>画质 <select id="resolution"><option>540p</option><option selected>720p</option><option>1080p</option></select></label>
+<label>帧率 <select id="fps"><option>15</option><option selected>30</option><option>45</option><option>60</option></select></label>
+</div></section>
+<div id="stopRow" hidden><button id="stop" class="danger">结束会话</button></div>
+</main></div><script>
+'use strict';
+const $=id=>document.getElementById(id),text=t=>$('status').textContent=t,show=(id,on)=>$(id).hidden=!on;
+const defaultServer='ws://8.141.5.105:18017/meet', video=$('picture'), enc=new TextEncoder();
+const hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
+const random=()=>hex(crypto.getRandomValues(new Uint8Array(16)));
+let active=null;
+const native=window.chrome?.webview;
+const icons=['M3 5h18v12H3z M8 21h8 M12 17v4','M4 5h7l2 3h8v12H4z M8 14h9 M14 11l3 3-3 3','M4 6h7m4 0h5M4 12h2m4 0h10M4 18h9m4 0h3 M11 4v4 M6 10v4 M13 16v4'];
+function deviceId(){
+ let id=localStorage.getItem('remoteDeviceId');
+ if(!/^[0-9a-f]{32}$/.test(id||'')){
+  id=random();localStorage.setItem('remoteDeviceId',id)
+ }
+ return id
+}
+const normalizedCode=()=>$('code').value.replace(/[\s-]/g,'').toLowerCase();
+const guestDevice=()=>/^[a-f0-9]{64}$/.test(normalizedCode())?normalizedCode().slice(0,32):'';
+let lastDevice='';
+$('code').oninput=()=>{
+ const device=guestDevice();
+ if(device===lastDevice)return;
+ if(lastDevice)$('guestPass').value='';
+ lastDevice=device;show('forget',false);
+ if(device)native?.postMessage('recall '+device)
+};
+$('forget').onclick=()=>{
+ const device=guestDevice();
+ if(device)native?.postMessage('forget '+device);
+ $('guestPass').value='';show('forget',false)
+};
+function pane(name){
+ if(active)return;
+ for(const btn of document.querySelectorAll('nav button')){
+  const match=btn.dataset.pane===name;
+  btn.classList.toggle('chosen',match);show(btn.dataset.pane,match);
+  if(match)$('heading').textContent=btn.textContent
+ }
+ show('quality',name==='prefs');show('serviceRow',name==='connect'&&!!navigator.mediaDevices?.getDisplayMedia);
+ text(name==='connect'?'等待连接':name==='prefs'?'画质和连接方式将在下次连接时使用':'');
+}
+for(const [i,button] of [...document.querySelectorAll('nav button')].entries()){
+ button.insertAdjacentHTML('afterbegin','<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="'+icons[i]+'"/></svg>');
+ button.onclick=()=>pane(button.dataset.pane)
+}
+for(const button of document.querySelectorAll('[data-local]'))button.onclick=()=>native?.postMessage('local'+button.dataset.local);
+function sendData(c,m){
+ const dc=c?.dc;
+ if(dc?.readyState!=='open')return;
+ // Only intermediate pointer positions may be coalesced during file transfers.
+ if(m.type==='input'&&m.kind===0&&dc.bufferedAmount>32768)return;
+ if(dc.bufferedAmount>524288)return fail(c,'连接拥堵，已结束会话');
+ try{dc.send(JSON.stringify(m))}catch{fail(c,'数据通道中断，已结束会话')}
+}
+function control(c,enabled,epoch=0){
+ if(active!==c||!c)return;
+ const ready=c.pc?.connectionState==='connected'&&c.dc?.readyState==='open';
+ if(c.host&&enabled&&!ready)native?.postMessage('clear');
+ if(c.host&&enabled&&ready)epoch=c.sequence=(c.sequence||0)+1;
+ c.control=enabled=!!(enabled&&ready&&Number.isSafeInteger(epoch)&&epoch>0);
+ c.epoch=enabled?epoch:0;
+ show('grant',c.host&&!!native&&c.monitor&&ready);
+ $('grant').textContent=enabled?'收回键鼠权限':'授权单个窗口';
+ $('inputStatus').textContent=enabled?(c.host?'已授权 · 切换前台窗口或按 Ctrl + Alt + F11 收回':'键鼠已授权 · 点击画面后输入'):(c.host?(c.monitor?'仅查看 · 如需控制，请授权单个窗口':'当前仅共享窗口 · 请切换为整个显示器后授权键鼠'):'仅查看 · 请在被控电脑上授权键鼠');
+ $('secure').textContent=enabled?'键鼠已授权':'仅查看';
+ if(c.host)sendData(c,{type:'permission',enabled,epoch:c.epoch});
+}
+native?.addEventListener('message',e=>{
+ const msg=String(e.data),c=active;
+ if(msg==='saveFailed'){text('已连接，但无法保存访问密码');return}
+ if(msg.startsWith('saved ')){
+  if(!active&&guestDevice()===msg.slice(6,38)){
+   if(!$('guestPass').value)$('guestPass').value=msg.slice(39);
+   show('forget',true)
+  }
+  return
+ }
+ if(msg.startsWith('qr ')||msg.startsWith('qp ')){
+  const [,key,bits]=msg.split(' ');
+  if(!c?.host||!!c.locked!==msg.startsWith('qp ')||c.requested||key!==c.ticket||!bits||!/^[01]+$/.test(bits))return;
+  const size=Math.sqrt(bits.length),canvas=$('qr');
+  if(!Number.isInteger(size)||size<21||size>177)return;
+  canvas.width=canvas.height=(size+8)*6;
+  const g=canvas.getContext('2d');g.fillStyle='white';g.fillRect(0,0,canvas.width,canvas.height);
+  g.fillStyle='black';
+  for(let i=0;i<bits.length;i++)if(bits[i]==='1')g.fillRect((i%size+4)*6,(Math.floor(i/size)+4)*6,6,6);
+  show('qr',true);return
+ }
+ if(!c?.host)return;
+ if(msg==='armed')$('inputStatus').textContent='30 秒内切换到要授权的普通窗口，按 Ctrl + Alt + F11 确认。请确保目标窗口位于共享屏幕上。';
+ if(msg==='blocked')$('inputStatus').textContent='快捷键冲突，无法授权';
+ if(msg==='granted')control(c,true);
+ if(msg==='revoked')control(c,false);
+});
+$('grant').onclick=()=>{if(active?.host&&active.monitor&&active.pc?.connectionState==='connected'&&active.dc?.readyState==='open'&&!$('changeScreen').disabled)native?.postMessage(active.control?'clear':'arm')};
+function gesture(kind,x=0,y=0){
+ const c=active;if(c?.control&&!c.host)sendData(c,{type:'input',kind,x,y,epoch:c.epoch})
+}
+function pointer(e,kind){
+ const c=active;
+ if(!c?.control||c.host||!video.videoWidth)return;
+ const r=video.getBoundingClientRect(),scale=Math.min(r.width/video.videoWidth,r.height/video.videoHeight);
+ const w=video.videoWidth*scale,h=video.videoHeight*scale;
+ const x=(e.clientX-r.left-(r.width-w)/2)/w,y=(e.clientY-r.top-(r.height-h)/2)/h;
+ if((x<0||x>1||y<0||y>1)&&![2,4].includes(kind))return;
+ const unit=v=>Math.round(Math.max(0,Math.min(v,1))*65535);
+ e.preventDefault();gesture(kind,unit(x),unit(y))
+}
+video.onpointerdown=e=>{video.focus();video.setPointerCapture(e.pointerId);pointer(e,e.button===2?3:1)};
+video.onpointerup=e=>pointer(e,e.button===2?4:2);
+video.onpointercancel=e=>pointer(e,2);
+video.onpointermove=e=>pointer(e,0);
+video.oncontextmenu=e=>e.preventDefault();
+video.onwheel=e=>pointer(e,e.deltaY<0?5:6);
+video.onkeydown=e=>{
+ if(!active?.control||active.host||e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key.length===1)gesture(8,e.key.charCodeAt(0));
+ else if([8,13,35,36,37,38,39,40,46].includes(e.keyCode))gesture(7,e.keyCode);
+ else return;
+ e.preventDefault()
+};
+$('code').onkeydown=e=>{if(e.key==='Enter')$('join').click()};
+
+function address(){
+ const u=new URL($('server').value.trim());
+ if(!['ws:','wss:'].includes(u.protocol)||u.username||u.password||u.search||u.hash||!u.hostname||Number(u.port||0)<1025)throw Error('请输入带端口的 ws 或 wss 地址');
+ if(u.pathname==='/')u.pathname='/meet';
+ return u;
+}
+function clearTicket(c){
+ if(c)c.ticket=null;
+ $('qr').width=0;show('qr',false);$('number').textContent='';$('copyCode').textContent='复制连接码'
+}
+$('copyCode').onclick=async()=>{
+ const c=active;
+ if(!c?.ticket||c.requested)return;
+ try{
+  await navigator.clipboard.writeText($('number').textContent);
+  if(c===active&&c.ticket)$('copyCode').textContent='已复制'
+ }catch{
+  if(c!==active||!c.ticket)return;
+  const range=document.createRange();range.selectNodeContents($('number'));
+  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
+  $('copyCode').textContent='已选中，请按 Ctrl+C'
+ }
+};
+function reset(msg='等待连接'){
+ clearTicket(active);
+ const c=active;active=null;clearFiles(c);show('changeScreen',false);show('askScreen',false);
+ native?.postMessage('clear');pane('connect');$('badge').textContent=$('service').checked?'本机待机':'远程服务已关闭';$('secure').textContent='按次授权';document.body.classList.remove('online');
+ if(c){
+  clearInterval(c.ping);clearInterval(c.stats);clearTimeout(c.expire);clearTimeout(c.lost);
+  c.stream?.getTracks().forEach(t=>t.stop());c.pc?.close();c.ws?.close();
+ }
+ $('stats').textContent='正在测量连接…';video.srcObject=null;video.muted=true;$('number').textContent='';$('code').value='';
+ $('stage').classList.remove('big');if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});
+ for(const id of ['session','consent','waiting','stopRow','exit'])show(id,false);
+ show('setup',true);$('sound').textContent='开启声音';$('allow').disabled=false;text(msg)
+}
+function fail(c,msg){if(c===active) reset(msg)}
+async function transmit(c,value){
+ const iv=crypto.getRandomValues(new Uint8Array(12));
+ const bytes=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},c.key,enc.encode(JSON.stringify(value))));
+ if(c===active)c.ws.send('.'+btoa(String.fromCharCode(...iv,...bytes)))
+}
+async function message(c,data){
+ if(c!==active||data==='pong')return;
+ if(data[0]!=='.'){
+  const event=JSON.parse(data);
+  if(event.event==='unavailable')throw Error('连接码无效或已被使用');
+  if(event.event==='waiting'){if(!c.ready)text('等待对方输入连接码');return}
+  if(event.event!=='ready'||c.ready)throw Error('服务协议不匹配');
+  c.ready=true;c.credentials=event;
+  if(!c.host)await transmit(c,{kind:'hello',guest:c.nonce});
+  return
+ }
+ const bytes=Uint8Array.from(atob(data.slice(1)),ch=>ch.charCodeAt(0));
+ const raw=await crypto.subtle.decrypt({name:'AES-GCM',iv:bytes.slice(0,12)},c.key,bytes.slice(12));
+ if(c!==active)return;
+ const m=JSON.parse(new TextDecoder().decode(raw));
+ if(m.kind==='hello'&&c.host&&!c.other&&/^[a-f0-9]{32}$/.test(m.guest)){
+  c.other=m.guest;return transmit(c,{kind:'challenge',guest:c.other,host:c.nonce})
+ }
+ if(m.kind==='challenge'&&!c.host&&!c.other&&m.guest===c.nonce&&/^[a-f0-9]{32}$/.test(m.host)){
+  c.other=m.host;text('等待对方选择共享屏幕');
+  return transmit(c,{kind:'request',host:c.other,guest:c.nonce,policy:c.policy,quality:quality()})
+ }
+ if(m.host!==(c.host?c.nonce:c.other)||m.guest!==(c.host?c.other:c.nonce)||!c.other)return;
+ if(m.kind==='request'&&c.host&&!c.requested){
+   c.requested=true;
+   if(m.policy==='relay')c.policy='relay';
+   setQuality(m.quality);show('waiting',false);clearTicket(c);
+   if(c.stream)return shareScreen(c,c.stream);
+   show('consent',true);text('收到查看请求');return
+ }
+ if(m.kind==='offer'&&!c.host&&!c.pc){
+  if(m.policy==='relay')c.policy='relay';
+  prepare(c);await c.pc.setRemoteDescription({type:'offer',sdp:m.sdp});
+  await describe(c,await c.pc.createAnswer());return
+ }
+ if(m.kind==='answer'&&c.host&&c.pc?.signalingState==='have-local-offer'){
+  await c.pc.setRemoteDescription({type:'answer',sdp:m.sdp});return
+ }
+ if(m.kind==='ice'&&c.pc)await c.pc.addIceCandidate(m.candidate)
+}
+function signal(c,obj){
+ return transmit(c,{...obj,host:c.host?c.nonce:c.other,guest:c.host?c.other:c.nonce})
+}
+async function describe(c,desc){
+ await c.pc.setLocalDescription(desc);
+ await signal(c,{kind:desc.type,sdp:c.pc.localDescription.sdp,policy:c.policy});
+ c.described=true;
+ for(const candidate of c.queue)await signal(c,{kind:'ice',candidate});
+ c.queue=[]
+}
+function quality(){return {height:parseInt($('resolution').value),fps:Number($('fps').value)}}
+function setQuality(q){
+ if(!q||![540,720,1080].includes(q.height)||![15,30,45,60].includes(q.fps))return;
+ $('resolution').value=q.height+'p';$('fps').value=String(q.fps)
+}
+async function apply(c){
+ if(c!==active||!c.stream)return;
+ const q=quality(),track=c.stream.getVideoTracks()[0];
+ await track.applyConstraints({height:{max:q.height},width:{max:Math.ceil(q.height*16/9)},frameRate:{max:q.fps}});
+ const s=c.pc?.getSenders().find(t=>t.track===track);if(!s)return;
+ const p=s.getParameters();if(!p.encodings?.length)return;
+ p.encodings[0].maxBitrate=c.viaRelay?2400000:q.height===1080?6500000:3600000;
+ p.encodings[0].maxFramerate=q.fps;
+ p.degradationPreference='maintain-resolution';
+ await s.setParameters(p)
+}
+// A paste authorizes one local destination. Never read system clipboard in the background.
+const note=s=>$('transferState').textContent=s;
+const safeName=name=>typeof name==='string'&&name.length<=180&&/^[^\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]+$/u.test(name)&&!/[. ]$/.test(name)&&!/^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(name);
+function wire(c,type,fields={}){
+ if(active!==c||c.dc?.readyState!=='open')return;
+ c.dc.send(JSON.stringify({type,...fields}))
+}
+function offer(file){
+ const c=active;
+ if(!c?.desktop||!file||c.tx)return;
+ if(c.rx)return note('请等当前文件保存完毕');
+ if(!safeName(file.name)||file.size>2147483648)return note('请选择名称有效、大小不超过 2 GB 的文件');
+ const id=crypto.randomUUID();
+ c.out={id,file};
+ wire(c,'offer',{id,name:file.name,size:file.size});
+ note('等待对方粘贴 · '+file.name)
+}
+function clearFiles(c){
+ if(c){c.out=c.incoming=c.tx=null;const r=c.rx;c.rx=null;r?.sink?.abort().catch(()=>{})}
+ $('pick').value='';$('acceptFile').disabled=true;$('incoming').textContent='';note('');show('files',false)
+}
+$('copyFile').onclick=()=>$('pick').click();
+$('pick').onchange=e=>{offer(e.target.files[0]);e.target.value=''};
+document.addEventListener('paste',e=>{
+ if(!active?.desktop||e.target.matches('input,textarea')||!e.clipboardData?.files.length)return;
+ e.preventDefault();offer(e.clipboardData.files[0])
+});
+document.addEventListener('keydown',e=>{
+ if(!active?.desktop||!e.ctrlKey||e.altKey||e.repeat||e.target.matches('input,textarea,select'))return;
+ if(e.code==='KeyC'&&!String(getSelection())){e.preventDefault();$('pick').click()}
+ if(e.code==='KeyV'&&active.incoming){e.preventDefault();$('acceptFile').click()}
+});
+$('acceptFile').onclick=async()=>{
+ const c=active,r=c?.incoming;
+ if(!r||c.rx)return;
+ c.rx=r;$('acceptFile').disabled=true;
+ try{
+  const handle=await showSaveFilePicker({suggestedName:r.name});
+  if(active!==c||c.rx!==r)return;
+  r.sink=await handle.createWritable();
+  if(active!==c||c.rx!==r){await r.sink.abort();return}
+  r.bytes=0;r.chain=Promise.resolve();c.incoming=null;
+  wire(c,'pull',{id:r.id});note('正在接收 · '+r.name)
+ }catch{if(active===c&&c.rx===r){c.rx=null;$('acceptFile').disabled=false;note('未保存，请检查保存位置或浏览器文件权限')}}
+};
+async function transmitFile(c,o){
+ c.out=null;c.tx=o;
+ try{
+  for(let i=0;i<o.file.size;i+=16384){
+   const data=await o.file.slice(i,i+16384).arrayBuffer();
+   while(c.tx===o&&c.dc.readyState==='open'&&c.dc.bufferedAmount>131072)await new Promise(resolve=>setTimeout(resolve,20));
+   if(c.tx!==o||active!==c)return;
+   if(i%524288===0)note('正在发送 · '+Math.floor(i*100/o.file.size)+'%');
+   c.dc.send(data)
+  }
+  if(c.tx===o&&active===c){wire(c,'done',{id:o.id});note('已发送 · '+o.file.name)}
+ }catch{if(c===active){wire(c,'cancel',{id:o.id});note('发送中断')}}finally{c.tx=null}
+}
+function abortFile(c,r){
+ if(!r||c.rx!==r)return;
+ c.rx=c.incoming=null;r.sink?.abort().catch(()=>{});wire(c,'cancel',{id:r.id});
+ $('incoming').textContent='';note('文件传输已中止')
+}
+function receiveChunk(c,data){
+ const r=c.rx;
+ if(!r?.chain||r.end)return;
+ if(!data.byteLength||data.byteLength>16384||(r.bytes+=data.byteLength)>r.size||r.bytes-(r.written||0)>16777216)return abortFile(c,r);
+ r.chain=r.chain.then(async()=>{
+  if(c.rx!==r)return;
+  await r.sink.write(data);r.written=(r.written||0)+data.byteLength;
+  if(c.rx===r)note('正在接收 · '+Math.floor(100*r.written/r.size)+'%')
+ }).catch(()=>abortFile(c,r))
+}
+function transfer(c,m){
+ const r=c.rx;
+ if(m.type==='desktop'){c.desktop=true;show('files',true);show('changeScreen',c.host);show('askScreen',!c.host)}
+ if(!c.desktop)return;
+ if(m.type==='askScreen'&&c.host)note('对方请求切换显示器，请点击「切换共享屏幕」选择');
+ if(m.type==='offer'&&!r&&typeof m.id==='string'&&/^[a-f0-9-]{36}$/.test(m.id)&&safeName(m.name)&&Number.isSafeInteger(m.size)&&m.size>=0&&m.size<=2147483648){
+  c.incoming={id:m.id,name:m.name,size:m.size};
+  $('incoming').textContent='待粘贴 · '+m.name+' ('+m.size+' 字节)';$('acceptFile').disabled=false
+ }
+ if(m.type==='pull'&&typeof m.id==='string'){
+  if(c.out?.id===m.id)transmitFile(c,c.out);else wire(c,'cancel',{id:m.id})
+ }
+ if(m.type==='cancel'){if(c.tx&&c.tx.id===m.id){c.tx=null;note('传输已取消')}if(r&&m.id===r.id)abortFile(c,r)}
+ if(m.type==='done'&&r?.chain&&!r.end&&r.id===m.id){
+  r.end=true;if(r.bytes!==r.size)return abortFile(c,r);
+  r.chain.then(async()=>{
+   if(c.rx!==r)return;
+   await r.sink.close();
+   if(c.rx===r){c.rx=null;$('incoming').textContent='';note('已保存 · '+r.name)}
+  }).catch(()=>abortFile(c,r))
+ }
+}
+$('askScreen').onclick=()=>{wire(active,'askScreen');note('已请求对方选择其他显示器')};
+$('changeScreen').onclick=async()=>{
+ const c=active;if(!c?.host)return;
+ $('changeScreen').disabled=true;native?.postMessage('clear');control(c,false);
+ let next;
+ try{
+  next=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+  if(active!==c)return;
+  const old=c.stream,track=next.getVideoTracks()[0];
+  const sender=t=>c.pc.getSenders().find(s=>s.track===t);
+  const vs=sender(old.getVideoTracks()[0]);
+  const audio=next.getAudioTracks()[0];
+  if(c.audioSender)await c.audioSender.replaceTrack(audio||null);
+  else if(audio){audio.stop();next.removeTrack(audio)}
+  await vs.replaceTrack(track);if(active!==c)return;
+  old.getTracks().forEach(t=>t.stop());
+  c.stream=next;video.srcObject=next;next=null;
+  track.onended=()=>fail(c,'已停止共享');track.contentHint='detail';
+  c.monitor=track.getSettings().displaySurface==='monitor';control(c,false);note('已切换 · 请在共享的显示器上重新授权');
+  apply(c).catch(()=>{})
+ }catch(e){if(active===c&&next)fail(c,'切换失败，已结束共享');else if(active===c)note('保留原共享画面')}
+ finally{next?.getTracks().forEach(t=>t.stop());$('changeScreen').disabled=false}
+};
+
+function channel(c,dc){
+ c.dc=dc;dc.binaryType='arraybuffer';
+ dc.onopen=()=>{if(active!==c)return;wire(c,'desktop');if(c.host)control(c,false)};
+ dc.onclose=()=>{if(active===c){clearFiles(c);c.desktop=false;native?.postMessage('clear');control(c,false)}};
+ dc.onmessage=e=>{
+  if(c===active&&e.data instanceof ArrayBuffer)return receiveChunk(c,e.data);
+  if(c!==active||typeof e.data!=='string'||e.data.length>2048)return;
+  try{
+   const m=JSON.parse(e.data);transfer(c,m);
+   if(c.host&&m.type==='viewOnly'){native?.postMessage('clear');control(c,false)}
+   if(!c.host&&m.type==='permission')control(c,m.enabled===true,m.epoch);
+   if(c.host&&c.monitor&&c.control&&c.pc.connectionState==='connected'&&m.epoch===c.epoch&&m.type==='input'&&[m.kind,m.x,m.y].every(Number.isInteger))native?.postMessage('input '+m.kind+' '+m.x+' '+m.y);
+   if(c.host&&m.type==='quality'){setQuality(m);apply(c).catch(()=>text('当前设备无法使用此画质'))}
+  }catch{}
+ }
+}
+function prepare(c){
+ const u=c.url,server=u.hostname+':'+(Number(u.port)-1);
+ const pc=c.pc=new RTCPeerConnection({
+  iceServers:[{urls:'stun:'+server},{urls:['turn:'+server+'?transport=udp','turn:'+server+'?transport=tcp'],username:c.credentials.username,credential:c.credentials.credential}],
+  iceTransportPolicy:c.policy,bundlePolicy:'max-bundle'
+ });
+ c.queue=[];
+ if(c.host)channel(c,pc.createDataChannel('soda'));else pc.ondatachannel=e=>{
+  if(c.dc||e.channel.label!=='soda'){e.channel.close();return}
+  channel(c,e.channel)
+ };
+ pc.ontrack=e=>{if(active===c){video.srcObject=e.streams[0];video.play().catch(()=>{})}};
+ pc.onicecandidate=e=>{
+  if(c!==active||!e.candidate)return;
+  if(!c.described)c.queue.push(e.candidate);
+  else signal(c,{kind:'ice',candidate:e.candidate}).catch(()=>fail(c,'发送连接信息失败'))
+ };
+ pc.onconnectionstatechange=()=>{
+  if(c!==active)return;
+  const state=pc.connectionState;
+  if(state==='connected'){
+   if(c.remember){
+    native?.postMessage('store: '+c.remember);delete c.remember
+   }
+   clearTimeout(c.expire);clearTimeout(c.lost);clearInterval(c.stats);
+   show('session',true);show('changeScreen',c.host);show('quality',true);show('viewer',!c.host);show('consent',false);
+   $('badge').textContent='已连接';document.body.classList.add('online');control(c,false);
+   text(c.host?'正在共享屏幕':'已连接 · 正在查看');
+   c.stats=setInterval(()=>metrics(c).catch(()=>{}),1200);
+   if(c.host)apply(c).catch(()=>{});
+   else if(c.dc?.readyState==='open')wire(c,'viewOnly')
+  }else if(state==='failed'||state==='closed')fail(c,'连接已结束，请重新配对');
+  else if(state==='disconnected'){
+   native?.postMessage('clear');control(c,false);text('网络中断，正在恢复…');clearTimeout(c.lost);c.lost=setTimeout(()=>fail(c,'连接已中断'),12000)
+  }
+ };
+ text('正在协商连接…')
+}
+async function metrics(c){
+ const reports=await c.pc.getStats();if(c!==active)return;
+ let pair,rtp;
+ reports.forEach(r=>{
+  if(r.type==='transport'&&r.selectedCandidatePairId)pair=reports.get(r.selectedCandidatePairId);
+  if(r.type===(c.host?'outbound-rtp':'inbound-rtp')&&r.kind==='video')rtp=r
+ });
+ if(!pair)return;
+ const types=[pair.localCandidateId,pair.remoteCandidateId].map(id=>reports.get(id)?.candidateType);
+ const relay=types.includes('relay');
+ if(c.viaRelay!==relay){c.viaRelay=relay;if(c.host)apply(c).catch(()=>{})}
+ const route=relay?'中继':types.every(t=>t==='host')?'本地候选直连':'P2P 直连';
+ $('stats').textContent=[route,rtp?.frameWidth?rtp.frameWidth+' × '+rtp.frameHeight:'',rtp?.framesPerSecond!=null?rtp.framesPerSecond+' FPS':'',pair.currentRoundTripTime!=null?'往返 '+Math.round(pair.currentRoundTripTime*1000)+' ms':''].filter(Boolean).join(' · ')
+}
+async function start(host,preselect=false){
+ if(active||(host&&!$('service').checked))return;
+ const secret=host?random():normalizedCode();
+ if(!/^[0-9a-f]{32}([0-9a-f]{32})?$/.test(secret))return text('请输入完整的连接码');
+ const field=$(host?'hostPass':'guestPass');
+ const password=field.value;
+ if((preselect||secret.length===64||password)&&password.trim().length<8)return text('访问密码至少需要 8 位');
+ const c=active={host,locked:!!password,nonce:random(),policy:$('policy').value};
+ field.value='';$('guestPass').value='';
+ try{
+  const u=c.url=address();
+  const ticket=host&&password?deviceId()+secret:secret;
+  if(!host&&guestDevice()&&password)c.remember=guestDevice()+' '+password;
+  if(preselect){
+   const stream=await navigator.mediaDevices.getDisplayMedia({video:true,audio:true});
+   if(c!==active){stream.getTracks().forEach(t=>t.stop());return}
+   c.stream=stream;stream.getVideoTracks()[0].onended=()=>fail(c,'已停止共享');
+   $('secure').textContent='提前选屏 · 仅查看'
+  }
+  let pairing=ticket;
+  if(password){
+   const material=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+   pairing=hex(await crypto.subtle.deriveBits({name:'PBKDF2',salt:enc.encode('soda-remote:'+ticket),
+    iterations:600000,hash:'SHA-256'},material,256));
+  }
+  c.key=await crypto.subtle.importKey('raw',await crypto.subtle.digest('SHA-256',enc.encode('key:'+pairing)),'AES-GCM',false,['encrypt','decrypt']);
+  const room=hex(await crypto.subtle.digest('SHA-256',enc.encode('room:'+pairing)));
+  if(active!==c)return;
+  u.searchParams.set('room',room);u.searchParams.set('role',host?'host':'guest');
+  show('serviceRow',host);show('setup',false);show('quality',false);show('stopRow',true);show('waiting',host);$('code').value='';lastDevice='';show('forget',false);
+  if(host){
+   c.ticket=ticket;$('number').textContent=ticket.match(/.{4}/g).join('-');
+   native?.postMessage((c.locked?'qp ':'qr ')+ticket)
+  }
+  text('正在连接服务…');
+  c.expire=setTimeout(()=>fail(c,'连接码已过期'),300000);
+  const ws=c.ws=new WebSocket(u);
+  let queue=Promise.resolve();
+  ws.onmessage=e=>{queue=queue.then(()=>message(c,e.data)).catch(()=>fail(c,'配对失败，请检查连接码、密码和网络'))};
+  ws.onclose=()=>fail(c,'连接已关闭，请检查地址或重新配对');
+  c.ping=setInterval(()=>{if(ws.readyState===1)ws.send('ping')},20000);
+ }catch{fail(c,preselect&&!c.stream?'已取消屏幕选择或无法共享':'无法建立连接，请检查服务地址和系统组件')}
+}
+$('allow').onclick=async()=>{
+ const c=active;if(!c?.host||!c.requested||c.stream)return;
+ $('allow').disabled=true;
+ try{
+  await shareScreen(c,await navigator.mediaDevices.getDisplayMedia({video:true,audio:true}))
+ }catch{fail(c,'未授权屏幕共享，或当前设备不支持')}
+};
+async function shareScreen(c,stream){
+  if(c!==active){stream.getTracks().forEach(t=>t.stop());return}
+  c.stream=stream;
+  if(stream.getVideoTracks()[0]?.readyState!=='live')return fail(c,'共享已结束');
+  text('正在连接…');video.srcObject=stream;
+  const track=stream.getVideoTracks()[0];track.onended=()=>fail(c,'已停止共享');
+  c.monitor=track.getSettings().displaySurface==='monitor';track.contentHint='detail';
+  await apply(c);if(c!==active)return;prepare(c);
+  for(const t of stream.getTracks()){const sender=c.pc.addTrack(t,stream);if(t.kind==='audio')c.audioSender=sender}
+  await describe(c,await c.pc.createOffer())
+}
+$('preselect').onclick=()=>start(true,true);
+$('create').onclick=()=>start(true);$('join').onclick=()=>start(false);$('stop').onclick=()=>reset('会话已结束');
+$('sound').onclick=()=>{video.muted=!video.muted;video.play().catch(()=>{});$('sound').textContent=video.muted?'开启声音':'静音'};
+$('full').onclick=async()=>{
+ show('exit',true);
+ try{await $('stage').requestFullscreen()}catch{$('stage').classList.add('big')}
+};
+$('exit').onclick=()=>{if(document.fullscreenElement)document.exitFullscreen();$('stage').classList.remove('big');show('exit',false)};
+document.onfullscreenchange=()=>show('exit',!!document.fullscreenElement);
+$('save').onclick=()=>{try{localStorage.setItem('broker',address().href);text('地址已保存')}catch{text('请检查地址、端口和存储权限')}};
+$('reset').onclick=()=>{$('server').value=defaultServer;$('save').click()};
+for(const id of ['resolution','fps'])$(id).onchange=()=>{
+ const c=active;if(c?.host)apply(c).catch(()=>text('无法切换画质'));
+ else if(c?.dc?.readyState==='open')c.dc.send(JSON.stringify({type:'quality',...quality()}))
+};
+$('server').value=defaultServer;
+try{$('server').value=localStorage.getItem('broker')||defaultServer}catch{}
+function refreshService(){
+ const enabled=$('service').checked;
+ $('create').disabled=$('preselect').disabled=!enabled;
+ $('badge').textContent=enabled?'本机待机':'远程服务已关闭';
+ if(!enabled&&active?.host)reset('远程服务已关闭');
+}
+try{$('service').checked=localStorage.getItem('hostEnabled')!=='0'}catch{}
+$('service').onchange=()=>{
+ try{localStorage.setItem('hostEnabled',$('service').checked?'1':'0')}catch{}
+ refreshService()
+};
+show('serviceRow',!!navigator.mediaDevices?.getDisplayMedia);
+show('share',!!navigator.mediaDevices?.getDisplayMedia);
+refreshService();
+window.onpagehide=()=>reset();reset();
+</script></html>

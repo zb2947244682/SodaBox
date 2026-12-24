@@ -1,0 +1,62 @@
+# Local builds and releases
+/build/
+/build-*/
+/cmake-build-*/
+/out/
+/dist/
+/Debug/
+/Release/
+/x64/
+/CMakeFiles/
+/CMakeCache.txt
+/CMakeUserPresets.json
+/Testing/
+/build.ninja
+/.ninja_*
+/cmake_install.cmake
+/CTestTestfile.cmake
+/compile_commands.json
+*.[Ee][Xx][Ee]
+*.dll
+*.lib
+*.exp
+*.obj
+*.res
+*.pdb
+*.ilk
+*.idb
+*.tlog
+*.pch
+*.dmp
+*.ipdb
+*.iobj
+
+# Samples and temporary folders when tests run from the project root
+/icons-sample.png
+/overlay-sample.png
+/fixture-[0-9]*/
+/test-[0-9]*/
+
+# Editor and machine-specific state
+.vs/
+.vscode/
+.idea/
+*.suo
+*.user
+*.VC.db
+Thumbs.db
+Desktop.ini
+
+# Temporary files and private runtime data
+*.tmp
+*.log
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+/theme.txt
+
+# Vendored, hash-checked mGBA C sources
+!/third_party/mgba/core-0.10.5.tar.gz

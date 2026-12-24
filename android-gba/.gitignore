@@ -1,0 +1,14 @@
+.gradle/
+.kotlin/
+build/
+.cxx/
+local.properties
+*.apk
+*.jks
+*.keystore
+!app/src/debug/
+
+!gradle/wrapper/gradle-wrapper.jar
+!app/src/main/cpp/core-0.10.5.tar.gz
+!vendor/**/*-sources.jar
+/dist/

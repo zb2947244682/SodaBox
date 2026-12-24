@@ -1,0 +1,7 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="receive_apk" android:icon="@drawable/receive_apk"
+        android:shortcutShortLabel="@string/receive_apk_label">
+        <intent android:action="gba.RECEIVE_APK" android:targetPackage="com.jdjy.rapidgba.debug"
+            android:targetClass="com.jdjy.rapidgba.ReceiveShortcutActivity" />
+    </shortcut>
+</shortcuts>

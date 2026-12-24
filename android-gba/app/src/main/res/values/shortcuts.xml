@@ -1,0 +1,4 @@
+<resources>
+    <string name="receive_apk_label">扫码接收数据</string>
+    <string name="receive_rom_label">接收ROM</string>
+</resources>

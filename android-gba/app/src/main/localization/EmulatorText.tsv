@@ -1,0 +1,1273 @@
+开	On	オン
+关	Off	オフ
+右	Right	右
+左	Left	左
+上	Up	上
+下	Down	下
+空	Empty	空
+共	Total	合計
+菜单	Menu	メニュー
+录制	Record	録画
+滤镜	Filter	フィルター
+快存	Save	保存
+快读	Load	読込
+倍速	Speed	速度
+完成	Done	完了
+方向	D-pad	十字キー
+分享	Share	共有
+保存	Save	保存
+游戏	Game	ゲーム
+设置	Settings	設定
+静音	Mute	消音
+布局	Layout	配置
+复位	Reset	リセット
+锁定	Lock	固定
+房间	Room	ルーム
+读取	Load	読込
+重置	Reset	初期化
+刷新	Refresh	更新
+首页	Home	ホーム
+下载	Download	ダウンロード
+删除	Delete	削除
+返回	Back	戻る
+关于	About	このアプリについて
+播放	Play	再生
+存档	Saves	セーブ
+上移	Move up	上へ
+下移	Move down	下へ
+大厅	Lobby	ロビー
+相机	Camera	カメラ
+进入	Enter	入室
+需要	Required	必須
+权限	permission	権限
+观看	Watch	観戦
+覆盖	Replace	上書き
+房主	Host	ホスト
+等待	Wait	待機
+双屏	Dual screen	二画面
+显示	Show	表示
+选择	Select	選択
+开始	Start	開始
+解压	Extract	展開
+原始	Original	原画
+循环	Loop	ループ
+单次	Once	1 回
+编辑	Edit	編集
+停止	Stop	停止
+等于	Equal	等しい
+变大	Higher	増えた
+变小	Lower	減った
+截图	Screenshot	スクリーンショット
+街机	Arcade	アーケード
+拟物	Classic	立体
+扁平	Flat	フラット
+有档	Saved	保存済み
+更新	Update	更新
+发送	Send	送信
+确认	Confirm	確認
+槽位	Slot	スロット
+为空	is empty	空です
+投币	Coin	コイン
+横竖屏	Rotate	回転
+局域网	LAN	LAN
+联机中	Linked	通信中
+自己玩	Solo	一人で遊ぶ
+按键宏	Macros	マクロ
+金手指	Cheats	チート
+A连发	Turbo A	A連射
+B连发	Turbo B	B連射
+仅存档	Saves only	セーブのみ
+画面缩放	Display scale	画面倍率
+自动最大 · %1×	Auto · %1×	自動最大 · %1×
+整数倍	Integer scale	整数倍
+联机-	Link-	通信-
+找队友	Find players	相手を探す
+有直播	Live	配信中
+密码房	Private	鍵付き
+开放房	Public	公開
+知道了	Got it	了解
+（我）	(me)	（自分）
+观看中	Watching	観戦中
+在房间	In room	入室中
+测速中	Testing	計測中
+支付宝	Alipay	Alipay
+个文件	files	ファイル
+已导入	Imported	取込済み
+原目录	Source	移行元
+新目录	Destination	移行先
+已开启	Enabled	有効
+新数值	New value	新しい値
+8 位	8-bit	8 ビット
+上一页	Previous	前へ
+下一页	Next	次へ
+早一点	Earlier	前に戻す
+晚一点	Later	先に進む
+有变化	Changed	変化あり
+未变化	Unchanged	変化なし
+下载中	Downloading	ダウンロード中
+已下载	Downloaded	取得済み
+已删除	Deleted	削除済み
+已接收	Received	受信済み
+已发送	Sent	送信済み
+传输中	Transferring	転送中
+请先在	First open	先に開く
+请按键	Press a key	キーを押してください
+停止录制	Stop recording	録画停止
+滤镜 ·	Filter ·	フィルター ·
+我要直播	Go live	配信する
+边玩边等	Play while waiting	遊びながら待つ
+开启声音	Unmute	消音解除
+加入房间	Join room	入室
+游戏倒带	Rewind	巻き戻し
+联机大厅	Lobby	通信ロビー
+截屏分享	Share screenshot	画面を共有
+恢复默认	Restore defaults	初期設定に戻す
+确认删除	Delete now	削除する
+分享视频	Share video	動画を共有
+· 开放	· Public	· 公開
+· 密码	· Password	· パスワード
+扫码加入	Scan to join	スキャンで参加
+通信电缆	Link cable	通信ケーブル
+清除截图	Clear screenshots	画像を削除
+全部删除	Delete all	すべて削除
+进入房间	Enter room	入室
+发送录像	Send video	動画を送信
+取消下载	Cancel download	ダウンロード中止
+槽位为空	Empty slot	空のスロット
+返回菜单	Back to menu	メニューへ
+完成映射	Done mapping	割当完了
+游戏倍速	Game speed	ゲーム速度
+清除存档	Clear saves	セーブを削除
+清除录像	Clear videos	録画を削除
+游戏目录	Game folder	ゲームフォルダ
+目录迁移	Move library	保存先を移行
+批量清理	Bulk cleanup	一括削除
+应用分享	Share app	アプリを共有
+确认清除	Clear now	削除する
+查看录像	View videos	録画を見る
+清除数据	Clear data	データ削除
+删除游戏	Delete game	ゲーム削除
+选择录像	Select video	録画を選択
+分享录像	Share video	録画を共有
+开始录制	Start recording	録画開始
+静音 ·	Mute ·	消音 ·
+联机失败	Link failed	通信失敗
+房间密码	Room password	パスワード
+取消联机	Cancel link	通信中止
+房间成员	Players	参加者
+横屏画面	Landscape view	横画面
+等比最大	Fit to screen	縦横比を維持
+无壳铺满	Fill without frame	枠なし全画面
+确认导入	Import now	取り込む
+游戏设置	Game settings	ゲーム設定
+手柄映射	Key mapping	キー割当
+调整布局	Edit layout	配置を調整
+在线联机	Online play	オンライン対戦
+开始直播	Start stream	配信開始
+创建房间	Create room	ルーム作成
+确认退出	Exit now	終了する
+等待邀请	Awaiting invite	招待待ち
+取消邀请	Cancel invite	招待を取消
+退出观看	Stop watching	観戦終了
+还原默认	Restore defaults	初期設定に戻す
+正在删除	Deleting	削除中
+正在查找	Searching	検索中
+随便看看	Browse	見てみる
+等待队友	Waiting for players	相手を待つ
+取消打开	Cancel	開くのを中止
+确认清空	Clear all	すべて消去
+快速直播	Quick stream	簡単配信
+离开房间	Leave room	退室
+下载完成	Download complete	ダウンロード完了
+开始联机	Start link	通信開始
+进入游戏	Play	ゲーム開始
+录制提示	Recording hint	録画表示
+录制光环	Recording glow	録画ランプ
+录像设置	Recording settings	録画設定
+全屏录制	Full screen	全画面録画
+按钮操作	Show inputs	入力表示
+完整显示	Fit	全体表示
+铺满屏幕	Fill screen	画面に合わせる
+快照超时	Snapshot timed out	保存タイムアウト
+扫码接收	Scan to receive	スキャン受信
+即时存档	Save state	中断セーブ
+继续游戏	Resume	ゲームに戻る
+未知初值	Unknown value	初期値不明
+微信支付	WeChat Pay	WeChat Pay
+使用声明	Terms of use	利用規約
+已切换至	Switched to	切替先
+，已核对	, verified	、確認済み
+游戏下载	Game downloads	ゲームの取得
+文件过大	File too large	ファイルが大きすぎます
+授权失败	Access denied	権限がありません
+确认迁移	Move now	移行する
+保存名称	Save name	名前を保存
+震动强度	Vibration	振動の強さ
+操作失败	Action failed	操作失敗
+我的代码	My codes	コード一覧
+搜索数值	Value search	数値検索
+处理中…	Working…	処理中…
+删除此项	Delete entry	項目を削除
+添加代码	Add code	コード追加
+导入文件	Import file	読み込み
+导出全部	Export all	一括出力
+全部关闭	Disable all	すべてオフ
+修改一次	Write once	一度だけ変更
+返回结果	Back to results	結果に戻る
+16 位	16-bit	16 ビット
+32 位	32-bit	32 ビット
+首次搜索	First search	初回検索
+重新搜索	Start over	再検索
+倒带画面	Rewind preview	巻き戻しプレビュー
+重新录制	Record again	再録
+单次播放	Play once	単発
+循环播放	Loop	ループ
+录制新宏	Record macro	マクロを記録
+未知应用	Unknown app	不明なアプリ
+游戏存储	Game storage	保存先
+操作完成	Done	完了
+导入失败	Import failed	取込失敗
+播放录像	Play video	録画を再生
+确认移除	Remove now	削除する
+导出失败	Export failed	出力失敗
+移除游戏	Remove game	ゲームを削除
+＋ 导入	＋ Import	＋ 取込
+取消加入	Cancel join	参加中止
+加入游戏	Join game	参加する
+文件过小	File too small	ファイルが小さすぎます
+正在启动	Starting	起動中
+截屏失败	Screenshot failed	画面保存失敗
+双屏等大	Equal screens	同じ大きさ
+上屏优先	Larger top	上画面優先
+下屏优先	Larger bottom	下画面優先
+无缝双屏	Seamless	隙間なし
+带壳录像	Record frame	枠付き録画
+屏幕布局	Screen layout	画面配置
+按键样式	Button style	ボタンの種類
+确认复位	Reset now	リセットする
+分享截图	Share screenshot	画像を共有
+系统分享	System share	共有メニュー
+拔出卡带	Eject cartridge	カートリッジを抜く
+个文件。	files.	ファイル。
+连接中…	Connecting…	接続中…
+取消传输	Cancel transfer	転送中止
+连接中断	Disconnected	接続が切れました
+正在校验	Verifying	確認中
+按键映射	Key mapping	キー割当
+读取存档	Load save	セーブ読込
+全部平台	All platforms	全機種
+创建联机房	Host game	通信ルーム作成
+从链接下载	Download from URL	URL から取得
+正在连接…	Connecting…	接続中…
+录制与分享	Record & share	録画・共有
+发送本应用	Send this app	アプリを送信
+正在删除…	Deleting…	削除中…
+联机已结束	Link ended	通信終了
+联机与直播	Link & live	通信・配信
+局域网开房	Host on LAN	LAN ルーム作成
+存档与录像	Saves & videos	セーブと録画
+仅 ROM	ROM only	ROM のみ
+已取消加入	Join cancelled	参加を中止しました
+游戏已复位	Game reset	リセットしました
+游戏与存档	Games & saves	ゲームとセーブ
+局域网发送	Send over LAN	LAN 送信
+录制麦克风	Record mic	マイクも録音
+正在载入…	Loading…	読込中…
+已自动快存	Auto-saved	自動保存しました
+显示与按键	Display & controls	画面と操作
+房间号加入	Join by ID	番号で参加
+♥  打赏	♥  Support	♥  支援する
+联机与传输	Link & transfer	通信と転送
+开始  ›	Start  ›	開始  ›
+九位房间号	9-digit room ID	9 桁のルーム番号
+覆盖并加入	Replace & join	上書きして参加
+保留并加入	Keep & join	保持して参加
+· 直播中	· Live	· 配信中
+· 邀请中	· Inviting	· 招待中
+对方已接收	Received by peer	相手が受信しました
+文件不完整	Incomplete file	ファイルが不完全です
+返回游戏库	Library	ライブラリへ
+下载最新版	Get latest version	最新版を取得
+正在校验第	Verifying file	確認中
+个文件 ·	files ·	ファイル ·
+已取消下载	Download cancelled	ダウンロード中止
+选择新目录	Choose folder	新しい保存先
+仅设置目录	Set folder only	場所のみ設定
+正在保存…	Saving…	保存中…
+双线性柔化	Bilinear	バイリニア
+锐利双线性	Sharp bilinear	シャープ補間
+帧混合防闪	Frame blending	フレーム合成
+已自动读取	Auto-loaded	自動読込
+已读取 ·	Loaded ·	読込済み ·
+已保存 ·	Saved ·	保存済み ·
+保存并锁定	Save & lock	保存して固定
+按新值筛选	Filter by value	値で絞り込む
+仅菜单使用	Menu only	メニューのみ
+还没有存档	No saves yet	セーブなし
+下载与传输	Downloads & transfers	ダウンロードと転送
+正在打包…	Packing…	圧縮中…
+世嘉 MD	Sega MD	メガドライブ
+世嘉 DC	Sega DC	ドリームキャスト
+已保存录像	Video saved	録画を保存しました
+已恢复备份	Backup restored	復元しました
+游戏已停止	Game stopped	ゲーム停止
+录像已中断	Recording interrupted	録画中断
+正在处理…	Working…	処理中…
+屏幕与按键	Screen & controls	画面とボタン
+录像已保存	Video saved	録画を保存しました
+ZIP 中	In ZIP	ZIP 内
+正在导入…	Importing…	取込中…
+局域网传输	LAN transfer	LAN 転送
+传输头过长	Transfer header too long	転送ヘッダーが長すぎます
+☰  菜单	☰  Menu	☰  メニュー
+未找到截图	No screenshots	画像なし
+导入 ZIP	Import ZIP	ZIP 取込
+导出 ZIP	Export ZIP	ZIP 出力
+清空全部截图	Clear all screenshots	全画像を削除
+分享 ZIP	Share ZIP	ZIP 共有
+扫码加入房间	Scan to join room	スキャンで入室
+震动强度 ·	Vibration ·	振動の強さ ·
+无线 RFU	Wireless RFU	無線 RFU
+内部存储 /	Internal storage /	内部ストレージ /
+清空全部存档	Clear all saves	全セーブ削除
+清空全部录像	Clear all videos	全録画削除
+带壳截屏分享	Share with frame	枠付き画像を共有
+制作日期 ·	Built ·	作成日 ·
+当前目录 ·	Current folder ·	現在の保存先 ·
+存储路径还原	Restore default path	標準の保存先に戻す
+已删除录像。	Video deleted.	録画を削除しました。
+仅支持局域网	LAN only	LAN のみ
+请先停止录制	Stop recording first	先に録画を停止してください
+选择画面滤镜	Choose filter	フィルター選択
+读取自动快存	Load auto-save	自動セーブ読込
+显示界面按钮	Show controls	ボタンを表示
+隐藏界面按钮	Hide controls	ボタンを隠す
+随机四位密码	Random PIN	ランダムな暗証番号
+允许下载存档	Allow save downloads	セーブの取得を許可
+停止我的直播	Stop streaming	配信を終了
+直播我的画面	Stream my screen	画面を配信
+邀请房主联机	Invite host	ホストを招待
+等待按键 ·	Press a key ·	キー入力待ち ·
+无法启动解压	Cannot start extraction	展開できません
+重试重放 ·	Retry replay ·	再試行 ·
+重放连接超时	Replay timed out	再生タイムアウト
+画面直播 ·	Live video ·	映像配信 ·
+同名 ROM	Same-name ROM	同名の ROM
+打开应用设置	App settings	アプリ設定
+地址格式示例	Address example	アドレス例
+已清除存档。	Saves cleared.	セーブを削除しました。
+已清除截图。	Screenshots cleared.	画像を削除しました。
+已清除录像。	Videos cleared.	録画を削除しました。
+手机缺少游戏	Game missing on phone	端末にゲームがありません
+下载 ROM	Download ROM	ROM 取得
+录像列表 ·	Videos ·	録画一覧 ·
+返回录像列表	Back to videos	一覧へ戻る
+GBA 联机	GBA link	GBA 通信
+房主时间无效	Invalid host time	ホスト時刻エラー
+联机模拟失败	Link emulation failed	通信エラー
+录像码无效。	Invalid video code.	無効な録画コードです。
+游戏加载失败	Cannot load game	ゲーム読込失敗
+存档校验失败	Save verification failed	セーブ検証失敗
+拖动按键调整	Drag controls to move	ドラッグで配置
+调整触控布局	Edit touch layout	タッチ配置
+存档写入失败	Cannot write save	セーブ書込失敗
+发送 ROM	Send ROM	ROM 送信
+支付宝收款码	Alipay QR	Alipay 決済コード
+切换到支付宝	Open Alipay	Alipay を開く
+目录层级过深	Too many subfolders	フォルダ階層超過
+游戏文件无效	Invalid game file	ゲームファイルが無効です
+文件超过限制	File too large	容量制限超過
+ZIP 为空	Empty ZIP	空の ZIP
+游戏大小异常	Invalid game size	ゲーム容量エラー
+自定义显示名	Display name	表示名を変更
+无法保存名称	Cannot save name	名前を保存できません
+开启倒带记录	Enable rewind	巻き戻しを有効化
+显示屏幕按钮	On-screen button	画面に表示
+确认删除此宏	Delete this macro?	マクロを削除する
+没有找到代码	No codes found	コードなし
+无法应用代码	Cannot apply codes	コード適用失敗
+等待网络恢复	Waiting for network	接続回復待ち
+安装 APK	Install APK	APK インストール
+2P 已连接	P2 connected	2P 接続済み
+选择下载平台	Select platform	機種を選択
+目录读取失败	Cannot read folder	フォルダ読込失敗
+导出存档备份	Back up saves	セーブをバックアップ
+恢复存档备份	Restore saves	セーブを復元
+世嘉 SMS	Sega SMS	セガ・マスターシステム
+暂时无法录制	Recording unavailable	録画できません
+没有录像起点	No recording start state	録画開始データなし
+无法访问文件	Cannot access file	ファイルにアクセスできません
+显示按键操作	Show inputs	入力を表示
+上次游戏 ·	Last game ·	前回のゲーム ·
+· 第二卡槽	· Slot 2	· スロット2
+导入 ROM	Import ROM	ROM 取込
+GBA 卡带	GBA cartridge	GBA カートリッジ
+GBA 存档	GBA saves	GBA セーブ
+仅删除录像。	Video only.	録画のみ削除。
+文件校验失败	File verification failed	ファイル検証失敗
+恢复默认按键	Reset controls	キーを初期化
+掌机外壳 ·	Console frame ·	本体の枠 ·
+带壳录像 ·	Record frame ·	枠付き録画 ·
+读取录像起点	Load recording start	録画開始時点を読込
+目录设置失败	Folder setup failed	保存先設定失敗
+正在查找录像…	Finding videos…	録画を検索中…
+分享游戏与存档	Share game & saves	ゲームとセーブを共有
+即时存档不兼容	Incompatible state	非対応のセーブです
+只删除 ROM	Delete ROM only	ROM のみ削除
+正在查找游戏…	Finding games…	ゲームを検索中…
+正在进入房间…	Joining…	入室中…
+ROM 和存档	ROM & saves	ROM とセーブ
+发送游戏或录像	Send game or video	ゲームや録画を送信
+正在查找文件…	Finding files…	ファイル検索中…
+正在删除录像…	Deleting video…	録画を削除中…
+按键 · 扁平	Buttons · Flat	ボタン · フラット
+按键 · 拟物	Buttons · Classic	ボタン · 立体
+导入 .sav	Import .sav	.sav 取込
+导出 .sav	Export .sav	.sav 出力
+设备不支持震动	Vibration unavailable	振動非対応です
+无法清理旧录像	Cannot remove old recordings	古い録画を削除できません
+已接收 APK	APK received	APK 受信済み
+重放数据不兼容	Incompatible replay	リプレイ非対応
+上次游玩  ·	Last played ·	前回プレイ ·
+已恢复默认大厅	Default lobby restored	標準ロビーに戻しました
+大厅地址已保存	Lobby URL saved	ロビー URL を保存しました
+ZIP 分享包	ZIP bundle	共有 ZIP
+覆盖手机存档？	Replace phone saves?	端末のセーブを上書きしますか？
+录像校验失败。	Video verification failed	録画検証失敗
+模拟器运行失败	Emulation failed	実行失敗
+按键透明度 ·	Transparency ·	ボタン透明度 ·
+请作者喝杯咖啡	Buy the developer coffee	作者を支援する
+微信支付收款码	WeChat Pay QR	WeChat 決済コード
+切换到微信支付	Open WeChat Pay	WeChat Pay を開く
+游戏目录已更新	Game folder updated	保存先を更新しました
+重定向缺少地址	Missing redirect URL	転送先 URL がありません
+重定向次数过多	Too many redirects	転送回数超過
+正在检查目录…	Checking folder…	フォルダを確認中…
+MMPX 精细	MMPX Detail	MMPX 精細
+GBA 柔和色	Soft GBA	GBA ソフト
+恢复此刻并继续	Resume from here	ここから再開
+无法读取按键宏	Cannot load macros	マクロ読込失敗
+这段代码已存在	Code already exists	登録済みのコードです
+倒带数据不完整	Incomplete rewind data	巻き戻しデータ不足
+备份文件不完整	Incomplete backup	バックアップが不完全です
+正在处理存档…	Processing saves…	セーブ処理中…
+录像与截图 ·	Videos & shots ·	録画と画像 ·
+加入局域网会话	Join LAN session	LAN に参加
+添加第一款游戏	Add your first game	最初のゲームを追加
+无法获取文件名	Cannot read filename	名前を取得できません
+核心拒绝此存档	Core rejected save	コアが読込を拒否しました
+已恢复录像起点	Restored recording start	録画開始時点に復元
+已恢复上次进度	Progress restored	前回の続きから再開
+已使用备份存档	Using backup	バックアップを使用中
+正在载入游戏…	Loading game…	ゲーム読込中…
+第二卡槽已插入	Slot 2 inserted	スロット2挿入済み
+核心已停止运行	Core stopped	コア停止
+接收 APK？	Receive APK?	APK を受信しますか？
+第二卡槽已设置	Slot 2 configured	スロット2設定済み
+请先添加游戏。	Add a game first.	先にゲームを追加してください。
+核心源码和许可	Core sources & licenses	コアのソースとライセンス
+该平台暂无游戏	No games yet	ゲームがありません
+无法读取游戏库	Cannot read library	ライブラリ読込失敗
+电脑未确认接收	PC did not confirm receipt	PC から受信確認がありません
+文件类型不匹配	Wrong file type	ファイル形式が違います
+结束局域网会话	End LAN session	LAN を終了
+录制麦克风 ·	Record mic ·	マイク録音 ·
+停止录制并分享	Stop & share	録画停止・共有
+已存在同名游戏	Game name already exists	同名ゲームがあります
+正在处理截图…	Processing screenshots…	画像処理中…
+确认清除截图？	Clear screenshots?	画像を削除しますか？
+从原始URL更新	Update from original URL	元の URL から更新
+联机大厅 URL	Lobby URL	ロビー URL
+清空全部 ROM	Clear all ROMs	全 ROM 削除
+选择要发送的游戏	Choose game to send	送信するゲームを選択
+无法启动联机录像	Cannot record linked game	通信録画を開始できません
+即时存档读取失败	Cannot load state	中断データ読込失敗
+已导出 .sav	Exported .sav	.sav 出力済み
+后台运行 · 开	Background · On	バックグラウンド · オン
+后台运行 · 关	Background · Off	バックグラウンド · オフ
+游戏原生震动 ·	Game rumble ·	ゲームの振動 ·
+虚拟按键震动 ·	Touch vibration ·	ボタン振動 ·
+9 位在线房间号	9-digit online room ID	オンライン番号 9 桁
+无法载入本机游戏	Cannot load local game	端末のゲーム読込失敗
+无效的在线房间码	Invalid room code	無効なルーム番号
+请先授权游戏目录	Grant folder access first	先にフォルダの権限が必要です
+ROM 重放 ·	ROM replay ·	ROM 再生 ·
+游戏目录授权失效	Folder access expired	フォルダの権限が切れました
+接收游戏或存档？	Receive game or saves?	ゲームやセーブを受信しますか？
+已匹配本机游戏。	Local game matched.	端末のゲームと一致しました。
+同时导入房主存档	Import host saves too	ホストのセーブも取込
+请先下载 ROM	Download ROM first	先に ROM を取得してください
+该游戏暂无录像。	No videos for this game.	録画がありません。
+GBA 后台运行	GBA in background	GBA バックグラウンド実行
+GBA 双人联机	GBA two-player link	GBA 2 人通信
+对方存档大小无效	Invalid remote save size	相手のセーブ容量エラー
+联机核心启动失败	Link core failed to start	通信コア起動失敗
+正在保存并校验…	Saving and verifying…	保存・確認中…
+无法刷新游戏目录	Cannot refresh folder	フォルダ更新失敗
+无法保留原游戏名	Cannot keep original name	元の名前を保持できません
+文件名无效或过长	Invalid or long filename	ファイル名が無効か長すぎます
+无法暂存下载文件	Cannot stage download	一時保存できません
+数据不是游戏文件	Invalid game data	ゲームデータではありません
+GBA 原机校色	GBA color correction	GBA 実機色
+LCD 像素网格	LCD grid	LCD 格子
+xBR 风格圆滑	xBR smooth	xBR 補間
+操作超时，请重试	Timed out. Try again.	時間切れです。再試行してください
+名称，例如 金币	Name, e.g. Coins	名前（例 コイン）
+锁定名称（可选）	Lock name (optional)	固定名（任意）
+·   屏幕按钮	· On screen	· 画面に表示
+正在校验安装包…	Verifying package…	パッケージ検証中…
+没有可恢复的旧档	No previous save	以前のセーブはありません
+备份文件超出限制	Backup too large	バックアップが大きすぎます
+存档专属标识 ·	Save ID ·	セーブ ID ·
+换回恢复前的存档	Undo restore	復元前に戻す
+清空全部截图 ·	Clear screenshots ·	全画像削除 ·
+导入游戏 ZIP	Import game ZIP	ゲーム ZIP 取込
+请允许访问局域网	Allow LAN access	LAN へのアクセスを許可してください
+无法读取录像起点	Cannot load recording start	録画開始データ読込失敗
+游戏原声始终录制	Game audio always included	ゲーム音は常に録音
+二维码类型不符。	Wrong QR type.	QR の種類が違います。
+扫描对方的分享码	Scan the sender's QR	相手の共有 QR をスキャン
+请先完成当前操作	Finish the current task first	現在の操作を完了してください
+自动读取即时存档	Auto-load state	中断セーブの自動読込
+选择游戏发给电脑	Choose game for PC	PC に送るゲームを選択
+无法识别 APK	Unrecognized APK	APK 認識失敗
+局域网 · 2P	LAN · P2	LAN · 2P
+录制按键操作 ·	Record inputs ·	操作記録 ·
+正在导入 ZIP…	Importing ZIP…	ZIP 取込中…
+没有可清除的文件。	No files to clear.	削除対象なし。
+没有可发送的录像。	No videos to send.	送信する録画がありません。
+正在导出 ZIP…	Exporting ZIP…	ZIP 出力中…
+正在保存联机录像…	Saving link video…	通信録画を保存中…
+已导入，游戏已重启	Imported and restarted	取込後に再起動しました
+竖屏 · 切换横屏	Switch to landscape	横画面に切替
+横屏 · 切换竖屏	Switch to portrait	縦画面に切替
+请先停止录像再倒带	Stop recording before rewinding	録画停止後に巻き戻せます
+IP:端口:房间码	IP:port:room	IP:ポート:ルーム番号
+正在连接直播画面…	Connecting to stream…	配信接続中…
+正在加载联机大厅…	Loading lobby…	ロビー読込中…
+正在查找相同游戏…	Finding matching game…	同じゲームを検索中…
+离开游戏时自动快存	Auto-save on leave	離れる時に自動保存
+启动时继续上次游戏	Resume last game on launch	起動時に前回のゲームを再開
+请先授权游戏目录。	Grant folder access first.	フォルダの権限が必要です。
+没有可清除的存档。	No saves to clear.	削除するセーブなし。
+没有可清除的截图。	No screenshots to clear.	削除する画像なし。
+没有可清除的录像。	No videos to clear.	削除する録画なし。
+正在下载房间游戏…	Downloading room game…	ルームのゲームを取得中…
+覆盖同名 ROM？	Replace same-name ROM?	同名 ROM を上書きしますか？
+不再提示，自动覆盖	Always replace	次回から自動上書き
+请输入完整房间地址	Enter full room address	ルームの完全なアドレスを入力
+房间码或协议不匹配	Room or protocol mismatch	ルーム番号またはプロトコルが不一致
+正在测量网络延迟…	Measuring latency…	遅延計測中…
+停止并分享 ZIP	Stop & share ZIP	停止して ZIP 共有
+正在读取 ZIP…	Reading ZIP…	ZIP 読込中…
+正在检查 ZIP…	Checking ZIP…	ZIP 確認中…
+ZIP 文件数异常	Invalid ZIP file count	ZIP ファイル数エラー
+GBA 文件头无效	Invalid GBA header	GBA ヘッダー不正
+同步修改ROM名称	Also rename ROM	ROM 名も変更
+目录未接受指定名称	Name rejected by folder	指定名を使用できません
+CRT 复古显像管	Retro CRT	レトロ CRT
+请等待上次操作完成	Wait for the previous action	前の処理をお待ちください
+ZIP 平台不匹配	Wrong ZIP platform	ZIP の機種が違います
+汽水NDS模拟器 ·	Soda NDS Emulator ·	ソーダエミュレーター ·
+正在读取游戏目录…	Reading library…	ゲーム一覧読込中…
+关闭时仅录制上下屏	Off records just the screens	オフなら上下画面のみ録画
+即时存档 · 槽位	State · Slot	中断セーブ · スロット
+接收ROM或录像？	Receive ROM or video?	ROM や動画を受信しますか？
+正在连接第二卡槽…	Connecting Slot 2…	スロット2接続中…
+设置中授权游戏目录	Grant folder access in Settings	設定で保存先を許可
+局域网 · 仅观战	LAN · Watch only	LAN · 観戦のみ
+正在创建平台目录…	Creating platform folders…	機種別フォルダ作成中…
+自动读取即时存档 ·	Auto-load state ·	自動読込 ·
+管理游戏、存档和录像	Manage games, saves and videos	ゲーム・セーブ・録画の管理
+还没有可发送的存档。	No saves to send.	送信できるセーブはありません。
+1 分钟自动隐藏 ·	Hide after 1 min ·	1 分後に隠す ·
+观战已结束或人数已满	Session ended or full	終了または満員です
+正在查找相同的游戏…	Finding matching game…	同じゲームを検索中…
+启动时使用游戏内存档	Start with in-game saves	ゲーム内セーブで起動
+快速开房 · 无密码	Quick room · No PIN	簡単作成 · 鍵なし
+快速联机（边等边播）	Quick link & stream	待機中に配信
+接收 MP4 录像？	Receive MP4 video?	MP4 を受信しますか？
+自己玩 · 同款游戏	Solo · Same game	同じゲームを一人で遊ぶ
+正在准备并校验文件…	Preparing and verifying…	準備・確認中…
+版本、作者与使用声明	Version, author and terms	バージョン・作者・利用規約
+新旧目录不能互相包含	Folders cannot be nested	フォルダの入れ子は不可
+正在核对并清理原文件	Checking and removing originals	元ファイルを確認して削除中
+拒绝降级到 HTTP	HTTP downgrade blocked	HTTP への変更を拒否
+已存在同名目录或文件	Name already taken	同名のファイルかフォルダがあります
+Scale2x 平滑	Scale2x smooth	Scale2x 補間
+恢复失败，已尝试还原	Restore failed. Rollback attempted.	復元失敗。元に戻そうとしました
+地址无效，请重新搜索	Invalid address. Search again.	無効なアドレスです。再検索してください
+正在后台下载，请稍候	Downloading in background…	バックグラウンドで取得中…
+操作失败，已保留原档	Failed. Original retained.	失敗。元のデータは保持しました
+导入当前游戏 ZIP	Import ZIP for this game	このゲームの ZIP を取込
+请先连接 Wi-Fi	Connect to Wi-Fi first	Wi-Fi に接続してください
+选择 .gba 文件	Choose .gba file	.gba を選択
+正在打包游戏与存档…	Packing game and saves…	ゲームとセーブを圧縮中…
+同名文件阻止创建目录	File blocks folder creation	同名ファイルがあるため作成不可
+四位密码 · 无锁留空	4-digit PIN or blank	暗証番号 4 桁（任意）
+请先停止录制再切换方向	Stop recording before rotating	回転前に録画を停止してください
+进入游戏后直播我的画面	Stream when game starts	開始時に画面を配信
+用房主存档覆盖本地进度	Replace progress with host saves	ホストのセーブで上書き
+不支持批量删除全部数据	Cannot bulk-delete all data	全データ一括削除は非対応
+GBA 后台运行已开启	GBA running in background	GBA バックグラウンド実行中
+局域网地址或房间码有误	Invalid LAN address or code	LAN アドレスか番号が無効です
+在线服务器身份验证失败	Server authentication failed	サーバー認証失敗
+录像已保存，是否分享？	Video saved. Share it?	録画しました。共有しますか？
+系统已中断下载，请重试	Download interrupted. Retry.	取得中断。再試行してください
+ZIP 路径或大小无效	Invalid ZIP path or size	ZIP パスか容量が不正です
+请选择手机上的本地目录	Select a local folder	端末内のフォルダを選択
+请检查授权和可用空间。	Check access and free space.	権限と空き容量をご確認ください。
+游戏目录已变化，请刷新	Folder changed. Refresh.	保存先が変わりました。更新してください
+本地 ROM 改名失败	Cannot rename local ROM	ROM の名前変更失敗
+已锁定，继续游戏后生效	Locked. Resume to apply.	固定しました。再開時に適用されます
+已开启 · 关闭并清空	On · Disable and clear	オン · 停止して消去
+按钮名称，最多 8 字	Button name, up to 8 characters	ボタン名（8 文字まで）
+未授权安装，可稍后重试	Installation not allowed. Retry later.	インストール権限がありません。後で再試行してください
+清理所有平台的游戏截图	Remove screenshots across platforms	全機種の画像を削除
+此核心仅支持游戏内存档	In-game saves only	ゲーム内セーブのみ対応
+运行失败，已保留旧存档	Failed. Old saves retained.	実行失敗。旧セーブは保持しました
+在录像中显示按下的按键	Show pressed buttons in video	押したボタンを録画に表示
+按住持续触发，松开停止	Hold to repeat, release to stop	長押しで連射、離すと停止
+无法打开系统安装界面。	Cannot open installer.	インストーラーを開けません。
+ZIP · 游戏与存档	ZIP · Game & saves	ZIP · ゲームとセーブ
+同名游戏已存在，未覆盖	Game exists. Not replaced.	同名ゲームがあるため上書きしませんでした
+文件过大或存储空间不足	File too large or disk full	容量超過または空き不足
+局域网 · 邀请 2P	LAN · Invite P2	LAN · 2P 招待
+存档槽 · ● 已使用	Slots · ● Used	スロット · ● 使用中
+开始录制 · 游戏原声	Record game audio	ゲーム音で録画開始
+请输入 9 位在线房间号	Enter 9-digit room ID	9 桁の番号を入力
+从本地 ZIP 解压游戏	Extract local ZIP	端末の ZIP を展開
+已读取 · 离开时的进度	Loaded auto-save	自動セーブを読込済み
+正在录制游戏原声和麦克风	Recording game audio & mic	ゲーム音とマイクを録音中
+正在录制 · 仅游戏原声	Recording game audio only	ゲーム音のみ録音中
+无法启动 MP4 编码器	Cannot start MP4 encoder	MP4 エンコーダー起動失敗
+直播标题 · 默认游戏名	Stream title (default: game)	配信名（既定はゲーム名）
+房间标题 · 默认游戏名	Room title (default: game)	ルーム名（既定はゲーム名）
+请允许局域网访问后重试。	Allow LAN access and retry.	LAN 権限を許可して再試行してください。
+请先在设置中授权游戏目录	Grant folder access in Settings	設定で保存先の権限を許可してください
+启动时恢复最近有效的槽位	Load latest valid state on start	起動時に最新の有効なセーブを読込
+加入局域网房间 · 2P	Join LAN as P2	LAN に 2P で参加
+本机缺少游戏，请先下载。	Game missing. Download first.	先にゲームを取得してください。
+联机录像已保存至游戏目录	Link video saved in game folder	ゲームフォルダに通信録画を保存
+正在核对游戏并同步存档…	Checking game and syncing saves…	ゲーム確認・セーブ同期中…
+对方即时存档与游戏不兼容	Peer state is incompatible	相手のセーブは非対応です
+请先返回游戏库再接收文件	Return to library to receive files	ライブラリに戻って受信してください
+主播重放通道未开放或已满	Replay unavailable or full	リプレイは停止中または満員です
+无法打开目录，请重新授权	Cannot open folder. Grant access again.	保存先を再許可してください
+目录正在加载，请稍后重试	Folder loading. Retry later.	読込中です。後で再試行してください
+写入失败，请检查存储空间	Write failed. Check storage.	書込失敗。空き容量をご確認ください
+选择旧 GBA 游戏目录	Choose old GBA folder	旧 GBA フォルダを選択
+文件超过 128 KiB	File exceeds 128 KiB	128 KiB を超えています
+每行一条代码，可粘贴多行	One code per line. Paste multiple lines.	1 行に 1 コード。複数行貼り付け可
+ZIP 与当前游戏不匹配	ZIP does not match this game	このゲーム用の ZIP ではありません
+已保存，请从媒体列表分享	Saved. Share from media list.	保存済み。一覧から共有してください
+存档容量与当前卡带不匹配	Save size does not match cartridge	カートリッジとセーブ容量が不一致
+导出失败，请检查可用空间	Export failed. Check free space.	出力失敗。空き容量をご確認ください
+请扫描 NDS 分享码。	Scan an NDS sharing code.	NDS 共有 QR を読み取ってください。
+启动时恢复最近的可用槽位	Load latest valid state on start	起動時に直近のセーブを読込
+文件类型或大小不符合平台	Wrong file type or size	機種と形式か容量が不一致
+复位将丢失未保存的进度。	Reset discards unsaved progress.	未保存の進行状況は失われます。
+请允许访问本地网络后再联机	Allow LAN access before linking	通信前に LAN 権限を許可してください
+没有可导出的存档或写入失败	No saves or write failed	セーブなしか書込失敗
+请先停止录制再切换画面比例	Stop recording before resizing	画面比率変更前に録画を停止してください
+扫描电脑或手机的联机房间码	Scan room QR from PC or phone	PC やスマホのルーム QR をスキャン
+无法启动扫码，请检查相机。	Scanner failed. Check camera.	カメラをご確認ください。
+重放连接中断或文件读取失败	Replay interrupted or unreadable	リプレイ中断または読込失敗
+游戏目录中还没有 ROM。	No ROMs in this folder.	ROM がありません。
+设置中继地址或恢复默认大厅	Set relay URL or restore default	中継先の設定・初期化
+选择游戏后可设置标题和密码	Choose a game to set title and PIN	ゲーム選択後に名前と暗証番号を設定
+房间已关闭、已满或连接中断	Room closed, full or disconnected	終了・満員または切断
+房间不存在、密码错误或已满	Room not found, wrong PIN or full	ルームなし・暗証番号違い・満員
+请先连接局域网 Wi-Fi	Connect to local Wi-Fi first	同じ Wi-Fi に接続してください
+同名目录冲突，原文件已保留	Folder conflict. Originals kept.	同名フォルダあり。元データを保持
+已取消覆盖，原游戏已保留。	Cancelled. Original game kept.	中止。元ゲームを保持しました。
+正在传输，请保持此页面打开	Transferring. Keep this page open.	転送中は画面を閉じないでください
+第二卡槽 · GBA 联动	Slot 2 · GBA link	スロット2 · GBA 連動
+更新的文件类型与原游戏不符	Update type mismatch	更新形式が違います
+无法验证 HTTPS 证书	HTTPS certificate invalid	HTTPS 証明書エラー
+请先完成下载或其他文件操作	Finish file operations first	ファイル操作を完了してください
+迁移未完成，原文件已保留。	Move incomplete. Originals retained.	移行未完了。元データ保持
+操作失败，请检查文件和权限	Check files and permissions	ファイルと権限をご確認ください
+无法读取金手指，可重新导入	Cannot load codes. Import again.	コードを再度取り込んでください
+部分代码不兼容，已暂停启用	Incompatible codes disabled	非対応のコードを停止しました
+备份平台或 ROM 不匹配	Wrong platform or ROM	機種か ROM が違います
+截图已保存至游戏的媒体列表	Screenshot saved in game media	ゲームのメディアに保存しました
+录制失败，请检查权限与空间	Recording failed. Check permissions and storage.	録画失敗。権限と空き容量をご確認ください
+请仅接收可信来源的安装包。	Accept trusted packages only.	信頼できる APK のみ受信してください。
+版本、模拟器核心与使用说明	Version, cores and guide	バージョン・コア・使い方
+只删除截图，保留其他文件。	Delete screenshots only.	画像のみ削除します。
+无法识别数据码，请重新扫码	Unknown code. Scan again.	不明なコードです。再スキャンしてください
+未授权麦克风，仅录游戏原声	Mic denied. Recording game audio only.	マイク権限なし。ゲーム音のみ録音
+正在打包游戏、存档与媒体…	Packing game, saves and media…	ゲーム・セーブ・動画を圧縮中…
+同 ROM 只留 1 个视频	Keep one video per ROM	ROM ごとに録画を 1 本だけ保持
+密码为四位数字，无密码请留空	4 digits or leave blank	4 桁の暗証番号（任意）
+无法启动扫码，请手动输入地址	Scan failed. Enter address manually.	スキャン失敗。手動入力してください
+请允许访问相机或手动输入地址	Allow camera or enter address	カメラを許可するかアドレスを入力
+已自动读取 · 离开时的进度	Auto-save loaded	自動セーブから再開
+分享已中断，请回到游戏后重试	Sharing interrupted. Retry in game.	共有中断。ゲームに戻って再試行
+确定退出？请先在游戏内保存。	Exit? Save in game first.	終了しますか？先にゲーム内で保存してください。
+已自动覆盖，点击恢复每次询问	Auto-replace on. Tap to ask each time.	自動上書き中。タップで毎回確認
+返回游戏菜单可关闭后台运行。	Disable background play in game menu.	ゲームメニューでバックグラウンド実行を停止できます。
+缓存空间不足，无法接收录像。	Not enough cache space for video.	動画の空き容量不足です。
+扫码或接收超时，请重新发送。	Timed out. Send again.	時間切れです。再送してください。
+请核对配对码、收发方向和平台	Check pairing code, direction and platform	番号・送受信方向・機種をご確認ください
+请选择本地存储中的游戏文件夹	Choose a local game folder	端末のゲームフォルダを選択
+ZIP 损坏或加密，无法解压	Damaged or encrypted ZIP	破損または暗号化された ZIP
+无法访问游戏目录，请重新授权	Grant game folder access again	保存先を再許可してください
+文件为空或 ZIP 校验失败	Empty file or invalid ZIP	空ファイルまたは ZIP 検証失敗
+NDS 文件头或程序长度无效	Invalid NDS header or size	NDS ヘッダーかサイズが無効です
+当前已使用该目录，无需迁移。	Already using this folder.	現在のフォルダです。
+请继续游戏几秒后再回来查看。	Play for a few seconds, then return.	数秒プレイしてから戻ってください。
+每个游戏最多保存 128 项	Up to 128 entries per game	各ゲーム最大 128 件
+代码总量超过 128 KiB	Codes exceed 128 KiB	コード合計が 128 KiB 超過
+返回应用后自动打开系统安装器	Installer opens when you return	戻るとインストーラーが開きます
+导出 ZIP · 游戏与存档	Export ZIP · Game & saves	ZIP 出力 · ゲームとセーブ
+录像保存失败，请检查可用空间	Video save failed. Check storage.	録画保存失敗。空き容量をご確認ください
+存档同步失败，已保留本地副本	Sync failed. Local copy kept.	同期失敗。端末のコピーは保持
+无法启动下载，请回到前台重试	Retry download in foreground	アプリを開いて再試行してください
+清除游戏内存档和全部即时存档	Remove in-game saves and all states	ゲーム内セーブと中断データを全削除
+将删除游戏内存档和即时存档。	All saves and states will be deleted.	全セーブを削除します。
+请输入电脑的 IPv4 地址	Enter PC IPv4 address	PC の IPv4 アドレスを入力
+读取录像起点将替换当前进度。	Loading the recording start replaces progress.	録画開始時点に戻すと進行状況が変わります。
+请选择手机存储中的本地文件夹	Choose a folder on this device	端末内のフォルダを選択
+无法读取截图，请检查目录权限	Cannot read screenshot. Check access.	画像を読めません。権限をご確認ください
+MP4 已保存到游戏同名文件夹	MP4 saved in game folder	ゲームフォルダに MP4 を保存
+设备缺少可用的系统文件选择器。	System file picker unavailable.	ファイル選択機能がありません。
+扫码分享当前安装的完整 APK	Share installed APK by QR	QR でインストール済み APK を共有
+游戏内存档保存在游戏同名文件夹	In-game saves are in the game folder	ゲーム内セーブはゲームフォルダにあります
+联机超时，请检查网络或重新建房	Link timed out. Check network or rehost.	通信時間切れ。接続確認または再作成してください
+导入将替换当前进度并重启游戏。	Import replaces progress and restarts the game.	取り込むと進行状況を置き換えて再起動します。
+截图已保存，请回到游戏目录查看	Screenshot saved in game folder	ゲームフォルダに画像を保存
+请扫描游戏、存档或录像分享码。	Scan a game, save or video QR.	ゲーム・セーブ・動画の QR をスキャンしてください。
+请等待当前操作完成后再接收文件	Wait for this task before receiving	操作完了後に受信してください
+仅清除游戏目录中带时间戳的截图	Only timestamped game screenshots	日時付きゲーム画像のみ削除
+已删除 ROM，保留游戏数据。	ROM deleted. Data retained.	ROM を削除しデータは保持しました。
+队友已加入 · 从当前进度继续	Player joined · Continue from here	参加者を確認 · 続きから再開
+传输校验失败，请重新分享游戏。	Verification failed. Share again.	検証失敗。再度共有してください。
+已取消导入，手机存档保持不变。	Cancelled. Phone saves unchanged.	取込中止。端末のセーブはそのままです。
+没有可用存档，仅发送 ROM。	No saves. Sending ROM only.	セーブなし。ROM のみ送信。
+请先返回游戏库，再打开所选游戏	Return to the library to open another game	ライブラリに戻ってから開いてください
+等待覆盖确认超时，原游戏已保留	Timed out. Original game retained.	時間切れ。元ゲームは保持しました
+自定义显示名 · 留空恢复原名	Display name · Blank restores original	表示名 · 空欄で元に戻す
+找不到原 ROM，请刷新游戏库	ROM missing. Refresh library.	ROM なし。一覧を更新してください
+改名未完全恢复，请检查游戏目录	Rename rollback incomplete. Check folder.	名前を復元できません。フォルダをご確認ください
+请输入 1 至 60 字的名称	Enter a name of 1–60 characters	1～60 文字の名前を入力
+下载期间游戏目录已更改，请重试	Folder changed. Retry download.	保存先変更。再試行してください
+汽水NDS模拟器 · 版本与更新	Soda NDS Emulator · Version & updates	ソーダエミュレーター · バージョンと更新
+存档与当前游戏或第二卡槽不匹配	Save does not match game or Slot 2	ゲームかスロット2が不一致
+未开启麦克风，仍会录制游戏原声	Mic off. Game audio still recorded.	マイクなしでゲーム音を録音
+无法读档，请核对游戏和第二卡槽	Check game and Slot 2 before loading	ゲームとスロット2をご確認ください
+操作失败，请检查目录权限与空间	Check folder access and storage	権限と空き容量をご確認ください
+请允许相机或局域网权限后重试。	Allow camera and LAN access.	カメラと LAN を許可してください。
+连接失败，请检查防火墙和局域网	Check firewall and LAN connection	ファイアウォールと LAN をご確認ください
+请先在「设置」页授权游戏根目录	Grant root folder access in Settings	設定でルートフォルダを許可してください
+请输入电脑显示的 8 位配对码	Enter the 8-digit code shown on PC	PC 表示の 8 桁の番号を入力
+同名 ROM 内容不同，未覆盖	ROM content differs. Not replaced.	同名 ROM の内容が異なるため保持
+自动识别安装包、游戏、存档和录像	Detect APK, game, saves or video automatically	APK・ゲーム・セーブ・動画を自動判別
+ZIP 已保存到游戏同名文件夹。	ZIP saved in game folder.	ゲームフォルダに ZIP を保存しました。
+导入失败，请检查 .sav 文件	Import failed. Check .sav file.	取込失敗。.sav を確認してください
+录制中断，请检查编码器和剩余空间	Recording stopped. Check encoder and storage.	録画中断。エンコーダーと空き容量をご確認ください
+即时存档   ·   ● 已使用	Save states · ● Used	中断セーブ · ● 使用中
+请允许局域网和相机权限后再扫码。	Allow LAN and camera before scanning.	先に LAN とカメラを許可してください。
+请在「设置」中重新授权游戏目录。	Grant folder access again in Settings.	設定でフォルダを再許可してください。
+游戏目录中没有完全相同的 ROM	No identical ROM in this folder	同一の ROM がありません
+查看游戏数据的保存位置和备份方法	Storage locations and backup instructions	保存場所とバックアップ方法
+只替换游戏文件，保留存档和录像。	Replace game only. Keep saves and videos.	ゲームのみ更新。セーブと録画は保持。
+房间已满、忙碌、过期或密码错误。	Room full, busy, expired or wrong PIN.	満員・使用中・期限切れ・暗証番号違い。
+房间游戏信息已变更，请重新扫码。	Game changed. Scan again.	ゲーム変更。再スキャンしてください。
+每项需要 1 至 128 行代码	Use 1–128 lines per entry	1 項目 1～128 行
+当前版本已是最新版或高于下载版本	Already up to date or newer	最新版以上です
+可选，选择游戏内 .sav 文件	Optional in-game .sav file	ゲーム内 .sav（任意）
+只删除游戏文件，保留存档和录像。	Remove game only. Keep saves and videos.	ゲームのみ削除。セーブと録画は保持。
+没有可用的即时存档，已正常启动游戏	No valid states. Started normally.	有効な中断データなし。通常起動しました
+分享失败，请检查目录权限和可用空间	Sharing failed. Check folder access and storage.	共有失敗。権限と空き容量を確認
+保存失败，请检查目录权限和可用空间	Save failed. Check folder access and storage.	保存失敗。権限と空き容量を確認
+退出将关闭房间，请先在游戏内保存。	Leaving closes the room. Save first.	退出でルーム終了。先に保存してください。
+无法查找文件，请检查游戏目录权限。	Cannot find files. Check folder access.	ファイル検索失敗。権限を確認してください。
+此分类暂无房间，可刷新或切换分类。	No rooms. Refresh or change category.	ルームなし。更新または分類を変更。
+扫描电脑或手机房间码，自动匹配游戏	Scan PC or phone room QR to match game	PC・スマホのルーム QR でゲームを自動照合
+HTTP 未加密，请确认来源可信。	HTTP is unencrypted. Verify the source.	HTTP は未暗号化です。提供元を確認してください。
+无法启动后台下载，请回到前台重试。	Retry download with the app open.	アプリを開いて再試行してください。
+优先 ROM 重放 · 需同版游戏	Prefer ROM replay · Same version required	ROM 再生優先 · 同一版が必要
+游戏正在同步，返回游戏菜单可断开。	Syncing. Disconnect from game menu.	同期中。メニューから切断できます。
+请在设置中重新授权 NDS 目录。	Grant NDS folder access again in Settings.	設定で NDS を再許可してください。
+本软件仅供个人使用，禁止商业用途。	Personal, non-commercial use only.	個人利用限定。商用利用禁止。
+移动游戏、存档、录像和截图到新目录	Move games, saves, videos and screenshots	ゲーム・セーブ・録画・画像を移行
+链接返回网页或文本，请输入游戏直链	Web page detected. Enter a direct link.	ページを検出。直リンクを入力してください
+十进制数值或 0x 开头的十六进制	Decimal or hex starting with 0x	10 進数か 0x 付きの 16 進数
+没有匹配项，请重新搜索或更换位宽。	No matches. Restart or try another width.	該当なし。再検索かビット数変更をお試しください。
+输入主机菜单中的地址、端口和房间码	Enter host address, port and room code	ホストのアドレス・ポート・番号を入力
+不同版本的同名游戏会分开保存进度。	Game versions use separate saves.	ゲームの版ごとに保存します。
+确认复位？未保存的游戏进度将丢失。	Reset? Unsaved progress will be lost.	リセットしますか？未保存の進行状況は失われます。
+新录像保存成功后清理该游戏的旧录像	Remove old videos after saving a new one	録画保存後に古い録画を削除
+仅删除 NDS 游戏带时间戳的截图	Only timestamped NDS screenshots	日時付き NDS 画像のみ削除
+删除游戏目录内的所有 NDS 录像	Delete all NDS recordings	NDS の全録画を削除
+分享 ZIP · 含最近录像与截图	Share ZIP with latest video and shots	最新録画・画像付き ZIP 共有
+对方在「设置 → 扫码接收数据」扫码	On the other device open Settings → Scan to receive	相手は設定の「スキャンして受信」を選択
+无法启动联机后台服务，请返回前台重试	Cannot start link service. Retry in foreground.	アプリを開いて通信を再試行
+扫描电脑或手机的 GBA 联机房间码	Scan GBA room QR from PC or phone	PC・スマホの GBA ルーム QR をスキャン
+即时存档扫描失败，请检查目录写入权限	State scan failed. Check write access.	セーブ検索失敗。書込権限を確認
+已录满 2 小时，MP4 已自动保存	2-hour limit reached. MP4 saved.	2 時間経過。MP4 を保存しました
+请确认游戏版本一致，仅加入可信房间。	Match versions and join trusted rooms only.	同一版で信頼できるルームのみ参加してください。
+游戏目录已变化，请重新确认清除范围。	Folder changed. Confirm deletion again.	保存先変更。削除範囲を再確認してください。
+请先选择游戏目录，再回大厅选择游戏。	Choose a folder before selecting a lobby game.	先にゲームフォルダを選択してください。
+录制或接收成功后，清除该游戏的旧录像	Remove older videos after recording or receiving	録画・受信後に古い録画を削除
+文件大小异常，最大支持 32 MiB	Invalid size. Maximum 32 MiB.	容量不正。上限 32 MiB
+无法打开系统分享，请检查文件和权限。	Sharing failed. Check file access.	共有失敗。ファイル権限を確認
+房间密码错误、已满或 ROM 不一致	Wrong PIN, full room or different ROM	暗証番号違い・満員・ROM 不一致
+即时存档格式不兼容，请双方升级模拟器	Incompatible state. Update both emulators.	両方のエミュレーターを更新してください
+无法播放，请检查录像文件和读取权限。	Playback failed. Check video and permissions.	再生失敗。動画と権限を確認してください。
+支持本地游戏、即时存档、录像和联机。	Local games, states, recording and multiplayer.	ゲーム・中断セーブ・録画・通信に対応。
+喜欢这款模拟器？欢迎请作者喝杯咖啡。	Enjoying the emulator? Buy the developer a coffee.	気に入ったら作者を応援してください。
+重连 10 次后仍未完成，请检查网络	10 retries failed. Check network.	10 回再試行しました。接続を確認してください
+请在系统设置中允许本应用安装未知应用	Allow this app to install unknown apps.	不明なアプリのインストールを許可してください
+请核对应用名称和来源，确认后再安装。	Check app name and source before installing.	インストール前に名前と提供元をご確認ください。
+无法打开系统安装器，请检查安装权限。	Cannot open installer. Check permissions.	インストール権限を確認してください。
+请在所选根目录中管理 ROM 原文件	Manage ROM files in the selected root folder	選択したルートで ROM を管理
+支持 NDS、ZIP 下载和本地解压	Download NDS or ZIP and extract locally	NDS・ZIP の取得と展開
+只删除 .nds 文件，保留游戏数据	Delete .nds only and keep game data	.nds のみ削除してデータを保持
+录像导出失败，请检查目录权限和可用空间	Video export failed. Check permissions and space.	録画出力失敗。権限と空き容量を確認
+允许 ROM 重放 · 向观众发送存档	Allow ROM replay · Send saves to viewers	ROM 再生を許可 · 視聴者にセーブを送信
+后台服务启动失败，请回到前台后重新开启	Background service failed. Retry in foreground.	アプリを開いて再試行してください
+自动快存失败，请检查目录权限和可用空间	Auto-save failed. Check access and storage.	自動保存失敗。権限と空き容量を確認
+即时存档失败，请检查游戏目录和可用空间	State save failed. Check folder and storage.	中断保存失敗。保存先と空き容量を確認
+连接中断，请确认对方在线和房间地址正确	Disconnected. Check player and address.	切断。相手とアドレスを確認してください
+联机时仅支持原速，存档请使用游戏内保存	Normal speed only. Use in-game saves while linked.	通信中は等速でゲーム内セーブのみ
+没有可用游戏，请在设置中检查游戏目录。	No games. Check folder in Settings.	設定で保存先を確認してください。
+请输入九位房间号，带锁房间需要四位密码	Enter 9-digit room ID and PIN if locked	9 桁の番号と必要なら暗証番号を入力
+已识别房间号，带锁房间请填写密码后进入	Room found. Enter PIN if locked.	ルーム検出。鍵付きなら暗証番号を入力
+此操作会影响共用目录的应用，无法撤销。	Also affects apps sharing this folder. Cannot undo.	共有アプリにも影響します。元に戻せません。
+发送失败，请检查局域网连接和文件权限。	Send failed. Check LAN and permissions.	送信失敗。LAN と権限を確認
+ZIP 中的 ROM 与所选游戏不一致	ROM in ZIP differs from selected game	ZIP 内の ROM が不一致
+仅支持 HTTP 或 HTTPS 直链	Direct HTTP or HTTPS links only	HTTP(S) の直リンクのみ
+ZIP 中需恰好包含一个当前平台的游戏	ZIP must contain one game for this platform	この機種のゲーム 1 本を含む ZIP が必要です
+无法启动，请检查 ROM 和存档大小。	Launch failed. Check ROM and save sizes.	起動失敗。ROM とセーブ容量を確認
+目录授权失败，请选择手机上的本地目录。	Access denied. Select a local folder.	端末内のフォルダを選択してください。
+存档损坏或核心版本不匹配，已保留原文件	Corrupt or incompatible save. Original retained.	破損かコア不一致。原本を保持
+选择 ROM、存档或 MP4 生成分享码	Create QR for a ROM, saves or MP4	ROM・セーブ・MP4 の共有 QR を作成
+在线服务器验证失败，请检查网络和系统时间	Server verification failed. Check network and clock.	認証失敗。接続と時刻を確認
+联机失败，请检查网络、存档和目录读写权限	Link failed. Check network, saves and permissions.	通信失敗。接続・セーブ・権限を確認
+菜单和后台不会暂停游戏，请在游戏内保存。	Game continues in menu and background. Save in game.	メニューや背景でも進行します。ゲーム内で保存してください。
+未能全部删除，请检查目录权限及剩余文件。	Some files remain. Check access.	削除未完了。権限と残りのファイルを確認
+请先准备同版本游戏，此房间暂不提供下载。	Same version required. Downloads unavailable.	同じ版が必要です。ダウンロード不可。
+清除所有游戏的游戏内存档、即时存档及备份	Clear all in-game saves, states and backups	全ゲームのセーブ・中断データ・バックアップを削除
+请允许使用相机，以便扫码联机或接收文件。	Allow camera to scan for games or transfers.	通信や受信のためカメラを許可してください。
+包括仅保留数据、已删除 ROM 的游戏。	Includes data left after ROM deletion.	ROM 削除後のデータも含みます。
+已删除游戏及相关数据，其他文件不受影响。	Game and associated data deleted. Other files kept.	ゲームと関連データのみ削除しました。
+对方拒绝连接，请重新分享并扫描新二维码。	Connection refused. Share a new QR and scan again.	接続拒否。新しい QR を共有して再スキャン
+无法打开安装器，请重新下载或检查安装权限	Check installation permission or download again	権限を確認するか再取得してください
+复制 .nds 到游戏目录，覆盖同名文件	Copy .nds and replace same-name files	.nds をコピーし同名ファイルを上書き
+请先在「设置」页授权游戏根目录后重新扫码	Grant root access in Settings and rescan	設定でルートを許可して再スキャン
+导入游戏和存档，覆盖同名文件，跳过 MP4	Import games and saves, overwrite matches, skip MP4	ゲームとセーブを上書き取込。MP4 は除外
+房间地址已识别，确认是可信玩家后点加入房间	Room found. Join only if you trust the player.	信頼できる相手なら参加してください
+无法保存录像起点，请检查目录权限和可用空间	Cannot save recording start. Check access and space.	録画開始データ保存失敗。権限と空き容量を確認
+截屏分享失败，请检查游戏目录权限和可用空间	Screenshot share failed. Check access and space.	画像共有失敗。権限と空き容量を確認
+未能保存读写权限，请选择手机上的本地目录。	Access not retained. Choose a local folder.	権限保持失敗。端末内のフォルダを選択
+清除所有游戏的 MP4 录像和录制起点文件	Clear MP4 videos and recording start states	全 MP4 と録画開始データを削除
+共用目录的应用也会受到影响，操作无法撤销。	Also affects apps sharing this folder. Cannot undo.	共有アプリにも影響します。元に戻せません。
+双方 ROM 不一致，请使用完全相同的文件	ROM mismatch. Use identical files.	同じ ROM を使用してください
+联机状态不同步，请确认模拟器版本后重新连接	Out of sync. Check versions and reconnect.	同期ずれ。版を確認して再接続
+二维码无效，请扫描电脑或手机的游戏分享码。	Invalid QR. Scan a game sharing code.	ゲーム共有 QR をスキャンしてください。
+无法下载，请刷新大厅并检查密码或存档授权。	Refresh lobby and check PIN or save access.	ロビー更新後に暗証番号と権限を確認
+文件类型不匹配，请提供游戏或 ZIP 直链	Enter a direct game or ZIP link	ゲームか ZIP の直リンクを入力
+同时修改同名目录和关联文件，自动保留扩展名	Rename folder and related files, keeping extensions	同名フォルダと関連ファイルも変更。拡張子は保持
+请扫描汽水系列电脑端「发送 APK」二维码	Scan Send APK QR from a Soda PC app	PC 版の「APK 送信」QR をスキャン
+选择模拟器平台，下载游戏或导入本地 ZIP	Pick platform to download a game or extract a ZIP	機種を選んでゲーム取得・ZIP 展開
+连接结束，请确认局域网、平台和房间码一致。	Check LAN, platform and room code.	LAN・機種・番号を確認してください。
+接收录像后，将按当前设置保留或清理旧录像。	Old recordings follow your retention setting.	古い録画は設定に従い保持または削除されます。
+操作失败，请检查文件、目录权限和可用空间。	Check files, access and storage.	ファイル・権限・空き容量をご確認ください。
+请扫描双人联机房间码，不能用 ROM 分享码	Scan a two-player room QR, not a ROM QR.	対戦ルームの QR が必要です
+接受邀请后立即联机，双方将同步当前游戏进度。	Accept to link and sync current progress.	承認すると通信して進行状況を同期します。
+将删除 ROM、存档、录像、截图和 ZIP。	Deletes ROM, saves, videos, shots and ZIPs.	ROM・セーブ・録画・画像・ZIP を削除します。
+联机服务不可用，请检查大厅地址、网络与证书。	Service unavailable. Check lobby URL, network and certificate.	ロビー URL・接続・証明書を確認
+支持 GBA 和 ZIP，后台下载到游戏目录	Download GBA or ZIP to game folder in background	GBA・ZIP を保存先にバックグラウンド取得
+联机时双方会同步游戏进度，请仅连接可信玩家。	Progress is synced. Connect only to trusted players.	進行状況を同期します。信頼できる相手のみ接続してください。
+当前为拆分安装包，请使用完整 APK 分享。	Split package. Share a complete APK.	完全版 APK が必要です。
+未获得麦克风权限，可取消勾选后仅录游戏原声。	Mic denied. Uncheck to record game audio only.	マイク権限なし。チェックを外すとゲーム音のみ録音
+导入失败，请检查文件格式、目录权限和可用空间	Import failed. Check format, access and storage.	取込失敗。形式・権限・空き容量を確認
+请输入完整的 HTTP 或 HTTPS 直链	Enter a full HTTP or HTTPS link	完全な HTTP(S) リンクを入力
+请输入有效的 ROM 名称，不含扩展名或路径	Enter ROM name without path or extension	パス・拡張子を除いた ROM 名を入力
+无法启动下载，请检查系统下载管理器和存储空间	Check system download manager and storage	ダウンロードマネージャーと空き容量を確認
+目录中没有 .nds 游戏，请在设置中导入。	No .nds games. Import from Settings.	設定で .nds を取り込んでください。
+游戏、存档、录像、截图和 ZIP 将被删除。	Deletes game, saves, videos, shots and ZIPs.	ゲーム・セーブ・録画・画像・ZIP を削除します。
+无法识别 .gba 文件，请从游戏库选择游戏。	Unknown .gba file. Choose from library.	一覧からゲームを選択してください。
+保留存档和录像，重新放回同名游戏后可继续使用。	Keep saves and videos for a game with the same name.	同名ゲームで再利用できるようセーブと録画を保持。
+存在同名游戏或文件，已取消接收，原文件已保留。	Name conflict. Original kept.	同名ファイルがあるため原本を保持しました。
+单机退到后台或返回游戏库时保存，不覆盖手动槽位	Save solo play on background or exit without replacing slots	単独プレイ時に裏へ移動・終了で別枠保存
+仅删除游戏文件，保留存档、录像、截图和 ZIP	Delete game only. Keep saves, videos, shots and ZIPs	ゲームのみ削除。セーブ・録画・画像・ZIP は保持
+直播会分享重放存档，联机还允许下载游戏和存档。	Streams share replay saves. Linked players can download games and saves.	配信でリプレイ用セーブを共有し、参加者はゲームとセーブを取得できます。
+联机录像未保存，请检查录制时长、权限和可用空间	Video not saved. Check duration, permissions and space.	録画失敗。時間・権限・空き容量を確認
+系统阻止了连接，请在应用权限中允许访问局域网。	Connection blocked. Allow LAN in app permissions.	アプリ権限で LAN を許可してください。
+文件传输已结束或房间已过期，请让房主重新建房。	Transfer ended or room expired. Ask the host to reopen.	転送終了か期限切れ。ホストに再作成を依頼してください。
+目录不支持原文件名或已有同名文件，请更换目录。	Name unsupported or taken. Choose another folder.	元の名前を使えません。別の保存先を選択してください。
+已开始后台下载，新版校验通过后将打开系统安装器	Downloading. Installer opens after verification.	取得中。検証後にインストーラーを開きます
+核心无法打开游戏，请核对版本、格式和配套文件。	Check game version, format and required files.	ゲームの版・形式・関連ファイルを確認してください。
+将覆盖同名游戏和存档。请仅接收可信来源的文件。	Matching games and saves will be replaced. Trust the sender first.	同名ゲームとセーブを上書き。信頼できる相手のみ受信してください。
+个文件。共用目录的应用也会受到影响，无法撤销。	files. Also affects shared apps. Cannot undo.	件。共有アプリにも影響し、取り消せません。
+重放会发送当前进度。无密码时任何人都能进房观看。	Replay shares progress. Anyone can watch without a PIN.	リプレイは進行状況を共有します。鍵なしでは誰でも視聴可能です。
+无法导出，请检查游戏、存档、目录权限和剩余空间。	Check game, saves, permissions and storage before export.	ゲーム・セーブ・権限・空き容量を確認
+同名 ROM 内容不一致，未修改手机游戏或存档。	ROM mismatch. Game and saves unchanged.	ROM 不一致。ゲームもセーブも変更なし。
+无法创建游戏文件，请检查目录写入权限和剩余空间。	Cannot create game file. Check write access and space.	ゲーム作成失敗。書込権限と空き容量を確認
+只移除本应用导入的游戏副本。存档和原文件将保留。	Remove imported copy only. Keep original and saves.	取込コピーのみ削除。原本とセーブは保持。
+选择要修改的按键，再按下实体键。重复按键会互换。	Select a button and press a key. Conflicts swap bindings.	ボタンを選びキーを押します。重複時は入れ替えます。
+麦克风录制启动失败，请检查权限或取消勾选录制麦克风	Check mic permission or turn off mic recording.	マイク権限を確認するか録音をオフにしてください
+接受邀请后开始。进房者可下载游戏，联机时同步进度。	Accept to start. Players can download the game and sync progress.	承認で開始。参加者はゲーム取得と進行状況の同期が可能です。
+主动返回游戏库后不续玩。建议同时开启自动快存和读取	Returning to library cancels resume. Enable auto-save and auto-load too.	一覧に戻ると再開しません。自動保存・読込も推奨
+还没有游戏。请在「设置」中接收游戏或扫码加入房间。	No games. Receive in Settings or scan to join a room.	ゲームなし。設定で受信するか QR で参加してください。
+确认删除这条录像及其录制起点文件？此操作无法撤销。	Delete this video and its start state? Cannot undo.	録画と開始データを削除しますか？取り消せません。
+游戏文件写入或校验失败，请检查目录权限和可用空间。	Write or verification failed. Check access and space.	書込または検証失敗。権限と容量を確認
+运行失败，请检查游戏、存档及第二卡槽的文件和权限。	Check game, saves, Slot 2 and permissions.	ゲーム・セーブ・スロット2・権限を確認
+选择操作，再按下手柄或键盘上的按键。冲突时交换绑定。	Choose an action, then press a key or gamepad button. Duplicates swap.	操作を選びキーかパッドを押します。重複時は交換します。
+接收失败，请检查同一局域网、二维码有效期和目录权限。	Check LAN, QR expiry and folder access.	LAN・QR の期限・権限を確認
+请扫描新版电脑或手机房间码。旧版房间请在游戏内扫码。	Scan a new room QR. Scan older codes in game.	新しいルーム QR を使用。旧版はゲーム内でスキャン。
+请在应用权限中允许访问本地网络，以便连接电脑或手机。	Allow local network access to connect devices.	端末間通信にはローカルネットワーク権限が必要です。
+备份前先退出游戏，再一起复制 ROM 和同名文件夹。	Exit first, then copy ROM and matching folder together.	終了後、ROM と同名フォルダを一緒にコピーしてください。
+无法恢复全部原文件，请保留目录中的 .bak 备份。	Restore incomplete. Keep .bak files.	復元未完了。.bak を保持してください。
+如果你喜欢这款软件，欢迎请我喝杯咖啡。谢谢你的支持！	Enjoy the app? Thanks for supporting development!	開発へのご支援ありがとうございます！
+存档、截图、录像和 ZIP 保存在游戏旁的同名目录。	Find saves, screenshots, videos and ZIPs in the folder named after the game.	セーブ・画像・録画・ZIP はゲームと同名のフォルダ内です。
+覆盖前备份为 .before-pc，未传输的槽位保留。	Back up as .before-pc. Unsent slots are kept.	上書き前に .before-pc に保存。未送信スロットは保持。
+默认仅录游戏原声。勾选麦克风后，还会录入人声和环境声。	Game audio only by default. Mic also records voices and surroundings.	標準はゲーム音のみ。マイク有効時は声と周囲の音も録音。
+请先接收同名 ROM，或在电脑选择「ROM 和存档」。	Receive matching ROM first or choose ROM & saves on PC.	同名 ROM を先に受信するか PC で ROM とセーブを選択
+点地址修改。数值来自最近一次搜索，回到游戏可继续筛选。	Tap an address to edit the last search value. Play to narrow results.	前回の検索値です。タップで編集し、ゲーム再開で絞り込みます。
+没有录到按键。开始录制后请先操作游戏按键，再停止录制。	No keys recorded. Play before stopping recording.	入力がありません。ゲーム操作後に記録を停止してください。
+下载失败或安装包校验未通过，请检查网络和可用空间后重试	Download or verification failed. Check network and storage.	取得または検証失敗。接続と空き容量を確認
+仅接受同平台、同内容游戏导出的备份。恢复后可撤销一次。	Only matching platform and game backups. Undo once after restoring.	同じ機種とゲームのみ。復元後に一度だけ取消可能。
+从手机选择游戏，或将游戏放入根目录下的对应平台文件夹。	Pick a game or place it in the platform folder under the root.	ゲームを選ぶか機種別フォルダに配置してください。
+输入游戏或单游戏 ZIP 直链。建议使用 HTTPS。	Enter a direct game or single-game ZIP link. Prefer HTTPS.	ゲームか 1 本入り ZIP の直リンクを入力。HTTPS 推奨。
+直接覆盖同名 ROM 和存档，跳过 MP4。	Replaces same-name ROM and saves. Skips MP4.	同名の ROM とセーブを上書き。MP4 は除外。
+边玩边等。无密码时任何人都可进房下载游戏和已开放的存档。	Play while waiting. Without a PIN anyone can download the game and shared saves.	待機中もプレイ可能。鍵なしでは誰でもゲームと公開セーブを取得可能。
+ZIP 包含本次录像、游戏 ROM、录像起点存档和截图。	ZIP includes video, ROM, start state and screenshot.	ZIP に録画・ROM・開始データ・画像を含みます。
+请遵守适用法律法规，使用者应依法承担自身行为产生的责任。	Follow applicable laws. You are responsible for your actions.	法令を守り、ご自身の責任で使用してください。
+请检查游戏、同名文件夹中的 .sav、目录写入权限和可用空间	Check game, .sav file, folder access and free space.	ゲーム・.sav・権限・空き容量を確認
+只删除本游戏带时间戳的截图，保留封面、存档、录像和 ZIP。	Delete only timestamped screenshots. Keep cover, saves, videos and ZIPs.	日時付き画像のみ削除。表紙・セーブ・録画・ZIP は保持。
+接收成功后将清除同一游戏的旧录像。仅接收可信设备分享的内容。	Receiving removes older videos for this game. Use trusted devices only.	受信後に同じゲームの旧録画を削除。信頼できる端末のみ使用。
+请使用汽水NDS模拟器的「扫码接收数据」接收 NDS 游戏或 ZIP	Use Scan to receive in Soda NDS Emulator for NDS games or ZIP files.	他機種と ZIP はソーダエミュレーターのスキャン受信を使用
+扫码者可接收游戏和存档。局域网明文交换进度，仅向可信玩家展示。	QR grants access to games and saves. LAN transfers are unencrypted. Share carefully.	QR でゲームとセーブが取得可能。LAN は平文のため信頼できる相手のみ共有。
+格式示例 192.168.1.5:28060 12345678	Example 192.168.1.5:28060 12345678	例 192.168.1.5:28060 12345678
+无法导入，请检查 ZIP 内容、目录权限和剩余空间。	Check ZIP contents, access and storage.	ZIP 内容・権限・空き容量を確認
+仅接收可信设备分享的内容。文件保存到游戏目录，同名录像自动改名。	Use trusted devices. Files go in the game folder. Duplicate videos are renamed.	信頼できる端末のみ。ゲームフォルダに保存し同名録画は改名します。
+请授权内部存储 / EGAME，游戏保存在 EGAME/GBA。	Grant internal storage / EGAME. Games go in EGAME/GBA.	内部ストレージ / EGAME を許可。EGAME/GBA に保存。
+请授权内部存储 / EGAME，游戏保存在 EGAME/NDS。	Grant internal storage / EGAME. Games go in EGAME/NDS.	内部ストレージ / EGAME を許可。EGAME/NDS に保存。
+NDS 暂未开放网络联机。长按游戏可设置 GBA 第二卡槽联动。	NDS networking unavailable. Hold a game to set GBA Slot 2.	NDS 通信未対応。ゲーム長押しで GBA スロット2を設定。
+0% 关闭震动，默认 50%。不支持调节振幅的设备会调整震动时长。	0% turns vibration off. Default 50%. Some devices adjust duration instead.	0% でオフ、標準 50%。振幅非対応の端末は振動時間を調整。
+ZIP 内的 ROM 与所选游戏名称不一致，未导入任何文件。	ZIP ROM name differs. Nothing imported.	ROM 名不一致。取込なし。
+恢复后会丢弃该时刻之后的倒带记录，游戏内已写入的存档文件不会回退。	Restoring discards later rewind points. Existing save files are not rolled back.	復元後の履歴は破棄します。保存済みファイルは戻りません。
+仅用于个人非商业使用。请使用自有游戏和系统文件。卸载前请导出存档。	Personal, non-commercial use. Use your own games and system files. Export saves before uninstalling.	非商用・個人用。所有するゲームとシステムを使用し、削除前にセーブを出力してください。
+存档写入失败，请检查空间。原有同名文件已备份为 .before-pc。	Save failed. Previous file backed up as .before-pc.	保存失敗。元データは .before-pc にバックアップ済み。
+作者    苏打汽水\n邮箱    2947244682@qq.com	Author    Soda\nEmail    2947244682@qq.com	作者    ソーダ\nメール    2947244682@qq.com
+修改一次会立即写入。锁定会新增并开启一条金手指，可在「我的代码」关闭。	Write once changes RAM immediately. Lock adds an active code. Disable it in My codes.	一度だけ変更すると即反映。固定するとコードに登録され、一覧で解除できます。
+使用 TLS 中继。自建服务可在端口后附加 # 和公钥 SHA-256。	TLS relay. For private servers, append # and the public key SHA-256 after the port.	TLS 中継。独自サーバーはポートの後に # と公開鍵 SHA-256 を追加できます。
+打赏完全自愿，不影响任何功能。可截图后在支付应用中识别，付款前请核对收款人。	Donations are optional. Scan a screenshot in your payment app and verify the recipient.	支援は任意です。決済アプリで画像を読み取り、送金先を確認してください。
+开启后每约半秒记录一次画面与状态，最多保留最近两分钟。关闭或退出游戏会清空。	Captures about every half second for up to two minutes. Turning off or leaving clears history.	約 0.5 秒ごとに最大 2 分間記録。オフまたはゲーム終了で消去。
+选择与 FinalBurn Neo 匹配的原名压缩包，保留文件名和压缩格式。	Use a matching FinalBurn Neo archive without renaming or repacking.	FinalBurn Neo 対応の圧縮ファイルを名前と形式を変えずに選択。
+将清除游戏内存档、全部即时存档及存档备份。保留 ROM、录像、截图和 ZIP。	Remove all saves, states and backups. Keep ROM, videos, screenshots and ZIPs.	セーブ・中断データ・バックアップを削除。ROM・動画・画像・ZIP は保持。
+输入 GBA 或单游戏 ZIP 直链，解压后最大 32 MiB。可编辑原地址。	Direct GBA or single-game ZIP URL, 32 MiB extracted max. Editable.	GBA か単体 ZIP の直リンク。展開後最大 32 MiB。編集可。
+请在「设置 → 游戏目录」中选择或新建「内部存储 / EGAME / GBA」。	In Settings → Game folder, select or create Internal storage / EGAME / GBA.	設定 → ゲームフォルダで内部ストレージ / EGAME / GBA を選択または作成。
+请仅使用有权使用的 ROM、存档和素材。分享游戏、录像或直播前，请确认已获相应授权。	Use authorized games, saves and assets. Check sharing and streaming rights first.	使用権のあるゲーム・セーブ・素材のみ使用し、共有や配信の権利を確認してください。
+先搜索游戏中看到的数值，再继续游戏让它变化，回来用新数值缩小范围。修改前请手动存档。	Search a value, play until it changes, then filter by its new value. Save before editing.	値を検索し、ゲームで変化させて新しい値で絞り込みます。変更前にセーブしてください。
+将清除本游戏的全部 MP4 录像和录制起点文件。保留 ROM、游戏存档、截图和 ZIP。	Clear MP4s and start states. Keep ROM, saves, screenshots and ZIPs.	MP4 と開始データを削除。ROM・セーブ・画像・ZIP は保持。
+对方在同一平台的游戏库点击「加入局域网会话」。连接后继续游戏。仅在可信 Wi-Fi 使用。	On the same platform choose Join LAN session. Resume once connected. Use trusted Wi-Fi.	同機種の一覧で LAN に参加し、接続後に再開。信頼できる Wi-Fi のみ使用。
+melonDS 1.1 · GPL v3\n使用自带的开源启动环境。请仅使用有权使用的游戏副本。	melonDS 1.1 · GPL v3\nOpen-source boot environment. Use authorized game copies only.	melonDS 1.1 · GPL v3\nオープンソース起動環境。許可されたコピーのみ使用。
+导入 UTF-8 文本，使用 # 名称 分组。点名称编辑。关闭代码不会撤销已写入的数值，建议先手动存档。	Import UTF-8 text with # Name headers. Tap a name to edit. Disabling a code does not undo edits. Save first.	UTF-8 テキストを # 名前 で区切ります。名前で編集。無効にしても値は戻らないので先に保存してください。
+最多录制 30 秒，保留组合键、长按和间隔。竖屏横滑查看更多，横屏长按拖动。再点一次停止循环。录制和播放建议使用相同倍速。	Record up to 30 seconds including combos, holds and delays. Swipe in portrait, hold and drag in landscape. Tap again to stop looping. Use the same speed for playback.	最大 30 秒。組合せ・長押し・間隔を記録。縦画面では横スクロール、横画面では長押しで移動。再タップでループ停止。再生は同じ速度を推奨。
+存档、录像、截图和分享包都在游戏旁的同名文件夹中。例如 Game.gba 的存档是 Game/Game.sav。	Saves, videos, images and bundles use a matching folder, e.g. Game/Game.sav for Game.gba.	セーブ・録画・画像・共有は同名フォルダ内（Game.gba なら Game/Game.sav）。
+选择对应地区的 GBA 卡带，启动时自动插入。只读取副本，不改写 GBA 文件。更换卡带后旧即时存档需恢复原配置才能读入。	Choose a GBA cartridge for your region. A copy is inserted at launch. Restore the old setup to load earlier states.	同地域の GBA カートリッジのコピーを起動時に挿入します。旧セーブには元の構成が必要です。
+将移动原目录内的全部文件及子目录。请关闭其他模拟器、暂停文件操作并保持本页打开。校验一致后删除原文件，内容不同的同名文件不会覆盖。	Moves all files and folders. Close other emulators and keep this page open. Verified originals are removed. Conflicting files are not replaced.	全ファイルとフォルダを移動。他の操作を止めてこの画面を維持。照合後に原本を削除。内容の違う同名ファイルは上書きしません。
+支持 8 位地址:数值、CodeBreaker 和核心可识别的 GameShark / Action Replay 代码。新增后手动开启。	Use 8-digit address:value, CodeBreaker or supported GameShark / Action Replay codes. Enable manually.	8 桁アドレス:値、CodeBreaker、対応する GameShark / Action Replay を使用。追加後に有効化してください。
+玩家 %1	Player %1	プレイヤー %1
+锁定 %1	Lock %1	固定 %1
+电脑 · %1	PC · %1	PC · %1
+已导入 %1	Imported %1	取込済み %1
+已接收 %1	Received %1	受信済み %1
+确认删除所选的 %1 个文件？	Delete %1 selected files?	選択した %1 件のファイルを削除しますか？
+确认%1？	Confirm %1?	%1しますか？
+录像时长 %1	Duration %1	録画時間 %1
+目录重名 %1	Duplicate folder %1	同名フォルダ %1
+槽位 %1 为空	Slot %1 is empty	スロット %1 は空です
+目标已存在 %1	Destination exists %1	移行先に存在 %1
+已修改为 %1	Changed to %1	%1 に変更しました
+按住 %1 连发	Hold %1 for turbo	%1 長押しで連射
+房间 %1	Room %1	ルーム %1
+无法安全迁移 %1	Cannot safely move %1	%1 の移行不可
+联机邀请 · %1	Invites · %1	招待 · %1
+按住 %1 连发 ·	Hold %1 for turbo ·	%1 長押しで連射 ·
+已读取 · 槽位 %1	Loaded · Slot %1	読込 · スロット %1
+同名文件阻止创建 %1	File blocks creation of %1	同名ファイルあり %1
+目标存在同名目录 %1	Folder already exists %1	同名フォルダあり %1
+%1 游戏下载	%1 downloads	%1 ダウンロード
+已保存 · 槽位 %1	Saved · Slot %1	保存 · スロット %1
+目录内存在重名文件 %1	Duplicate file %1	同名ファイル %1
+已存在 %1，请换一个名称	%1 exists. Choose another name.	%1 は使用中です。別名を選択してください
+正在重连 %1/10	Retrying %1/10	再接続中 %1/10
+无法修改 %1	Cannot change %1	変更不可 %1
+已自动读取 · 槽位 %1	Auto-loaded · Slot %1	自動読込 · スロット %1
+倍速 · %1×	Speed · %1×	速度 · %1×
+已切换画面直播 · %1	Streaming video · %1	映像配信に切替 · %1
+第 %1 帧画面失步	Out of sync at frame %1	%1 フレームで同期ずれ
+下载失败，HTTP %1	Download failed, HTTP %1	取得失敗 HTTP %1
+确认删除「%1」	Delete “%1”?	「%1」を削除しますか？
+接受 %1 的联机邀请	Accept invite from %1	%1 の招待を承認
+已下载，点击确认是否覆盖 %1	Downloaded. Replace %1?	取得済み。%1 を置き換えますか？
+此平台支持 %1	Supported formats: %1	対応形式 %1
+迁移到内部存储 / %1	Move to internal storage / %1	内部ストレージ / %1 に移動
+已导出 %1 项	Exported %1 entries	%1 件出力済み
+槽位 %1 不兼容，未写入存档	Slot %1 incompatible. Not written.	スロット %1 非対応。書込なし
+授权默认目录 /%1	Grant access to /%1	/%1 を許可
+金手指 %1	Code %1	コード %1
+更新 %1，成功后记住新地址。	Update %1 and remember URL on success.	%1 を更新し成功時に URL を保存。
+默认 /%1，点击授权或更换	Default /%1 · Tap to grant or change	標準 /%1 · 許可または変更
+替换失败，原文件已保留为 %1.bak	Replacement failed. Original kept as %1.bak	置換失敗。%1.bak に保持
+关于汽水GBA模拟器 · v%1	Soda GBA · v%1	ソーダ GBA · v%1
+请输入 0 至 %1，十六进制请加 0x	Enter 0–%1. Use 0x for hex.	0～%1 を入力。16 進は 0x 付き
+透明度 %1%	Transparency %1%	透明度 %1%
+「%1」第 %2 行格式不正确	Invalid line %2 in “%1”	「%1」の %2 行目が不正です
+第 %1 项代码不完整或核心不支持	Code %1 is incomplete or unsupported	%1 番のコードが不完全または非対応
+读取槽位 %1 将替换当前进度。	Slot %1 will replace progress.	スロット %1 の内容に戻ります。
+大小 %1%	Size %1%	サイズ %1%
+在线房间 · 在成员列表接受邀请\n%1	Online · Accept in Players\n%1	オンライン · 参加者一覧で承認\n%1
+汽水NDS模拟器 · v%1	Soda NDS Emulator · v%1	ソーダエミュレーター · NDS · v%1
+%1 · %2 个存档	%1 · %2 saves	%1 · セーブ %2 件
+正在导入 %1 / %2	Importing %1 / %2	取込中 %1 / %2
+%1 个文件导入失败，请检查格式与可用空间	%1 imports failed. Check format and space.	%1 件失敗。形式と空き容量を確認
+联机已读取槽位 %1	Link loaded slot %1	通信スロット %1 読込
+已清除 %1 个文件。	Removed %1 files.	%1 ファイル削除。
+文件内容冲突或校验失败：%1。请先处理重名文件。	Conflicting or invalid file %1. Resolve duplicates.	%1 の競合または検証失敗。同名ファイルを確認
+。有 %1 个原文件发生变化或无法删除，已保留。	. Kept %1 changed or undeletable originals.	。変更または削除不可の原本 %1 件は保持。
+默认「内部存储 / %1」，点击授权或更换	Internal storage / %1 · Tap to grant or change	内部ストレージ / %1 · 許可または変更
+覆盖槽位 %1？上一份有效存档会作为备份。	Replace slot %1? Last valid save will be backed up.	スロット %1 を上書きしますか？直近のセーブは保持します。
+%1 · %2 人直播 ·	%1 · %2 live ·	%1 · %2 人配信中 ·
+%1 · %2 个本地存档	%1 · %2 local saves	%1 · ローカルセーブ %2 件
+请选择内部存储 / %1，缺少文件夹时请先新建。	Select or create Internal storage / %1.	内部ストレージ / %1 を選択または作成。
+已清除 %1 / %2 个截图文件	Removed %1 / %2 screenshots	画像を %1 / %2 件削除
+无法连接 %1，请检查同一 Wi-Fi、电脑防火墙和路由器设备隔离设置。	Cannot connect to %1. Check Wi-Fi, firewall and client isolation.	%1 に接続できません。Wi-Fi・ファイアウォール・端末分離を確認
+网络中断，%1 秒后重连（%2/10）	Offline. Retrying in %1 s (%2/10)	切断。%1 秒後に再試行（%2/10）
+宏 %1	Macro %1	マクロ %1
+%1 · %2 · %3 人	%1 · %2 · %3 players	%1 · %2 · %3 人
+默认位置为内部存储 / %1。若不存在，请在系统选择器中逐级新建。	Default: Internal storage / %1. Create missing folders in the picker.	標準は内部ストレージ / %1。必要なフォルダを作成してください。
+对方在设置中点「%1」扫码。3 分钟内有效，局域网明文传输，仅向可信设备展示。	Scan via Settings → %1 within 3 min. LAN is unencrypted. Trusted devices only.	設定 → %1 から 3 分以内にスキャン。LAN は平文、信頼できる端末のみ。
+选择游戏根目录 · 默认 /%1，首次请新建或选择该文件夹	Game root · Select or create /%1 on first use	ルート · 初回は /%1 を選択または作成
+默认 /%1/GBA，点击授权 %2	Default /%1/GBA · Grant %2	標準 /%1/GBA · %2 を許可
+默认 /%1/NDS，点击授权 %2	Default /%1/NDS · Grant %2	標準 /%1/NDS · %2 を許可
+请授权「%1」所在的文件夹，授权后自动打开，存档会保存在游戏同名文件夹内。	Grant access to the folder of %1. Saves use the matching folder.	%1 の場所を許可。セーブは同名フォルダ内です。
+当前授权目录中共 %1 个文件。%2	%1 files in this folder. %2	対象 %1 件。%2
+找到 %1 个地址   ·   %2 位无符号整数	%1 addresses · Unsigned %2-bit	候補 %1 件 · 符号なし %2 ビット
+%1 · 共 %2 个文件，含应用内部和已授权目录的副本。存档和录像将保留。	%1 · %2 files including local copies. Saves and videos kept.	%1 · 内部コピーを含む %2 件。セーブと録画は保持
+录制时长约 %1 秒   ·   %2 帧	%1 s · %2 frames	約 %1 秒 · %2 フレーム
+已启用 %1 / %2   ·   仅对本游戏生效	%1 / %2 enabled · This game only	有効 %1 / %2 · このゲームのみ
+等待加入 · 3 分钟内有效\n%1:%2:%3	Waiting · Valid for 3 min\n%1:%2:%3	参加待ち · 3 分間有効\n%1:%2:%3
+%1   ·   %2 位   ·   上次搜索值 %3	%1 · %2-bit · Last value %3	%1 · %2 ビット · 前回値 %3
+新增 %1 项，跳过重复 %2 项	Added %1, skipped %2 duplicates	%1 件追加、重複 %2 件を除外
+约 %1 秒前   ·   %2 / %3	About %1 s ago · %2 / %3	約 %1 秒前 · %2 / %3
+汽水GBA模拟器	Soda GBA	ソーダ GBA
+汽水NDS模拟器	Soda NDS Emulator	ソーダエミュレーター
+快存 %1	Save %1	保存 %1
+快读 %1	Load %1	読込 %1
+已开启 %1	Enabled %1	有効 %1
+自动读取即时存档 · %1	Auto-load · %1	自動読込 · %1
+按键宏 · %1	Macro · %1	マクロ · %1
+发送 APK	Send APK	APK 送信
+已自动读取 · %1	Auto-loaded · %1	自動読込 · %1
+选择游戏根目录	Game root	ルートを選択
+按键宏录制	Record macro	マクロ記録
+确定	OK	決定
+重试	Retry	再試行
+已停止	Stopped	停止しました
+返回首页	Home	ホームへ
+清空	Clear	クリア
+录制中	Recording	録画中
+发送中	Sending	送信中
+接收中	Receiving	受信中
+按键	Key	キー
+无	None	なし
+完成录制	Finish recording	録画終了
+已暂停	Paused	一時停止
+默认	Default	標準
+选择文件	Choose file	ファイル選択
+打开	Open	開く
+读取失败	Load failed	読込失敗
+保存失败	Save failed	保存失敗
+返回游戏	Resume	ゲームに戻る
+发送游戏	Send game	ゲーム送信
+导入	Import	取込
+导出	Export	出力
+停止播放	Stop	停止
+录制宏	Record macro	マクロを記録
+关闭倒带？	Clear rewind history?	履歴を消去しますか？
+确认关闭并清空	Disable and clear	停止して消去
+修改数值	Edit value	数値変更
+金手指已启用	Cheats enabled	チート有効
+语言	Language	言語
+跟随系统	System	システム
+全屏	Full screen	全画面
+长按拖动	Hold to move	長押し移動
+单次写入	Write once	一度書込
+自动存档	Auto-save	自動セーブ
+自动存档位为空	Auto-save slot is empty	自動セーブは空です
+手动存档 · ● 已使用	Manual slots · ● Used	手動セーブ · ● 使用中
+游戏原生震动	Game rumble	ゲームの振動
+虚拟按键震动	Button vibration	ボタンの振動
+按键透明度	Button opacity	ボタンの不透明度
+掌机外壳	Console frame	本体フレーム
+上次游玩	Last played	前回のプレイ
+制作日期	Build date	ビルド日
+当前目录	Current folder	現在のフォルダ
+存档槽	Save slot	セーブスロット
+联机邀请	Multiplayer invite	通信プレイの招待
+正在接收存档	Receiving saves	セーブデータ受信中
+手柄与键盘映射	Controller and keyboard	ゲームパッドとキーボード
+手柄	Controller	ゲームパッド
+键盘	Keyboard	キーボード
+清除绑定	Clear binding	割り当て解除
+选择旧 NDS 游戏目录	Select previous NDS folder	旧NDSフォルダを選択
+迁移到内部存储 / EGAME/NDS	Move to internal storage / EGAME/NDS	内部ストレージ / EGAME/NDS に移動
+上次切到后台后，重新打开时直接启动该游戏	Resume the game you left in the background	バックグラウンドにしたゲームを再開
+切到后台或退出游戏时保存到独立自动档	Save in a separate slot on exit or in the background	終了時とバックグラウンド移行時に専用枠へ保存
+存档类型	Save type	セーブ形式
+正在检测存档	Checking save…	確認中…
+暂无游戏内存档	No in-game save	ゲーム内セーブなし
+无法读取存档信息	Cannot read save info	セーブ情報を取得できません
+类型未确定	Unknown type	形式不明
+日记已升级至 128 KiB，原档已备份	Save upgraded to 128 KiB · Original backed up	128 KiB に変換し、元データをバックアップしました
+完全清空现有ROM	Remove existing ROM and data	既存のROMとデータをすべて削除
+清空并导入	Clear and import	削除して取込
+只覆盖同名文件，保留其他本地数据。	Replace matching files only. Keep other local data.	同名のファイルのみ上書きし、他のデータは保持します。
+将删除此 ROM 和整个同名目录，包括存档、录像、截图和其他文件。此操作无法撤销。	This deletes this ROM and its entire folder, including saves, videos, screenshots and other files. This cannot be undone.	このROMと同名のフォルダ内のセーブ、動画、画像などをすべて削除します。元に戻せません。
+已导入，但旧文件未完全删除，请检查目录中的 .bak 备份。	Imported. Some old files remain. Check .bak backups.	取込済み。古いファイルが残っています。.bak を確認してください。
+电视模式	TV mode	テレビモード
+切回手机模式	Return to mobile mode	スマホモードに戻す
+汽水 GBA 模拟器	Soda GBA	ソーダ GBA
+电视游戏库   ·   %1 款   ·   v%2	TV library   ·   %1 games   ·   v%2	テレビ   ·   %1 本   ·   v%2
+方向键移动，确定选择，返回键暂停。建议连接蓝牙手柄。	Use the D-pad to move, OK to select and Back to pause. A Bluetooth gamepad is recommended.	方向キーで移動、決定で選択、戻るで一時停止。Bluetooth ゲームパッド推奨。
+游戏与存档保存在应用内，卸载前请先发送到手机。	Games and saves are stored in the app. Send them to your phone before uninstalling.	ゲームとセーブはアプリ内に保存。削除前にスマホに送信してください。
+扫码接收游戏、存档或 APK	Receive games, saves or APKs	ゲーム・セーブ・APK を受信
+接收游戏、存档与 APK	Receive games, saves and APKs	ゲーム・セーブ・APK を受信
+接收文件，或扫电视接收码发送游戏、存档和 APK	Receive files or scan a TV code to send games, saves and APKs	ファイル受信、またはテレビのコードでゲーム・セーブ・APK を送信
+手机打开汽水 GBA 模拟器，在设置中选择「扫码接收数据」，扫码后选择游戏、存档或 APK。	On your phone open Soda GBA → Settings → Scan to receive. Scan this code, then choose a game, saves or an APK.	スマホのソーダ GBA で設定のスキャン受信を選択し、コードを読み取ってゲーム・セーブ・APK を選びます。
+接收码 3 分钟有效，请仅在可信局域网使用。	Valid for 3 minutes. Use only on a trusted local network.	3 分間有効。信頼できる LAN でのみ使用してください。
+发送到电视	Send to TV	テレビに送信
+发送当前模拟器 APK	Send this emulator APK	このアプリの APK を送信
+选择其他 APK 文件	Choose another APK	別の APK を選択
+添加游戏后也可发送 ROM 和存档。	Add games to send ROMs and saves too.	ゲームを追加すると ROM とセーブも送信できます。
+请在电视上确认接收	Confirm on your TV	テレビで受信を許可してください
+手机请求发送 APK，允许接收吗？	Accept an APK from this phone?	スマホから APK を受信しますか？
+手机请求发送游戏或存档，允许接收吗？	Accept a game or saves from this phone?	スマホからゲームまたはセーブを受信しますか？
+仅安装来源可信的 APK。系统将再次确认。	Only install trusted APKs. Android will ask for confirmation.	信頼できる APK のみインストールしてください。システムで再確認します。
+取消并删除安装包	Cancel and delete APK	キャンセルして APK を削除
+打开系统安装器	Open Android installer	インストーラーを開く
+启动 · %1	Play · %1	起動 · %1
+发送存档到手机	Send saves to phone	スマホにセーブを送信
+发送游戏和存档	Send game and saves	ゲームとセーブを送信
+删除 ROM	Delete ROM	ROM を削除
+删除 %1 的 ROM？保留存档。	Delete %1? Saves will be kept.	%1 を削除しますか？セーブは残ります。
+确认删除 ROM	Confirm ROM deletion	ROM の削除を確認
+游戏暂停	Paused	一時停止
+进入沉浸模式	Immersive mode	没入モード
+显示掌机外壳	Show handheld shell	本体を表示
+存档槽位    %1 / 9   ›	Save slot    %1 / 9   ›	スロット    %1 / 9   ›
+快速保存到槽位 %1	Quick save to slot %1	スロット %1 に保存
+读取槽位 %1	Load slot %1	スロット %1 をロード
+手柄 X 快存，Y 快读。简易遥控器可在下方补按一次。	Gamepad X saves, Y loads. With a basic remote, choose a button below.	ゲームパッド X で保存、Y でロード。簡易リモコンでは下のボタンを選択。
+按下 %1	Press %1	%1 を押す
+深色模式	Dark mode	ダークモード
+浅色	Light	ライト
+深色	Dark	ダーク
+导入 SAV 存档	Import SAV file	SAV ファイルを取り込む
+系统文件选择器不可用	System file picker unavailable	ファイル選択画面を開けません
+正在导入 SAV…	Importing SAV…	SAV を取り込み中…
+导入 SAV 失败，请检查文件、游戏目录权限和剩余空间。	SAV import failed. Check the file, folder permissions and free space.	SAV を取り込めません。ファイル、フォルダの権限と空き容量をご確認ください。
+已导入 SAV 并备份原存档，启动游戏时自动转换	SAV imported and previous save backed up. Conversion runs at launch if needed.	元のデータをバックアップし、SAV を取り込みました。必要に応じて起動時に変換します。
+已导入 SAV，启动游戏时自动转换	SAV imported. Conversion runs at launch if needed.	SAV を取り込みました。必要に応じて起動時に変換します。
+自动备份原存档，启动游戏时再检查和转换	Backs up the old save. Checks and converts on launch.	元のデータをバックアップし、起動時に確認・変換します
+日记格式或校验不匹配，未改写存档	Diary format or checksum mismatch. Save left unchanged.	日記の形式またはチェックサムが一致しないため、上書きしませんでした
+已备份旧即时档并按 Flash 读取，请在游戏内写日记	Old state backed up and loaded with Flash. Save in the in-game diary.	以前のステートをバックアップし、Flash で読み込みました。ゲーム内で日記を書いてください
+存档与当前游戏不兼容，未改写存档	Incompatible save. File left unchanged.	セーブデータに互換性がないため、上書きしませんでした。
+横屏遥控操作，显示已授权目录和电视接收的游戏	Play games from your folder and TV transfers with a remote.	許可済みフォルダとテレビで受信したゲームをリモコンで操作
+管理	Manage	管理
+已授权游戏目录	Linked game folder	許可済みゲームフォルダ
+电视接收目录	Received on TV	テレビで受信
+电视游戏库为空	No games on this TV yet	テレビにゲームはまだありません
+暂无可用游戏	No games available	利用できるゲームはありません
+无法读取已授权目录，请在手机模式重新授权。	Can't read the linked folder. Grant access again in mobile mode.	スマホモードでフォルダへのアクセスを再度許可してください。
+按确定启动游戏，长按或选择「管理」操作存档。	Press OK to play. Hold OK or choose Manage for saves.	決定で起動、長押しまたは「管理」でセーブを操作。
+手机和电视连接同一局域网，在电视上选择「扫码接收游戏、存档或 APK」。	Connect your phone and TV to the same network. Select the receive option on the TV.	スマホとテレビを同じネットワークに接続し、テレビで受信を選択します。
+手机打开本应用的「设置 → 扫码接收数据」，扫描电视二维码，选择游戏发送。	On your phone, open Settings → Scan to receive. Scan the TV code, then choose a game to send.	スマホで設定の「スキャンして受信」を開き、テレビの QR コードを読み取ってゲームを送ります。
+导入游戏与存档	Import games and saves	ゲームとセーブを取り込む
+支持 GBA、SAV、STATE 和 ZIP，单个存档按文件名归档	GBA, SAV, STATE or ZIP. Loose saves are filed by name.	GBA・SAV・STATE・ZIP 対応。単体セーブはファイル名で整理
+导入即时存档	Import save state	中断データを取り込む
+正在导入即时存档…	Importing save state…	中断データを取り込み中…
+正在导入文件…	Importing file…	ファイルを取り込み中…
+正在处理文件…	Processing file…	ファイルを処理中…
+已导入即时存档 · %1	Save state imported · %1	中断データ取込済み · %1
+导入即时存档失败	Could not import save state	中断データを取り込めません
+按包内游戏名导入，包含截图和录像。	Uses the name inside the ZIP. Includes screenshots and videos.	ZIP 内のゲーム名で画像と動画も取り込みます。
+导入后返回游戏库，下次启动时再读取存档。	Return to the library after import. The save loads on next launch.	取込後は一覧に戻り、次回起動時に読み込みます。
+ZIP 包含 ROM、存档、截图和全部录像。	The ZIP includes the ROM, saves, screenshots and all videos.	ROM、セーブ、画像、すべての動画を含みます。
+请选择 GBA、SAV、STATE 或 ZIP 文件	Choose a GBA, SAV, STATE or ZIP file	GBA、SAV、STATE、ZIP から選択してください
+无法导入，请检查文件、目录权限和剩余空间。	Import failed. Check file, permissions and space.	取込失敗。ファイル、権限、空き容量を確認してください。
+按文件名导入到电视游戏库，覆盖同名文件。	Import to TV library by name, replacing matching files.	テレビのライブラリに同名ファイルを上書きして取り込みます。
+无法导出，请检查目录权限和剩余空间。	Export failed. Check permissions and space.	書出失敗。権限と空き容量をご確認ください。
+从本地导入游戏与存档	Import local game or save	端末からゲームやセーブを取り込む
+输入 GBA 或单游戏 ZIP 直链，ROM 最大 32 MiB。可编辑原地址。	Enter a GBA or single-game ZIP link. ROM limit 32 MiB.	GBA または単体 ZIP の直リンク。ROM 最大 32 MiB。
+按当前游戏改名并备份原档，无槽号的即时档放入 1 号槽	Renames for this game and backs up old saves. Unnumbered states use slot 1.	このゲーム名に変更し、元データを保存。番号なしはスロット 1 に取り込みます。
+先设置游戏目录	Set up the game folder	ゲームフォルダの設定
+扫描设备上的游戏	Find games on this device	端末のゲームを検索
+点「确定」打开系统设置，开启「所有文件访问权限」后返回。	Tap OK to open settings. Allow access to all files and return.	OK で設定を開き、すべてのファイルへのアクセスを許可して戻ります。
+此权限可读写共享存储，用于查找 GBA 和 ZIP。不开启也能使用已授权的文件夹。	This allows shared storage access to find GBA and ZIP files. You can still use selected folders without it.	GBA と ZIP の検索用に共有ストレージの読み書きを許可します。許可しなくても選択したフォルダを使用できます。
+游戏、存档和录像都会保存在这里。	Games, saves and videos will be stored here.	ゲーム、セーブ、動画をここに保存します。
+内部存储 / EGAME / GBA	Internal storage / EGAME / GBA	内部ストレージ / EGAME / GBA
+在接下来的目录选择窗口，点「使用此文件夹」，再点「允许」。	In the folder picker tap Use this folder, then Allow.	次に「このフォルダを使用」を選び、「許可」をタップします。
+如果没有这个目录，请依次新建 EGAME 和 GBA，或选择已有游戏目录。	If missing, create EGAME and then GBA, or choose an existing games folder.	なければ EGAME の中に GBA を作るか、既存のゲームフォルダを選択します。
+扫描游戏	Scan for games	ゲーム検索
+查找游戏库外的 GBA 和 ZIP，勾选后入库	Find GBA and ZIP files outside the library and select items to import	ライブラリ外の GBA と ZIP を探し、選んで取り込みます
+还没有游戏。打开「设置 → 扫描游戏」，查找手机里的 GBA 和 ZIP。	No games yet. Open Settings → Scan for games to find GBA and ZIP files.	ゲームがありません。設定 → ゲーム検索で GBA と ZIP を探します。
+扫描设备	Scan device	端末を検索
+只扫描指定文件夹	Scan a selected folder	選択フォルダのみ検索
+扫描失败，请检查权限或换一个文件夹。	Scan failed. Check access or choose another folder.	検索失敗。権限を確認するか別のフォルダを選択してください。
+未开启所有文件访问权限，可以只扫描指定文件夹。	All files access is off. You can still scan a selected folder.	すべてのファイルへのアクセスがオフです。選択フォルダのみ検索できます。
+游戏库已有同名内容。覆盖会替换同名文件，ZIP 可能包含存档。	Name already in use. Overwrite replaces matching files. ZIPs may include saves.	同名のファイルを置き換えます。ZIP にセーブが含まれる場合があります。
+正在扫描…	Scanning…	検索中…
+正在入库…	Importing…	取込中…
+已入库 %1 个，已删除源文件 %2 个	Imported %1, removed %2 originals	%1 件取込、元ファイル %2 件削除
+部分源文件未能删除，已保留。	Some source files could not be deleted and were kept.	削除できなかった元ファイルを保持しました。
+以下文件已跳过或导入失败，原件保留。请检查 ZIP 结构、权限和空间。	Skipped or failed files were kept. Check ZIP layout, permissions and space.	スキップまたは失敗した元ファイルは保持しました。ZIP の構造・権限・空き容量を確認してください。
+找到 %1 个文件，已选 %2 个	Found %1 files, %2 selected	%1 件検出、%2 件選択
+部分目录无法访问，已跳过。	Inaccessible folders were skipped.	アクセスできないフォルダはスキップしました。
+成功入库后删除对应的源文件	Delete original files after successful import	取込成功後に元ファイルを削除
+删除无法撤销。ZIP 会整包删除，请确认不再需要原件。	Deletion is permanent and removes entire ZIP files.	削除は取り消せません。ZIP 全体を削除します。
+入库并删除源文件	Import and delete originals	取り込んで元ファイルを削除
+导入所选游戏	Import selected games	選択したゲームを取り込む
+未找到游戏库外的 GBA 或 ZIP 文件。	No GBA or ZIP files found outside the library.	ライブラリ外に GBA や ZIP がありません。
+重新扫描	Scan again	再検索
+查找 GBA 和 ZIP，自动跳过游戏目录。扫描只列出文件，选中后才会导入。	Find GBA and ZIP files outside the library. Only selected files will be imported.	ゲームフォルダ以外の GBA と ZIP を探し、選んだファイルのみ取り込みます。
+跳过	Skip	スキップ
+分享 SAV	Share SAV	SAV を共有
+分享即时存档	Share save states	中断データを共有
+正在分享存档…	Sharing saves…	セーブを共有中…
+导入失败，请选择单个 STATE 或含即时档的 ZIP	Import failed. Select a STATE file or a ZIP containing save states.	取込失敗。STATE または中断データ入りの ZIP を選択してください
+即时档全部打包分享，可导入单个 STATE 或 ZIP。按当前游戏改名并备份原档。	Share all states in one ZIP. Import STATE or ZIP files. Existing saves are backed up and imports renamed for this game.	すべての中断データを ZIP で共有。STATE・ZIP の取込時は元のデータを保護し、ゲーム名に合わせます。
+游戏存档	Game saves	ゲームのセーブ
+还没有可分享的 SAV 存档	No SAV file to share	共有できる SAV がありません
+还没有可分享的即时存档	No save states to share	共有できる中断データがありません
+ZIP 中有重复的即时存档槽位，未导入	Duplicate save slots in ZIP. Nothing imported.	ZIP 内のスロットが重複するため取り込みませんでした
+ZIP 中没有即时存档文件	No save states found in ZIP	ZIP に中断データがありません
+已导入 %1 个即时存档	Imported %1 save states	中断データを %1 件取り込みました
+全选	Select all	すべて選択
+删除所选文件	Delete selected files	選択ファイルを削除
+只删除下列源文件，不会导入。ZIP 将整包删除，操作无法撤销。	Delete only these originals without importing. Entire ZIPs will be deleted. This cannot be undone.	取り込まずに下記の元ファイルを削除します。ZIP は全体が削除されます。元に戻せません。
+已删除 %1 个文件	Files deleted: %1	%1 件削除しました
+以下文件未删除，请检查权限或重新扫描。	These files were not deleted. Check permissions or scan again.	以下のファイルは削除できませんでした。権限を確認するか再検索してください。
+即时存档 · 槽位 %1	Save state · Slot %1	中断データ · スロット %1
+切换槽位	Next slot	スロット切替
+已导入 SAV，下次启动游戏时读取	SAV imported. It will load on next launch.	SAV を取り込みました。次の起動時に読み込みます。
+从本地 ZIP 导入游戏与存档	Import game and saves from a local ZIP	端末の ZIP からゲームとセーブを取り込む
+支持 NDS 和 ZIP，后台下载到游戏目录	Download NDS or ZIP to game folder in background	NDS・ZIP を保存先にバックグラウンド取得
+请在「设置 → 游戏目录」中选择或新建「内部存储 / EGAME / NDS」。	In Settings → Game folder, select or create Internal storage / EGAME / NDS.	設定 → ゲームフォルダで内部ストレージ / EGAME / NDS を選択または作成。
+支持 NDS、SAV、STATE 和 ZIP，单个存档按文件名归档	NDS, SAV, STATE or ZIP. Loose saves are filed by name.	NDS・SAV・STATE・ZIP 対応。単体セーブはファイル名で整理
+请选择 NDS、SAV、STATE 或 ZIP 文件	Choose a NDS, SAV, STATE or ZIP file	NDS、SAV、STATE、ZIP から選択してください
+此权限可读写共享存储，用于查找 NDS 和 ZIP。不开启也能使用已授权的文件夹。	This allows shared storage access to find NDS and ZIP files. You can still use selected folders without it.	NDS と ZIP の検索用に共有ストレージの読み書きを許可します。許可しなくても選択したフォルダを使用できます。
+内部存储 / EGAME / NDS	Internal storage / EGAME / NDS	内部ストレージ / EGAME / NDS
+如果没有这个目录，请依次新建 EGAME 和 NDS，或选择已有游戏目录。	If missing, create EGAME and then NDS, or choose an existing games folder.	なければ EGAME の中に NDS を作るか、既存のゲームフォルダを選択します。
+查找游戏库外的 NDS 和 ZIP，勾选后入库	Find NDS and ZIP files outside the library and select items to import	ライブラリ外の NDS と ZIP を探し、選んで取り込みます
+还没有游戏。打开「设置 → 扫描游戏」，查找手机里的 NDS 和 ZIP。	No games yet. Open Settings → Scan for games to find NDS and ZIP files.	ゲームがありません。設定 → ゲーム検索で NDS と ZIP を探します。
+未找到游戏库外的 NDS 或 ZIP 文件。	No NDS or ZIP files found outside the library.	ライブラリ外に NDS や ZIP がありません。
+查找 NDS 和 ZIP，自动跳过游戏目录。扫描只列出文件，选中后才会导入。	Find NDS and ZIP files outside the library. Only selected files will be imported.	ゲームフォルダ以外の NDS と ZIP を探し、選んだファイルのみ取り込みます。

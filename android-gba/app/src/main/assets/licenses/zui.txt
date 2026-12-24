@@ -1,0 +1,6 @@
+ZUI Compose — private development preview
+
+Copyright (c) 2026 the ZUI Compose authors. All rights reserved.
+
+This repository does not grant a public license for original project code.
+Third-party components retain their respective licenses. See THIRD_PARTY_NOTICES.md.

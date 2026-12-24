@@ -1,0 +1,27 @@
+#pragma code_page(65001)
+#include <winver.h>
+#include "../release.h"
+101 ICON "rapid.ico"
+1 VERSIONINFO
+ FILEVERSION LITEBOX_VERSION
+ PRODUCTVERSION LITEBOX_VERSION
+ FILEOS 0x40004
+ FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404B0"
+  BEGIN
+   VALUE "FileDescription", "汽水GBA模拟器"
+   VALUE "FileVersion", LITEBOX_VERSION_TEXT
+   VALUE "InternalName", "RapidGBA"
+   VALUE "OriginalFilename", "汽水GBA模拟器.exe"
+   VALUE "ProductName", "汽水GBA模拟器"
+   VALUE "ProductVersion", LITEBOX_VERSION_TEXT
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0804, 1200
+ END
+END

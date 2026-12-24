@@ -1,0 +1,94 @@
+package com.jdjy.rapidgba
+
+import android.net.Uri
+import com.jdjy.scan.*
+import android.provider.DocumentsContract as Docs
+import androidx.test.platform.app.InstrumentationRegistry
+import java.io.File
+import java.util.UUID
+import java.util.zip.ZipEntry
+import java.util.zip.ZipOutputStream
+import kotlinx.coroutines.runBlocking
+import org.junit.Test
+
+class GameScanTest {
+    @Test fun integerZoom() {
+        check(lcdBounds(1920,960,false).height == 960)
+        check(lcdBounds(1920,960,false,zoom=5).height == 800)
+        check(lcdBounds(1920,720,false,zoom=6).width == 960)
+        check(lcdBounds(1080,2400,false,zoom=2).width == 480)
+        check(lcdBounds(1080,2400,false).width % 240 == 0)
+        check(lcdBounds(200,140,false).width == 200)
+    }
+
+    private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+    private val resolver = ctx.contentResolver
+    private val tree = Docs.buildTreeDocumentUri(ctx.packageName + ".tv", "games")
+    private val id = UUID.randomUUID().toString()
+
+    @Test fun scanAndImport() = runBlocking {
+        val root = File(ctx.cacheDir, id).apply { mkdir() }
+        val library = root.resolve("games").apply { mkdir() }
+        val download = root.resolve("games-copy/nested").apply { mkdirs() }
+        try {
+            library.resolve("in.gba").writeText("hidden")
+            library.resolve("in").apply { mkdir() }.resolve("in.zip").writeText("hidden")
+            val single = download.resolve("$id.GBA").apply { writeText("raw") }
+            download.resolve("other.sav").writeText("ignore")
+            val bad = download.resolve("bad.zip").apply { writeText("broken") }
+            val archive = root.resolve("pack.ZIP")
+            ZipOutputStream(archive.outputStream()).use { zip ->
+                zip.putNextEntry(ZipEntry("$id.gba"))
+                zip.write(byteArrayOf(1, 2))
+                zip.putNextEntry(ZipEntry("$id/$id.sav"))
+                zip.write(byteArrayOf(3))
+            }
+            val files = scanDevice(listOf(root), listOf(library)) {}.files.associateBy { it.name }
+            check(files.keys == setOf(single.name, bad.name, archive.name))
+            check(!ctx.importScanned(tree, files.getValue(single.name), false) { false })
+            check(single.exists())
+            val game = children(resolver, tree, "games").single { it.first.name == "$id.gba" }.first
+            fun read() = resolver.openInputStream(game.uri)!!.use { it.readBytes() }
+            check(read().decodeToString() == "raw")
+            check(runCatching { ctx.importScanned(tree, files.getValue(bad.name), true) { true } }.isFailure)
+            check(bad.exists())
+            val pack = files.getValue(archive.name)
+            check(runCatching { ctx.importScanned(tree, pack, true) { false } }.isFailure)
+            check(archive.exists() && read().decodeToString() == "raw")
+            check(ctx.importScanned(tree, pack, true) { true })
+            check(!archive.exists() && read().contentEquals(byteArrayOf(1, 2)))
+            val folder = GameFolder(resolver, tree, id)
+            check(folder.read(folder.find("$id.sav")!!).contentEquals(byteArrayOf(3)))
+            val item = files.getValue(single.name)
+            check(!ctx.importScanned(tree, item, true) { single.writeText("changed"); true })
+            check(single.readText() == "changed")
+            check(!ctx.deleteScanned(tree, item))
+            check(ctx.deleteScanned(tree, files.getValue(bad.name)))
+            check(!bad.exists() && single.exists() && library.resolve("in.gba").exists())
+            check((1..5).map { com.jdjy.feedback.nextSlot(it) } == listOf(2, 3, 4, 5, 1))
+        } finally {
+            root.deleteRecursively()
+            for ((file, dir) in children(resolver, tree, "games").filter { it.first.name in setOf(id, "$id.gba") }) {
+                if (dir) children(resolver, tree, Docs.getDocumentId(file.uri)).forEach {
+                    Docs.deleteDocument(resolver, it.first.uri)
+                }
+                Docs.deleteDocument(resolver, file.uri)
+            }
+        }
+    }
+
+    @Test fun documentTreeExclusion() = runBlocking {
+        val library = GameFolder(resolver, tree, id)
+        val uri = library.create("application/octet-stream", "demo.gba")
+        val excluded = Docs.buildTreeDocumentUri(tree.authority!!, Docs.getDocumentId(library.parent))
+        try {
+            check(scanDocuments(ctx, tree, listOf(excluded)) {}.files.none { it.uri == uri })
+            val file = scanDocuments(ctx, tree, emptyList()) {}.files.single { it.uri == uri }
+            check(!ctx.deleteScanned(excluded, file))
+            check(scanDocuments(ctx, excluded, listOf(excluded)) {}.files.isEmpty())
+        } finally {
+            library.remove(uri)
+            library.remove(library.parent)
+        }
+    }
+}

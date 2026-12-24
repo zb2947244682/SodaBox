@@ -1,0 +1,5 @@
+<resources>
+    <string name="emulator_title">ソーダ GBA</string>
+    <string name="receive_apk_label">スキャンして受信</string>
+    <string name="receive_rom_label">ROM を受信</string>
+</resources>

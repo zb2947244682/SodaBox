@@ -1,0 +1,30 @@
+#pragma code_page(65001)
+#include <winver.h>
+#include "../release.h"
+101 ICON "lite.ico"
+104 RCDATA "../flash/upstream/THIRD_PARTY.txt"
+112 RCDATA "../remote/client/index.html"
+105 RCDATA "../compression/NOTICES.txt"
+1 VERSIONINFO
+ FILEVERSION LITEBOX_VERSION
+ PRODUCTVERSION LITEBOX_VERSION
+ FILEOS 0x40004
+ FILETYPE 1
+BEGIN
+ BLOCK "StringFileInfo"
+ BEGIN
+  BLOCK "080404B0"
+  BEGIN
+   VALUE "FileDescription", "汽水盒子 · Windows 工具箱"
+   VALUE "FileVersion", LITEBOX_VERSION_TEXT
+   VALUE "InternalName", "汽水盒子"
+   VALUE "OriginalFilename", "汽水盒子.exe"
+   VALUE "ProductName", "汽水盒子"
+   VALUE "ProductVersion", LITEBOX_VERSION_TEXT
+  END
+ END
+ BLOCK "VarFileInfo"
+ BEGIN
+  VALUE "Translation", 0x0804, 1200
+ END
+END

@@ -1,0 +1,114 @@
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-feature android:name="android.software.leanback" android:required="false"/>
+    <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+    <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+    <!-- Opt-in device scan only. Library access always uses the system tree grant. -->
+    <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_LOCAL_NETWORK"/>
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
+    <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+    <application android:banner="@drawable/tv_banner" android:usesCleartextTraffic="true" android:name="com.jdjy.feedback.EmulatorApp" android:label="@string/emulator_title" android:icon="@drawable/launcher"
+        android:roundIcon="@drawable/launcher"
+        android:theme="@android:style/Theme.Material.NoActionBar">
+        <activity android:name="com.jdjy.rapidgba.ReceiveShortcutActivity"
+            android:exported="true" android:taskAffinity="" android:excludeFromRecents="true"
+            android:theme="@android:style/Theme.NoDisplay" />
+        <activity android:name="com.journeyapps.barcodescanner.CaptureActivity"
+            android:screenOrientation="portrait" tools:replace="android:screenOrientation"/>
+        <provider android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+        <provider android:name=".TvDocuments" android:authorities="${applicationId}.tv"
+            android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS"
+            android:grantUriPermissions="true" />
+        <activity android:name=".HomeActivity" android:launchMode="singleTask" android:exported="true"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize">
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:mimeType="application/x-gba-rom"/>
+                <data android:mimeType="application/x-gba"/>
+                <data android:mimeType="application/x-gameboy-advance-rom"/>
+                <data android:mimeType="application/gba"/>
+                <data android:mimeType="application/octet-stream"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:host="*"/>
+                <data android:pathPattern=".*\\.gba"/>
+                <data android:pathPattern=".*\\.GBA"/>
+                <data android:pathPattern=".*\\.Gba"/>
+                <data android:pathPattern=".*\\..*\\.gba"/>
+                <data android:pathPattern=".*\\..*\\.GBA"/>
+                <data android:pathPattern=".*\\..*\\.Gba"/>
+                <data android:pathPattern=".*\\..*\\..*\\.gba"/>
+                <data android:pathPattern=".*\\..*\\..*\\.GBA"/>
+                <data android:pathPattern=".*\\..*\\..*\\.Gba"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.gba"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.GBA"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.Gba"/>
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <data android:scheme="content"/>
+                <data android:scheme="file"/>
+                <data android:mimeType="*/*"/>
+                <data android:host="*"/>
+                <data android:pathPattern=".*\\.gba"/>
+                <data android:pathPattern=".*\\.GBA"/>
+                <data android:pathPattern=".*\\.Gba"/>
+                <data android:pathPattern=".*\\..*\\.gba"/>
+                <data android:pathPattern=".*\\..*\\.GBA"/>
+                <data android:pathPattern=".*\\..*\\.Gba"/>
+                <data android:pathPattern=".*\\..*\\..*\\.gba"/>
+                <data android:pathPattern=".*\\..*\\..*\\.GBA"/>
+                <data android:pathPattern=".*\\..*\\..*\\.Gba"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.gba"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.GBA"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.Gba"/>
+            </intent-filter>
+        </activity>
+        <service android:name="com.jdjy.rapidgba.GbaSoloService" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled continuous GBA emulation during app switching, until game exit" />
+        </service>
+        <service android:name="com.jdjy.rapidgba.GbaLinkService" android:exported="false" android:foregroundServiceType="connectedDevice" />
+        <service android:name=".RomDownloadService" android:exported="false" android:foregroundServiceType="dataSync" />
+        <activity android:name="com.jdjy.rapidgba.RecordingPlayerActivity" android:exported="false"
+            android:theme="@android:style/Theme.Material.NoActionBar"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|uiMode" />
+        <activity-alias android:name=".Television" android:targetActivity=".HomeActivity"
+            android:banner="@drawable/tv_banner" android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+            </intent-filter>
+        </activity-alias>
+    </application>
+</manifest>

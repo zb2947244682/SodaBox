@@ -1,0 +1,5 @@
+<resources>
+    <string name="emulator_title">Soda GBA</string>
+    <string name="receive_apk_label">Scan to receive</string>
+    <string name="receive_rom_label">Receive ROM</string>
+</resources>

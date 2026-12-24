@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">汽水盒子</string>
+
+    <!-- 通知渠道 -->
+    <string name="notif_channel_cast">投屏</string>
+    <string name="notif_channel_cast_desc">投屏进行时的常驻通知</string>
+    <string name="notif_channel_receive">接收</string>
+    <string name="notif_channel_receive_desc">接收投屏时的常驻通知</string>
+
+    <!-- 通知内容 -->
+    <string name="notif_cast_title">投屏器正在投屏</string>
+    <string name="notif_cast_text">正在把屏幕分享到局域网</string>
+    <string name="notif_stop_cast">停止投屏</string>
+    <string name="notif_receive_title">投屏器正在等待投屏</string>
+    <string name="notif_receive_text">已开启侦听，可随时接收局域网内的投屏</string>
+</resources>

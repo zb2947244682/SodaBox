@@ -1,0 +1,4 @@
+<resources>
+    <string name="emulator_title">ソーダNDSエミュレーター</string>
+    <string name="receive_apk_label">スキャンして受信</string>
+</resources>

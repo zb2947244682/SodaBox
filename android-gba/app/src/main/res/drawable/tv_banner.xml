@@ -1,0 +1,13 @@
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:width="160dp" android:height="90dp">
+        <shape><solid android:color="#101C38"/></shape>
+    </item>
+    <item android:width="56dp" android:height="56dp" android:gravity="start|center_vertical"
+        android:left="10dp" android:drawable="@drawable/rapid_brand"/>
+    <item android:width="78dp" android:height="36dp" android:gravity="end|center_vertical" android:right="10dp">
+        <vector android:width="78dp" android:height="36dp" android:viewportWidth="78" android:viewportHeight="36">
+            <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineJoin="round"
+                android:pathData="M22,7 L6,7 L4,10 L4,26 L7,29 L21,29 L21,19 L13,19 M31,18 L44,18 L47,15 L47,10 L44,7 L31,7 L31,29 L45,29 L48,26 L48,21 L44,18 M55,31 L63,7 L67,7 L75,31 M58,23 L72,23"/>
+        </vector>
+    </item>
+</layer-list>

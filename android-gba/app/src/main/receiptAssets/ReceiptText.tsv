@@ -1,0 +1,29 @@
+取消	Cancel	キャンセル
+关闭	Close	閉じる
+接收	Receive	受信
+安装	Install	インストール
+重新扫码	Scan again	再スキャン
+取消接收	Cancel receipt	受信中止
+确认接收	Accept	受信する
+扫码接收数据	Scan to receive	スキャンして受信
+正在接收 APK	Receiving APK	APK 受信中
+正在校验 APK	Verifying APK	APK 検証中
+正在接收并校验文件…	Receiving and verifying…	受信・検証中…
+安装收到的 APK？	Install received APK?	受信した APK をインストールしますか？
+正在接收并校验 APK…	Receiving and verifying APK…	APK 受信・検証中…
+请允许访问局域网后重新扫码。	Allow LAN and scan again.	LAN を許可して再スキャンしてください。
+APK 校验失败，请重新扫码。	APK verification failed. Scan again.	APK 検証失敗。再スキャンしてください。
+请在系统设置中允许安装未知应用。	Allow unknown apps in system settings.	設定で不明なアプリのインストールを許可してください。
+可用空间不足，无法接收 APK。	Not enough space for APK.	APK の空き容量不足です。
+未授权安装，可重新点击安装或取消。	Installation denied. Retry or cancel.	インストール未許可。再試行または中止。
+请扫描电脑或手机的 APK 分享码。	Scan an APK sharing QR from PC or phone.	PC・スマホの APK 共有 QR をスキャン
+无法识别安装包，请选择完整的 APK。	Choose a complete APK.	完全な APK を選択してください。
+接收失败，请检查局域网连接并重新扫码。	Receive failed. Check LAN and scan again.	受信失敗。LAN を確認して再スキャン
+接收失败，请检查网络、游戏版本与目录权限。	Receive failed. Check network, version and access.	受信失敗。接続・版・権限を確認
+无法打开系统安装器，请检查安装权限或重新接收。	Check install permissions or receive again.	インストール権限を確認するか再受信
+此处接收安装包。游戏数据请使用模拟器扫码接收。	APK only. Scan game data in the emulator.	APK 専用。ゲームはエミュレーターで受信してください。
+仅安装来自可信电脑的应用。首次安装需允许此来源。	Install only from trusted PCs. Allow this source on first use.	信頼する PC のみ。初回は提供元を許可してください。
+已接收 100% · %1 · 平均 %2/s	Received 100% · %1 · Avg %2/s	受信完了 · %1 · 平均 %2/s
+正在接收	Receiving	受信中
+接收失败	Receive failed	受信失敗
+接收完成	Transfer complete	受信完了

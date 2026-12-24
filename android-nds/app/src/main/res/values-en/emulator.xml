@@ -1,0 +1,4 @@
+<resources>
+    <string name="emulator_title">Soda NDS Emulator</string>
+    <string name="receive_apk_label">Scan to receive</string>
+</resources>

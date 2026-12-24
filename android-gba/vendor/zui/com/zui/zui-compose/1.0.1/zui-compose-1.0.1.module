@@ -1,0 +1,146 @@
+{
+  "formatVersion": "1.1",
+  "component": {
+    "group": "com.zui",
+    "module": "zui-compose",
+    "version": "1.0.1",
+    "attributes": {
+      "org.gradle.status": "release"
+    }
+  },
+  "createdBy": {
+    "gradle": {
+      "version": "9.8.2"
+    }
+  },
+  "variants": [
+    {
+      "name": "releaseVariantReleaseApiPublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-api"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2026.02.01"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          }
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "androidx.compose.animation",
+          "module": "animation"
+        },
+        {
+          "group": "androidx.activity",
+          "module": "activity-compose",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "zui-compose-1.0.1.aar",
+          "url": "zui-compose-1.0.1.aar",
+          "size": 693939,
+          "sha512": "e7185e997bcfd7bfddb2912273621427fd73bb8ef4933476808bd12185a704a097c5771ead60a3931eb3b30a91f1479d4a31caddce873a382203ec722491b433",
+          "sha256": "dcfac9b57c458be5c8ca23927011a15e9b8d8e7600668b6959656b76c34b8e24",
+          "sha1": "21691d536cb9ade0d32e2eb065f0141716b993e3",
+          "md5": "91ecb9b44ef898812c46c7b2dd43df3c"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseRuntimePublication",
+      "attributes": {
+        "org.gradle.category": "library",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.libraryelements": "aar",
+        "org.gradle.usage": "java-runtime"
+      },
+      "dependencies": [
+        {
+          "group": "androidx.compose",
+          "module": "compose-bom",
+          "version": {
+            "requires": "2026.02.01"
+          },
+          "attributes": {
+            "org.gradle.category": "platform"
+          }
+        },
+        {
+          "group": "androidx.compose.foundation",
+          "module": "foundation"
+        },
+        {
+          "group": "androidx.compose.animation",
+          "module": "animation"
+        },
+        {
+          "group": "androidx.activity",
+          "module": "activity-compose",
+          "version": {
+            "requires": "1.13.0"
+          }
+        },
+        {
+          "group": "org.jetbrains.kotlin",
+          "module": "kotlin-stdlib",
+          "version": {
+            "requires": "2.2.10"
+          }
+        }
+      ],
+      "files": [
+        {
+          "name": "zui-compose-1.0.1.aar",
+          "url": "zui-compose-1.0.1.aar",
+          "size": 693939,
+          "sha512": "e7185e997bcfd7bfddb2912273621427fd73bb8ef4933476808bd12185a704a097c5771ead60a3931eb3b30a91f1479d4a31caddce873a382203ec722491b433",
+          "sha256": "dcfac9b57c458be5c8ca23927011a15e9b8d8e7600668b6959656b76c34b8e24",
+          "sha1": "21691d536cb9ade0d32e2eb065f0141716b993e3",
+          "md5": "91ecb9b44ef898812c46c7b2dd43df3c"
+        }
+      ]
+    },
+    {
+      "name": "releaseVariantReleaseSourcePublication",
+      "attributes": {
+        "org.gradle.category": "documentation",
+        "org.gradle.dependency.bundling": "external",
+        "org.gradle.docstype": "sources",
+        "org.gradle.usage": "java-runtime"
+      },
+      "files": [
+        {
+          "name": "zui-compose-1.0.1-sources.jar",
+          "url": "zui-compose-1.0.1-sources.jar",
+          "size": 72912,
+          "sha512": "6c3d9f8d22a531e20f63734ddf5d9d914bdb7c49c2db6c3daedfee8ca61971fc73a0c87ba5e4f3d652033822eab7fad250b481cb461b7696dfbb93ac2fff4ad9",
+          "sha256": "7a597fd7bd24c39c3d5afe244ae6920094bcef2efaf72afbdb23e9be5478b99b",
+          "sha1": "124a9c64772483c8c3c5c341b04e4f9c1080cbf1",
+          "md5": "c4230c837ae21ed42162e81c0937c7c8"
+        }
+      ]
+    }
+  ]
+}

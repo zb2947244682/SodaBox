@@ -1,0 +1,8 @@
+SodaFFmpeg.exe is the unmodified FFmpeg 9.0.2 essentials build by Gyan,
+distributed as a separate program through imageio-ffmpeg 0.8.2 (Windows x64).
+Copyright FFmpeg developers and contributors. GPL v3 or later.
+License: FFmpeg-GPLv3.txt. No warranty.
+Build and source information: https://www.gyan.dev/ffmpeg/builds/
+FFmpeg source: https://ffmpeg.org/releases/ffmpeg-9.0.2.tar.xz
+Build configuration and linked libraries: SodaFFmpeg.exe -buildconf
+SHA256: 3256173F3F8BFFD7DF12227C68ADF68025EDB1832273A9530688A7BB1ED8EDEC

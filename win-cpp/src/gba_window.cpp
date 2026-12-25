@@ -971,6 +971,10 @@ struct Player final : ToolWindow {
                 SetPropW(h, L"RapidGBA.Playing", HANDLE(1));
             dirty = true;
             redraw();
+            // Continuous painting can starve WM_TIMER. Sample on each gameplay
+            // frame too, keeping the timer for gaps between frames (e.g. link play).
+            if (next.message.empty())
+                pollPad();
         }
         if (next.message.empty())
             return;

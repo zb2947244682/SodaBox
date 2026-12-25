@@ -200,6 +200,13 @@ target_compile_definitions(SodaChecks PRIVATE SODA_CHECKS)
 set(SODA_OUTPUT_DIR "E:/Soda" CACHE PATH "六个应用的统一输出目录")
 # 复制即可，构建目录仍保留原始目标文件，测试脚本继续按 build 路径读取。
 function(soda_publish target name)
+  # Run even for an incremental build that skips linking.
+  add_custom_target(stop_${target}
+    COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+      "${CMAKE_CURRENT_SOURCE_DIR}/stop-product.ps1"
+      "${CMAKE_CURRENT_BINARY_DIR}/${target}.exe" "${SODA_OUTPUT_DIR}/${name}"
+    VERBATIM)
+  add_dependencies(${target} stop_${target})
   add_custom_command(TARGET ${target} POST_BUILD
     COMMAND "${CMAKE_COMMAND}" -E make_directory "${SODA_OUTPUT_DIR}"
     COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:${target}>" "${SODA_OUTPUT_DIR}/${name}"
@@ -211,7 +218,7 @@ soda_publish(SodaBox "汽水盒子.exe")
 soda_publish(RapidGBA "汽水GBA模拟器.exe")
 soda_publish(Soda "汽水NDS模拟器.exe")
 
-# 盒子还需同目录的归档库与许可声明，三个应用各附一份说明。
+# 三个应用各附一份说明。
 add_custom_command(TARGET SodaBox POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/README.md" "${SODA_OUTPUT_DIR}/汽水盒子-说明.md"
   VERBATIM)

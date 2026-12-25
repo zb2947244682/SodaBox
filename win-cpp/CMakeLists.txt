@@ -215,6 +215,16 @@ function(soda_publish target name)
 endfunction()
 
 soda_publish(SodaBox "汽水盒子.exe")
+# Packaging also refreshes the output on incremental builds without a link step.
+add_custom_target(package_core
+  COMMAND "${CMAKE_COMMAND}" -E make_directory "${SODA_OUTPUT_DIR}"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "$<TARGET_FILE:SodaBox>" "${SODA_OUTPUT_DIR}/汽水盒子.exe"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/README.md" "${SODA_OUTPUT_DIR}/汽水盒子-说明.md"
+  COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File
+    "${CMAKE_CURRENT_SOURCE_DIR}/start-product.ps1" "${SODA_OUTPUT_DIR}/汽水盒子.exe"
+  DEPENDS SodaBox
+  VERBATIM)
+
 soda_publish(RapidGBA "汽水GBA模拟器.exe")
 soda_publish(Soda "汽水NDS模拟器.exe")
 

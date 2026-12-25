@@ -22,5 +22,6 @@ if "%TARGET%"=="Soda" (
 set "OUTARG="
 if not "%~2"=="" set "OUTARG=-DSODA_OUTPUT_DIR=%~2"
 cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl %OUTARG% || exit /b 1
+if "%TARGET%"=="SodaBox" set "TARGET=package_core"
 cmake --build build --target %TARGET% || exit /b 1
 exit /b 0

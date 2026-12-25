@@ -213,8 +213,6 @@ soda_publish(Soda "汽水NDS模拟器.exe")
 
 # 盒子还需同目录的归档库与许可声明，三个应用各附一份说明。
 add_custom_command(TARGET SodaBox POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_BINARY_DIR}/SodaArchive.dll" "${SODA_OUTPUT_DIR}/SodaArchive.dll"
-  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_BINARY_DIR}/7-Zip-License.txt" "${SODA_OUTPUT_DIR}/7-Zip-License.txt"
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/README.md" "${SODA_OUTPUT_DIR}/汽水盒子-说明.md"
   VERBATIM)
 add_custom_command(TARGET RapidGBA POST_BUILD

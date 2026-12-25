@@ -3,7 +3,7 @@ $ErrorActionPreference="Stop"
 if ($Device -notmatch '^emulator-\d+$') { throw 'Requires an Android emulator' }
 $build=Join-Path $PSScriptRoot "../build"
 $exe=Join-Path $build "file_peer.exe"
-$dir=New-Item -ItemType Directory -Path (Join-Path $build ([guid]::NewGuid().ToString("N")))
+$dir=New-Item -ItemType Directory -Path (Join-Path $env:TEMP ([guid]::NewGuid().ToString("N")))
 try {
     foreach($test in "D","U","Empty","WrongKey","Exists","Interrupted") {
         $path=Join-Path $dir.FullName "$test.bin"

@@ -1,6 +1,7 @@
 import java.time.LocalDate
 import java.util.Properties
 import java.security.MessageDigest
+import java.nio.file.AtomicMoveNotSupportedException
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 plugins {
@@ -40,11 +41,15 @@ if (packaging) {
         madeOn = LocalDate.now().toString()
         appCode++
         appVersion = appVersion.substringBeforeLast('.') + "." + (appVersion.substringAfterLast('.').toInt()+1)
-        val temp = File.createTempFile("release-", ".tmp", versionFile.parentFile)
+        val temp = File.createTempFile("soda-release-", ".tmp", System.getenv("TEMP")?.let { File(it) })
         try {
             temp.writeText("version=$appVersion\ncode=$appCode\nsource=$fingerprint\ndate=$madeOn\n")
-            Files.move(temp.toPath(), versionFile.toPath(),
-                StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+            // Windows TEMP and the checkout may be on different volumes.
+            try {
+                Files.move(temp.toPath(), versionFile.toPath(), StandardCopyOption.ATOMIC_MOVE)
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(temp.toPath(), versionFile.toPath(), StandardCopyOption.REPLACE_EXISTING)
+            }
         } finally { temp.delete() }
     }
 }

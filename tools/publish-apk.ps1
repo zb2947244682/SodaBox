@@ -91,7 +91,7 @@ try {
     }
 
     & $signer sign --ks $keystore --ks-type $config.StoreType --ks-key-alias $config.Alias `
-        @passArgs --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true $target 2>&1 |
+        @passArgs --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false $target 2>&1 |
         Where-Object { $_ -notmatch 'WARNING|警告' } | Out-Host
     if ($LASTEXITCODE) { throw "签名失败：$($config.Name)" }
 

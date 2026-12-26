@@ -12,11 +12,11 @@ internal class CorePlugin private constructor(
     val id:String, private val apk:String, val version:String, val code:Long, private val revision:String
 ) {
     companion object {
-        val optional = setOf("psp","ps3")
+        val optional = setOf("ps3")
         fun installed(ctx:Context,id:String):CorePlugin? = try {
             val pm=ctx.packageManager
             if(id !in optional) {
-                require(id in setOf("nds","nes","ps2","psx","sfc"))
+                require(id in setOf("nds","nes","ps2","psx","sfc","psp"))
                 val host=pm.getPackageInfo(ctx.packageName,0)
                 CorePlugin(id,ctx.applicationInfo.sourceDir,host.versionName.orEmpty(),host.longVersionCode,
                     "host-"+host.longVersionCode+"-"+host.lastUpdateTime)

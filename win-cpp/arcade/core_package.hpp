@@ -15,7 +15,7 @@ inline constexpr size_t limit = 384u << 20;
 inline const std::map<wstring, wstring> ids{{L"NES", L"nes"}, {L"NDS", L"nds"}, {L"SFC", L"sfc"},
                                             {L"PSX", L"psx"}, {L"PSP", L"psp"}, {L"PS2", L"ps2"},
                                             {L"PS3", L"ps3"}};
-inline bool optionalCore(const wstring& id) { return id == L"PSP" || id == L"PS3"; }
+inline bool optionalCore(const wstring& id) { return id == L"PS3"; }
 inline Bytes embedded(const wstring& id, HMODULE exe = nullptr) {
     need(!optionalCore(id));
     auto name = ids.at(id) + L"_sodacore";

@@ -11,7 +11,7 @@ android {
     }
     flavorDimensions += "system"
     productFlavors {
-        for (id in listOf("psp","ps3")) {
+        for (id in listOf("ps3")) {
             create(id) {
                 dimension = "system"
                 val version = Properties().apply {

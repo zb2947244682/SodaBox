@@ -8,7 +8,7 @@ $signer=[Security.Cryptography.ECDsaCng]::new($key)
 if([Convert]::ToHexString($key.Export([Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)) -cne $public){throw '签名密钥不匹配'}
 $defs=Get-Content "$PSScriptRoot/sources.json" -Raw|ConvertFrom-Json -AsHashtable
 foreach($id in $Platforms) {
-    $dest=if($id -in 'PSP','PS3'){Join-Path $Output '游戏厅核心/win64'}else{Join-Path $PSScriptRoot 'embedded'}
+    $dest=if($id -eq 'PS3'){Join-Path $Output '游戏厅核心/win64'}else{Join-Path $PSScriptRoot 'embedded'}
     New-Item -ItemType Directory -Path $dest -Force |Out-Null
     $item=$defs[$id]
     if(!$item){throw "未知平台 $id"}

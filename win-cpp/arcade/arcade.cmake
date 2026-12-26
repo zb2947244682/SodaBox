@@ -24,7 +24,7 @@ add_custom_command(OUTPUT "${icon}"
     "${mobile}/res/drawable/soda_can.xml" "${icon}"
   DEPENDS "${ui}/icon.ps1" "${mobile}/res/drawable/soda_can.xml" VERBATIM)
 set(rc "101 ICON \"${icon}\"\n")
-foreach(id nes nds ps2 psx sfc)
+foreach(id nes nds ps2 psx sfc psp)
   list(APPEND files "${ui}/embedded/${id}.sodacore")
 endforeach()
 foreach(path IN LISTS files)

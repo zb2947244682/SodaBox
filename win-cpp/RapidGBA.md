@@ -10,7 +10,7 @@ Windows 11 x64，C++23 原生宿主，内置 mGBA 0.10.5。直接运行「汽水
 
 1. 启动时游戏厅会自动建立 D 盘的 EGAME 目录。没有 D 盘时使用 C 盘。首次自动扫描 GBA、NDS、PSP、PS2、NES、PSX、SFC、PS3 子目录。点击「打开目录」可直接在资源管理器中查看。
 2. 在「游戏库」中选择平台，点「导入文件」或「扫描目录」。选择平台后再扫描，避免将 ISO、BIN 等通用扩展名误认成别的平台。重新扫描会补入新游戏。「移出游戏库」只删除索引。
-3. GBA、NDS、PS2、NES、PSX、SFC 可直接离线运行。仅 PSP 和 PS3 第一次打开游戏时会自动安装对应的 Windows 核心。也可进入「核心管理」安装、更新、卸载或离线导入 .sodacore 包，不需要解压或选择第三方程序。安卓 APK 仅用于安卓。
+3. GBA、NDS、PSP、PS2、NES、PSX、SFC 可直接离线运行。仅 PS3 第一次打开游戏时会自动安装对应的 Windows 核心。也可进入「核心管理」安装、更新、卸载或离线导入 .sodacore 包，不需要解压或选择第三方程序。安卓 APK 仅用于安卓。
 4. 「发现游戏」可按平台、名称、类型、点赞筛选，支持 Ctrl+F 搜索、Esc 返回。点击右侧图标可以切换列表和网格。「我的」可设置头像、昵称、皮肤和日夜模式。玩家资料保存在当前 Windows 用户下，不与安卓同步。
 5. 「联机中心」使用内置 GBA 的房间和直播功能。金手指、宏、录像、即时存档等下文操作均指内置 GBA 播放器。用「传输」可发送游戏、打开压缩包或按链接下载。链接下载的游戏会进入「已下载」，有来源的游戏可从「存档与分享」更新。
 
@@ -151,7 +151,7 @@ SRAM、EEPROM 和 Flash 都先写入模拟器内存。单机模式下，mGBA 判
 
 ## Windows 独立核心
 
-主程序和核心在 [软件下载页](http://8.141.5.105/software) 分开提供。离线分发 PSP 和 PS3 时，将包放在 EXE 旁的 `游戏厅核心\win64` 目录，保留 psp.sodacore 和 ps3.sodacore 小写原名。首次启动优先使用该目录，主动更新从网站取包。主程序与上传脚本都会验证平台和 ECDSA 签名。
+主程序和核心在 [软件下载页](http://8.141.5.105/software) 分开提供。离线分发 PS3 时，将包放在 EXE 旁的 `游戏厅核心\win64` 目录，保留 ps3.sodacore 小写原名。首次启动优先使用该目录，主动更新从网站取包。主程序与上传脚本都会验证平台和 ECDSA 签名。
 
 独立核心位于 %LOCALAPPDATA%\LiteBox\Arcade\Cores，内置核心首次运行时释放到同级 Embedded 目录，优先于旧插件。存档位于同级 Save\平台，系统文件位于 System\平台。卸载只移除核心。PS3 为实验性支持，如需固件请自行准备有权使用的 PS3UPDAT.PUP 放入 System\PS3。游戏、BIOS 和系统固件不随包提供。不同平台的存档支持取决于核心，切换版本前请备份。
 
@@ -159,7 +159,7 @@ SRAM、EEPROM 和 Flash 都先写入模拟器内存。单机模式下，mGBA 判
 
 ### 核心维护
 
-常规发布只运行 win-cpp\build.cmd arcade-test E:\Soda。需要升级某个核心时使用 PowerShell 7.3+，在仓库根目录执行以下命令。脚本默认编译七个平台，使用 -Platforms 只处理指定平台。-NoPackage 只编译。可单独使用 pack-cores.ps1 对已有 DLL 打包，文件内容不变时复用原包。仅 PSP 和 PS3 输出到发布目录。其他五个签名包作为运行依赖保存到 win-cpp/arcade/embedded，更新后重新编译主程序并提交相应资源。
+常规发布只运行 win-cpp\build.cmd arcade-test E:\Soda。需要升级某个核心时使用 PowerShell 7.3+，在仓库根目录执行以下命令。脚本默认编译七个平台，使用 -Platforms 只处理指定平台。-NoPackage 只编译。可单独使用 pack-cores.ps1 对已有 DLL 打包，文件内容不变时复用原包。仅 PS3 输出到发布目录。其他六个签名包作为运行依赖保存到 win-cpp/arcade/embedded，更新后重新编译主程序并提交相应资源。
 
     .\win-cpp\arcade\build-cores.ps1 -Platforms NES,PS2
     .\win-cpp\arcade\pack-cores.ps1 -Platforms NES,PS2

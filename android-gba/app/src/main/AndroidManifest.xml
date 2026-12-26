@@ -2,7 +2,6 @@
     <!-- NDS is loaded only on supported 64-bit devices running API 33+. -->
     <uses-sdk tools:overrideLibrary="com.jdjy.ndscore"/>
     <queries>
-        <package android:name="com.jdjy.arcade.core.psp"/>
         <package android:name="com.jdjy.arcade.core.ps3"/>
     </queries>
     <uses-feature android:name="android.software.leanback" android:required="false"/>

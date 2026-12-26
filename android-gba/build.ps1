@@ -3,8 +3,8 @@
     # 统一输出目录。Release 会签名后发布到此处，Debug 只构建。
     [string]$OutputDir='E:\Soda',
     [ValidateSet('Auto','App','Cores')][string]$Target='Auto',
-    [ValidateSet('psp','ps3')]
-    [string[]]$Core=@('psp','ps3'),
+    [ValidateSet('ps3')]
+    [string[]]$Core=@('ps3'),
     [switch]$ForceCores
 )
 $ErrorActionPreference='Stop'

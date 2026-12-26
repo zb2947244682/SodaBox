@@ -28,7 +28,7 @@ val prepareNdsRuntime = tasks.register<Sync>("prepareNdsRuntime") {
     exclude("shared/LocalSendDialog.kt")
     into(layout.buildDirectory.dir("generated/arcade/nds"))
 }
-val builtInAssets = listOf("ps2","nes","psx","sfc")
+val builtInAssets = listOf("ps2","nes","psx","sfc","psp")
 val prepareBuiltinCores = tasks.register<Sync>("prepareBuiltinCores") {
     for (id in builtInAssets) {
         from(rootProject.file("plugins/src/$id/assets")) {

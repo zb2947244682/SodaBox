@@ -130,33 +130,92 @@ internal fun StoreCard(game:Entry,open:()->Unit) {
     }
 }
 
+internal fun recommendations(game:Entry,entries:List<Entry>,likes:Set<String>):Pair<List<Entry>,List<Entry>> {
+    val preferred=entries.filter { it.id in likes }.map { it.genre }.toSet()
+    val other=entries.filterNot { it.id==game.id }
+    val personal=other.sortedByDescending {
+        it.score + (if(it.genre==game.genre) 110 else 0) +
+            (if(it.system==game.system) 50 else 0) + (if(it.genre in preferred) 45 else 0)
+    }.take(6)
+    val hot=(other-personal.toSet()).sortedByDescending { it.downloads.toLong()+10L*it.likes }.take(6)
+    return personal to hot
+}
+
 @Composable
-internal fun StoreDetail(game:Entry,liked:Boolean,toggle:()->Unit,close:()->Unit) {
-    androidx.compose.ui.window.Dialog(close,properties=androidx.compose.ui.window.DialogProperties(
-        usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
-        Box(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().padding(12.dp),
-            contentAlignment=Alignment.Center) {
-        Column(Modifier.widthIn(max=680.dp).fillMaxWidth().plate(panel).padding(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
-            Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-                ArcadeImage("game"+game.art,Modifier.widthIn(max=390.dp).fillMaxWidth().aspectRatio(1.5f))
-            }
-            Label(game.title,21,ink,true,literal=true)
-            Label(game.system+" · "+game.genre+" · "+mintText("推荐")+" "+game.score,15,accent,true)
-            Label(game.story,16,ink,literal=true)
-            Label("小编点评",16,accent,true)
-            Label(game.review,15,sub,literal=true)
-            Label(mintText("演示数据")+"  ·  "+mintText("下载")+" ${game.downloads}  ·  ♥ ${game.likes+if(liked)1 else 0}",13,sub)
-            }
-            MenuRow {
-                MenuTile(if(liked)"已点赞" else "点赞",liked,toggle)
-                MenuTile("返回",false,close)
-            }
-            Box(Modifier.fillMaxWidth().plate(butter).padding(12.dp),contentAlignment=Alignment.Center){
+internal fun GameDetailPage(title:String,close:()->Unit,footer:@Composable ()->Unit,body:@Composable ColumnScope.()->Unit) {
+    val scroll=rememberScrollState()
+    val showTitle by remember { derivedStateOf { scroll.value>80 } }
+    Column(Modifier.fillMaxSize().padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth().padding(top=6.dp),verticalAlignment=Alignment.CenterVertically,
+            horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+            MintButton("返回",action=close)
+            PixelText(if(showTitle)title else mintText("游戏详情"),18,ink,Modifier.weight(1f),strong=true,literal=true)
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
+            verticalArrangement=Arrangement.spacedBy(14.dp),content=body)
+        Box(Modifier.fillMaxWidth().padding(bottom=10.dp)){footer()}
+    }
+}
+
+@Composable
+internal fun Picks(title:String, games:List<Entry>,open:(Entry)->Unit) {
+    if(games.isEmpty())return
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
+        MintIcon("star",accent,18)
+        PixelText(title,18,ink,strong=true)
+    }
+    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        items(games.size,key={games[it].id}) { i ->
+            Box(Modifier.width(144.dp)){ StoreCard(games[i]){ open(games[i]) } }
+        }
+    }
+}
+
+@Composable
+internal fun StoreDetail(game:Entry,entries:List<Entry>,likes:Set<String>,toggle:()->Unit,
+                         open:(Entry)->Unit,close:()->Unit) {
+    val liked=game.id in likes
+    val picks=remember(game,entries,likes) { recommendations(game,entries,likes) }
+    GameDetailPage(game.title,close,{
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            MintButton(if(liked)"已点赞" else "点赞",icon="star",fill=if(liked)mint else panel,action=toggle)
+            Box(Modifier.weight(1f).plate(butter).height(48.dp),contentAlignment=Alignment.Center){
                 PixelText("敬请期待",16,deep,strong=true)
             }
         }
+    }) {
+        BoxWithConstraints(Modifier.fillMaxWidth()){
+            val wide=maxWidth>=600.dp
+            val cover:@Composable ()->Unit={
+                Box(Modifier.plate(panel).padding(3.dp)){
+                    ArcadeImage("game"+game.art,Modifier.fillMaxWidth().aspectRatio(1.5f))
+                }
+            }
+            val metadata:@Composable ()->Unit={
+                Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
+                    Label(game.title,22,ink,true,literal=true)
+                    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                        PixelText(game.system,14,deep,Modifier.plate(mint).padding(horizontal=10.dp,vertical=5.dp),true)
+                        PixelText(game.genre,15,sub,Modifier.weight(1f))
+                        PixelText(mintText("推荐")+" "+game.score,16,accent,strong=true)
+                    }
+                    Label(mintText("演示数据")+"  ·  "+mintText("下载")+" ${game.downloads}  ·  ♥ ${game.likes+if(liked)1 else 0}",13,sub)
+                }
+            }
+            if(wide) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(22.dp)){
+                Box(Modifier.weight(.42f)){cover()}
+                Box(Modifier.weight(.58f)){metadata()}
+            } else Column(verticalArrangement=Arrangement.spacedBy(12.dp)){cover();metadata()}
         }
+        Label("游戏介绍",18,ink,true)
+        Label(game.story,16,ink,literal=true)
+        ConsolePanel {
+            Label("小编点评",16,accent,true)
+            Label(game.review,15,ink,literal=true)
+        }
+        Picks("猜你喜欢",picks.first,open)
+        Picks("热门游戏",picks.second,open)
+        Spacer(Modifier.height(4.dp))
     }
 }
 

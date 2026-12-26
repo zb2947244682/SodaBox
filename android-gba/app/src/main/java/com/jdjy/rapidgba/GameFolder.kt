@@ -130,6 +130,7 @@ internal fun batteryType(bytes: Long, tags: () -> Int): String = when (bytes) {
         4 -> "SRAM · 64 KiB"
         else -> "SRAM / Flash · 64 KiB"
     }
+    524288L -> "512 KiB"
     131072L -> "Flash · 128 KiB"
     131088L -> "Flash · 128 KiB + RTC"
     else -> "类型未确定"
@@ -144,7 +145,7 @@ internal fun currentBatteryType(resolver: ContentResolver, game: Cartridge): Str
         ?: files.firstOrNull { !it.second && it.first.name.equals("$base.sav", true) }
         ?: return "暂无游戏内存档"
     return batteryType(save.first.bytes) {
-        runCatching { Engine.mediaTags(requireNotNull(resolver.openInputStream(game.uri)).limited(33554432)) }
+        runCatching { Engine.mediaTags(requireNotNull(resolver.openInputStream(game.uri)).limited(GBA_ROM_LIMIT)) }
             .getOrDefault(0)
     }
 }
@@ -290,7 +291,25 @@ internal class BatterySave(private val folder: GameFolder, private val name: Str
     private var backedUp = false
     private val pendingName = name.removeSuffix(".sav") + ".pending.sav"
 
+    private val expandedFlash = rom.size == GBA_ROM_LIMIT && Engine.mediaTags(rom) == 1
+    private var padded = false
     private var loaded: ByteArray? = null
+
+    private fun readDisk(uri: Uri): ByteArray {
+        val bytes=folder.read(uri, if(expandedFlash) 524288 else 131088)
+        if(bytes.size!=524288) return bytes
+        require(expandedFlash && (131072 until bytes.size).all { bytes[it]==(-1).toByte() }) {
+            "存档包含无法识别的扩展数据，未改写存档"
+        }
+        padded=true
+        return bytes.copyOf(131072)
+    }
+
+    private fun onDisk(bytes:ByteArray):ByteArray {
+        if(!padded) return bytes
+        require(bytes.size==131072 || bytes.size==131088)
+        return ByteArray(524288){ -1 }.also { bytes.copyInto(it,endIndex=131072) }
+    }
 
     fun load(): ByteArray = readBattery().also { loaded = it }
 
@@ -300,15 +319,15 @@ internal class BatterySave(private val folder: GameFolder, private val name: Str
     private fun readBattery(): ByteArray {
         val pending = folder.find(pendingName)
         val target = folder.find(name)
-        val current = target?.let { folder.read(it) }
+        val current = target?.let { readDisk(it) }
         if (pending != null) {
-            val recovery = folder.read(pending)
+            val recovery = readDisk(pending)
             if (current == null || current.size !in saveSizes) {
                 require(recovery.size in saveSizes)
                 profile.prepare(recovery)
                 if (current != null && profile.protectedLayout)
                     SaveBackup.backup(folder, name.removeSuffix(".sav"), current)
-                folder.writeState(name, recovery)
+                folder.writeState(name, onDisk(recovery))
                 folder.remove(pending)
                 return recovery
             }
@@ -324,21 +343,22 @@ internal class BatterySave(private val folder: GameFolder, private val name: Str
 
     fun save(data: ByteArray) {
         require(data.size in saveSizes)
-        if (profile.protectedLayout) {
+        if (profile.protectedLayout || padded) {
             if (!profile.complete(data)) throw SaveFailure()
             // A receiver or a second session may have replaced the save since this core opened.
             val previous = loaded ?: throw SaveFailure()
-            val current = folder.find(name)?.let { folder.read(it) }
+            val current = folder.find(name)?.let { readDisk(it) }
             if (current == null && previous.isNotEmpty() ||
                 current != null && !current.contentEquals(previous)) throw SaveFailure()
             if (!backedUp && previous.isNotEmpty()) {
-                SaveBackup.backup(folder, name.removeSuffix(".sav"), previous)
+                SaveBackup.backup(folder, name.removeSuffix(".sav"), onDisk(previous))
                 backedUp = true
             }
         }
-        folder.writeState(pendingName, data)
-        folder.writeState(name, data)
-        loaded = data
+        val disk=onDisk(data)
+        folder.writeState(pendingName, disk)
+        folder.writeState(name, disk)
+        loaded = if(padded) data.copyOf(131072) else data
         folder.find(pendingName)?.let { folder.remove(it) }
     }
 }

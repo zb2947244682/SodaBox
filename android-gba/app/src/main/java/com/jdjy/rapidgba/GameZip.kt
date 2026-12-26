@@ -58,7 +58,7 @@ internal suspend fun importGameZip(context: Context, tree: Uri, source: Uri,
     val rom = files.single { '/' !in it.name && it.name.endsWith(".gba", true) }
     val base = gameBase(rom.name)
     val prefix = "$base/"
-    require(rom.size in 0..33554432L)
+    require(fitsRomStorage(rom.size))
     val entries = linkedMapOf<String, ZipEntry>()
     val seen = sortedSetOf(String.CASE_INSENSITIVE_ORDER)
     var remaining = 4L shl 30

@@ -810,7 +810,7 @@ HTTP 未加密，请确认来源可信。	HTTP is unencrypted. Verify the source
 游戏目录已变化，请重新确认清除范围。	Folder changed. Confirm deletion again.	保存先変更。削除範囲を再確認してください。
 请先选择游戏目录，再回大厅选择游戏。	Choose a folder before selecting a lobby game.	先にゲームフォルダを選択してください。
 录制或接收成功后，清除该游戏的旧录像	Remove older videos after recording or receiving	録画・受信後に古い録画を削除
-文件大小异常，最大支持 32 MiB	Invalid size. Maximum 32 MiB.	容量不正。上限 32 MiB
+支持常规 GBA 和 64 MiB 扩容卡带	Use standard GBA or a 64 MiB expansion.	容量不正。上限 64 MiB
 无法打开系统分享，请检查文件和权限。	Sharing failed. Check file access.	共有失敗。ファイル権限を確認
 房间密码错误、已满或 ROM 不一致	Wrong PIN, full room or different ROM	暗証番号違い・満員・ROM 不一致
 即时存档格式不兼容，请双方升级模拟器	Incompatible state. Update both emulators.	両方のエミュレーターを更新してください
@@ -958,7 +958,7 @@ ZIP 内的 ROM 与所选游戏名称不一致，未导入任何文件。	ZIP ROM
 开启后每约半秒记录一次画面与状态，最多保留最近两分钟。关闭或退出游戏会清空。	Captures about every half second for up to two minutes. Turning off or leaving clears history.	約 0.5 秒ごとに最大 2 分間記録。オフまたはゲーム終了で消去。
 选择与 FinalBurn Neo 匹配的原名压缩包，保留文件名和压缩格式。	Use a matching FinalBurn Neo archive without renaming or repacking.	FinalBurn Neo 対応の圧縮ファイルを名前と形式を変えずに選択。
 将清除游戏内存档、全部即时存档及存档备份。保留 ROM、录像、截图和 ZIP。	Remove all saves, states and backups. Keep ROM, videos, screenshots and ZIPs.	セーブ・中断データ・バックアップを削除。ROM・動画・画像・ZIP は保持。
-输入 GBA 或单游戏 ZIP 直链，解压后最大 32 MiB。可编辑原地址。	Direct GBA or single-game ZIP URL, 32 MiB extracted max. Editable.	GBA か単体 ZIP の直リンク。展開後最大 32 MiB。編集可。
+输入 GBA 或单游戏 ZIP 直链，解压后最大 64 MiB。可编辑原地址。	Direct GBA or single-game ZIP URL, 64 MiB extracted max. Editable.	GBA か単体 ZIP の直リンク。展開後最大 64 MiB。編集可。
 请在「设置 → 游戏目录」中选择或新建「内部存储 / EGAME / GBA」。	In Settings → Game folder, select or create Internal storage / EGAME / GBA.	設定 → ゲームフォルダで内部ストレージ / EGAME / GBA を選択または作成。
 请仅使用有权使用的 ROM、存档和素材。分享游戏、录像或直播前，请确认已获相应授权。	Use authorized games, saves and assets. Check sharing and streaming rights first.	使用権のあるゲーム・セーブ・素材のみ使用し、共有や配信の権利を確認してください。
 先搜索游戏中看到的数值，再继续游戏让它变化，回来用新数值缩小范围。修改前请手动存档。	Search a value, play until it changes, then filter by its new value. Save before editing.	値を検索し、ゲームで変化させて新しい値で絞り込みます。変更前にセーブしてください。
@@ -1202,7 +1202,7 @@ ZIP 包含 ROM、存档、截图和全部录像。	The ZIP includes the ROM, sav
 按文件名导入到电视游戏库，覆盖同名文件。	Import to TV library by name, replacing matching files.	テレビのライブラリに同名ファイルを上書きして取り込みます。
 无法导出，请检查目录权限和剩余空间。	Export failed. Check permissions and space.	書出失敗。権限と空き容量をご確認ください。
 从本地导入游戏与存档	Import local game or save	端末からゲームやセーブを取り込む
-输入 GBA 或单游戏 ZIP 直链，ROM 最大 32 MiB。可编辑原地址。	Enter a GBA or single-game ZIP link. ROM limit 32 MiB.	GBA または単体 ZIP の直リンク。ROM 最大 32 MiB。
+输入 GBA 或单游戏 ZIP 直链，ROM 最大 64 MiB。可编辑原地址。	Enter a GBA or single-game ZIP link. ROM limit 64 MiB.	GBA または単体 ZIP の直リンク。ROM 最大 64 MiB。
 按当前游戏改名并备份原档，无槽号的即时档放入 1 号槽	Renames for this game and backs up old saves. Unnumbered states use slot 1.	このゲーム名に変更し、元データを保存。番号なしはスロット 1 に取り込みます。
 先设置游戏目录	Set up the game folder	ゲームフォルダの設定
 扫描设备上的游戏	Find games on this device	端末のゲームを検索
@@ -1349,3 +1349,8 @@ B 连发	Turbo B	B 連射
 敬请期待	Coming soon	近日公開
 小编点评	Editor’s take	編集部の感想
 本地导入	Imported	取り込み
+猜你喜欢	For you	おすすめのゲーム
+热门游戏	Trending	人気ゲーム
+游戏介绍	Overview	ゲーム紹介
+游戏详情	Game details	ゲーム詳細
+存档包含无法识别的扩展数据，未改写存档	Unknown save data. File left unchanged.	未対応のセーブデータです。変更していません。

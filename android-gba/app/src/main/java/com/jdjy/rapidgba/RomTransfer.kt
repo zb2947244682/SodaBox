@@ -24,7 +24,7 @@ internal fun parseInvite(code: String): RoomInvite? {
     if (code.startsWith(onlineScheme)) {
         val (id, size, hash) = Regex("""([1-9][0-9]{8})[?]size=([0-9]{1,8})&hash=([0-9a-f]{64})""")
             .matchEntire(code.removePrefix(onlineScheme))?.destructured ?: return null
-        if (size.toLong() !in 192L..33554432L) return null
+        if (!supportedRomSize(size.toLong())) return null
         return RoomInvite(id, "", size.toLong(), hash)
     }
     if (!code.startsWith("litegba-link://")) return null
@@ -39,7 +39,7 @@ internal fun parseInvite(code: String): RoomInvite? {
     val size = code.substringAfter("?size=", "").substringBefore('&').toLongOrNull() ?: return null
     val offer = code.substringAfter("&offer=", "")
     val fields = offerPattern.matchEntire(offer)?.groupValues ?: return null
-    if (size !in 192L..33554432L || fields[1] != parts[0] || fields[5] == "saves") return null
+    if (!supportedRomSize(size) || fields[1] != parts[0] || fields[5] == "saves") return null
     return RoomInvite(address, offer, size, fields[4])
 }
 
@@ -122,7 +122,7 @@ private suspend fun importRoom(socket: Socket, input: DataInputStream, resolver:
     online: LobbyRoom? = null, importSaves: Boolean = true, progress: ((String) -> Unit)? = null): String {
         val length = online?.name?.toByteArray()?.size ?: input.readInt()
         val size = online?.size ?: input.readInt()
-        require(length in 1..1024 && (if (savesOnly) size == 0 else size in 0..33554432))
+        require(length in 1..1024 && (if (savesOnly) size == 0 else fitsRomStorage(size.toLong())))
         val remoteName = online?.name ?: ByteArray(length).also { input.readFully(it) }.decodeToString(throwOnInvalidSequence = true)
         val name = local?.name ?: remoteName
         if (room != null && ((!savesOnly && size.toLong() != room.size) || checksum != room.hash))
@@ -181,7 +181,7 @@ private suspend fun importRoom(socket: Socket, input: DataInputStream, resolver:
         }?.first
         val existing = match()
         if (room != null && existing != null) {
-            val data = requireNotNull(resolver.openInputStream(existing.uri)).limited(33554432)
+            val data = requireNotNull(resolver.openInputStream(existing.uri)).limited(GBA_ROM_LIMIT)
             if (hex(sha.digest(data)) != checksum)
                 throw ReceiveFailure("同名 ROM 内容不一致，未修改手机游戏或存档。")
         }

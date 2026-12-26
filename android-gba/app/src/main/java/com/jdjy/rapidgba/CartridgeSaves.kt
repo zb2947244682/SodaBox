@@ -78,6 +78,7 @@ internal object SaveBackup {
                         write: (String, ByteArray) -> Unit) {
         val id = MessageDigest.getInstance("SHA-256").digest(original).take(8).joinToString("") { "%02x".format(it) }
         val name = when {
+            original.size == 524288 -> "$base.padded-$id.sav.bak"
             original.size > 131088 -> "$base-$id.state.bak"
             original.size == 131072 -> "$base.flash-$id.sav.bak"
             else -> "$base.sram-$id.sav.bak"

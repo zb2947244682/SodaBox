@@ -42,9 +42,9 @@ internal fun resolveExternal(
     // Other providers may use opaque IDs. Never open a different ROM by name alone.
     if (id == null && candidates.isNotEmpty() && source.scheme == "content") {
         val found = runCatching {
-            val bytes = requireNotNull(resolver.openInputStream(source)).limited(33554432)
+            val bytes = requireNotNull(resolver.openInputStream(source)).limited(GBA_ROM_LIMIT)
             candidates.firstOrNull {
-                resolver.openInputStream(it.uri)?.limited(33554432)?.contentEquals(bytes) == true
+                resolver.openInputStream(it.uri)?.limited(GBA_ROM_LIMIT)?.contentEquals(bytes) == true
             }
         }.getOrNull()
         if (found != null) return found.uri to ""

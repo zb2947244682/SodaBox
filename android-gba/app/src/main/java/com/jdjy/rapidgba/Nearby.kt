@@ -56,7 +56,7 @@ internal suspend fun outgoing(ctx: Context, request: SendRequest): LanPayload {
     val file = request.file
     val resolver = ctx.contentResolver
     if (file != null && request.kind != SendKind.VIDEO && request.kind != SendKind.APP) {
-        val rom = requireNotNull(resolver.openInputStream(file.uri)).limited(33554432)
+        val rom = requireNotNull(resolver.openInputStream(file.uri)).limited(GBA_ROM_LIMIT)
         return gamePayload(file.name, rom, GameFolder(resolver, file.uri, gameBase(file.name)), request.kind)
     }
     val name: String

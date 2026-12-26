@@ -81,6 +81,9 @@ class GameScanTest {
         val art=ctx.assets.list("arcade")!!.toSet()
         check(all.all { "game${it.art}.webp" in art })
         check((0..15).all { "avatar$it.webp" in art } && "poster.webp" in art)
+        val (personal,hot)=recommendations(all.first(),all,emptySet())
+        check(personal.size==6 && hot.size==6 && (personal+hot).distinct().size==12)
+        check(all.first() !in personal+hot && hot.zipWithNext().all { (a,b)->a.downloads+10*a.likes>=b.downloads+10*b.likes })
         check(player(ctx)==player(ctx))
         repeat(1000){ check(randomPlayerName().length in 1..6) }
     }

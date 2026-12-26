@@ -68,7 +68,7 @@ JNIEXPORT jint JNICALL JNI(mediaTags)(JNIEnv *e, jobject obj, jbyteArray rom) {
 
 JNIEXPORT jlong JNICALL JNI(openCore)(JNIEnv *e, jobject obj, jbyteArray rom, jbyteArray save, jboolean forceFlash, jboolean expectSram) {
     int n = (*e)->GetArrayLength(e, rom);
-    if (n < 192 || n > 33554432 || (*e)->GetArrayLength(e, save) > 131088)
+    if (n < 192 || (n > 33554432 && n != 67108864) || (*e)->GetArrayLength(e, save) > 131088)
         return 0;
     struct Player *p = calloc(1, sizeof *p);
     if (!p)
@@ -205,7 +205,9 @@ JNIEXPORT jbyteArray JNICALL JNI(dump)(JNIEnv *e, jobject obj, jlong h, jboolean
     struct mCore *c = p->c;
     const struct GBA *gba = c->board;
     if (p->flash1m && gba->memory.savedata.type != SAVEDATA_FLASH1M) return NULL;
-    size_t n = instant ? c->stateSize(c) : p->save->size(p->save);
+    // Keep ordinary mGBA states binary-compatible. Append only expanded EWRAM.
+    const size_t extra = instant && gba->memory.romSize > SIZE_CART0 ? SIZE_WORKING_RAM : 0;
+    size_t n = instant ? c->stateSize(c) + extra : p->save->size(p->save);
     if (!n || n > 4194304)
         return NULL;
     void *ptr = instant ? malloc(n) : p->save->map(p->save, n, MAP_READ);
@@ -213,6 +215,8 @@ JNIEXPORT jbyteArray JNICALL JNI(dump)(JNIEnv *e, jobject obj, jlong h, jboolean
         return NULL;
     jbyteArray result = NULL;
     if (!instant || c->saveState(c, ptr)) {
+        if (extra) memcpy((uint8_t *)ptr + c->stateSize(c),
+                          (uint8_t *)gba->memory.wram + SIZE_WORKING_RAM, extra);
         result = (*e)->NewByteArray(e, n);
         if (result)
             (*e)->SetByteArrayRegion(e, result, 0, n, ptr);
@@ -278,7 +282,9 @@ JNIEXPORT jboolean JNICALL JNI(restore)(JNIEnv *e, jobject obj, jlong h, jbyteAr
         }
         return JNI_TRUE;
     }
-    if ((*e)->GetArrayLength(e, state) != c->stateSize(c))
+    struct GBA *gba = c->board;
+    const size_t extra = gba->memory.romSize > SIZE_CART0 ? SIZE_WORKING_RAM : 0;
+    if ((*e)->GetArrayLength(e, state) != c->stateSize(c) + extra)
         return JNI_FALSE;
     jbyte *ptr = (*e)->GetByteArrayElements(e, state, NULL);
     if (!ptr)
@@ -289,6 +295,8 @@ JNIEXPORT jboolean JNICALL JNI(restore)(JNIEnv *e, jobject obj, jlong h, jbyteAr
     if (p->forceFlash)
         compatible = compatible && snapshot->versionMagic == GBASavestateMagic + GBASavestateVersion;
     bool ok = compatible && c->loadState(c, ptr);
+    if (ok && extra) memcpy((uint8_t *)gba->memory.wram + SIZE_WORKING_RAM,
+                            ptr + c->stateSize(c), extra);
     if (ok) p->busyTicks = 0;
     (*e)->ReleaseByteArrayElements(e, state, ptr, JNI_ABORT);
     return ok;

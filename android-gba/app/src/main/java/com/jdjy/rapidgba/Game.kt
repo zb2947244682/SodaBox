@@ -62,7 +62,18 @@ internal object Engine {
     external fun restore(h: Long, state: ByteArray?): Boolean
 }
 
+internal const val GBA_ROM_LIMIT = 64 * 1024 * 1024
+internal fun fitsRomStorage(size:Long) = size in 0L..33554432L || size==GBA_ROM_LIMIT.toLong()
+internal fun supportedRomSize(size:Long) = size>=192 && fitsRomStorage(size)
+
 fun InputStream.limited(max: Int): ByteArray = use {
+    // Avoid growing a second 64 MiB buffer for expanded cartridges.
+    if (max == GBA_ROM_LIMIT && available() >= max) {
+        val bytes = ByteArray(max)
+        java.io.DataInputStream(this).readFully(bytes)
+        require(read() == -1)
+        return@use bytes
+    }
     val out = ByteArrayOutputStream()
     val buf = ByteArray(32768)
     while (true) {
@@ -373,7 +384,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         try {
             withContext(Dispatchers.IO) {
                 serial.withLock {
-                    val bytes = ctx.contentResolver.openInputStream(file)!!.limited(33554432)
+                    val bytes = ctx.contentResolver.openInputStream(file)!!.limited(GBA_ROM_LIMIT)
                     val name = requireNotNull(ctx.contentResolver
                         .query(file, arrayOf("_display_name"), null, null, null)
                         ?.use { if (it.moveToFirst()) it.getString(0) else null })

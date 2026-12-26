@@ -111,7 +111,7 @@ internal suspend fun importLibraryFile(context: Context, tree: Uri, source: Uri,
     return when (extension) {
         "zip" -> importGameZip(context, tree, source, chooseReset = reset)
         "gba" -> {
-            val bytes = requireNotNull(context.contentResolver.openInputStream(source)).limited(33554432)
+            val bytes = requireNotNull(context.contentResolver.openInputStream(source)).limited(GBA_ROM_LIMIT)
             saveReceivedRom(context.contentResolver, tree, gameBase(name) + ".gba", bytes,
                 MessageDigest.getInstance("SHA-256").digest(bytes), overwrite)
         }

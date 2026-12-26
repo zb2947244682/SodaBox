@@ -227,8 +227,8 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
         }
     }
     fun launchGame(file: Cartridge) {
-        if (file.bytes == -1L || file.bytes in 192L..33554432L) play(file.uri)
-        else notice = "文件大小异常，最大支持 32 MiB"
+        if (file.bytes == -1L || supportedRomSize(file.bytes)) play(file.uri)
+        else notice = "支持常规 GBA 和 64 MiB 扩容卡带"
     }
     BackHandler {
         when {

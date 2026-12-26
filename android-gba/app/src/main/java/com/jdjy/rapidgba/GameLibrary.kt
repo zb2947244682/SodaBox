@@ -161,6 +161,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     var inside by remember { mutableStateOf<LobbyRoom?>(null) }
     var targetPlayer by remember { mutableIntStateOf(0) }
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var detailStack by rememberSaveable(tab) { mutableStateOf(arrayListOf<String>()) }
     val lobbyPage = tab == 3
     val settingsPage = tab == 4
     var showPlatform by remember { mutableStateOf(false) }
@@ -287,7 +288,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         }
         perform("正在查找游戏…") {
             games = withContext(Dispatchers.IO) { scanFolder(resolver, folder) }
-                .filter { it.bytes == -1L || it.bytes in 192L..33554432L }
+                .filter { it.bytes == -1L || supportedRomSize(it.bytes) }
                 .sortedByDescending { it.uri.toString() == prefs.getString("lastRomUri", null) }
             if (games.isEmpty()) "没有可用游戏，请在设置中检查游戏目录。" else {
                 hosting = kind
@@ -680,9 +681,9 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     }
     Column(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().imePadding(),
         horizontalAlignment=Alignment.CenterHorizontally) {
-        Box(Modifier.fillMaxWidth()){ MintHeader(tab){showPlatform=true} }
+        if(detailStack.isEmpty()) Box(Modifier.fillMaxWidth()){ MintHeader(tab){showPlatform=true} }
         if(!settingsPage && !lobbyPage) {
-            MintShelf(tab,games,last,ready,pending,error.ifEmpty{message},
+            MintShelf(tab,detailStack,{detailStack=it},games,last,ready,pending,error.ifEmpty{message},
                 if(incoming!=null)externalMessage else "", consume,
                 ShelfActions(folder={choose()},scan={
                     if(!ready){deviceAfterPicker=true;choose()} else scanning=true
@@ -865,7 +866,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 }
             }
         }
-        Box(Modifier.fillMaxWidth()){
+        if(detailStack.isEmpty()) Box(Modifier.fillMaxWidth()){
             MintNav(tab){tab=it;settingGroup=0}
         }
     }
@@ -1217,7 +1218,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         Column {
             ConsolePanel {
                 Label(if (updateName == null) "从链接下载" else "从原始URL更新", 19, ink, true)
-                Label("输入 GBA 或单游戏 ZIP 直链，ROM 最大 32 MiB。可编辑原地址。", 14, sub)
+                Label("输入 GBA 或单游戏 ZIP 直链，ROM 最大 64 MiB。可编辑原地址。", 14, sub)
                 if(updateName==null) ConsoleAction("从本地导入游戏与存档") {
                     downloadDialog = false
                     pickLibraryFile()

@@ -6,6 +6,31 @@ import org.junit.Test
 
 // Tiny standalone ARM cartridges. No commercial ROM, title, save or SDK is required.
 class CartridgeSaveTest {
+    @Test fun expandedUpperBank() {
+        val code=ByteBuffer.allocate(GBA_ROM_LIMIT).order(ByteOrder.LITTLE_ENDIAN)
+        code.putInt(0,0xea00002e.toInt())
+        code.put(0xb2,0x96.toByte())
+        code.position(0xc0)
+        // ARM: fetch a word from 0x0A000100, write low byte to SRAM.
+        for(op in listOf(0xe59f000c,0xe5901000,0xe59f2008,0xe5c21000,0xeafffffe,0x0a000100,0x0e000000))
+            code.putInt(op.toInt())
+        code.putInt(0x100,0x21)
+        code.putInt(0x2000100,0x53)
+        code.position(0x200)
+        code.put("SRAM_V113".toByteArray())
+        val h=Engine.open(code.array(),byteArrayOf())
+        check(h!=0L)
+        try {
+            Engine.frame(h,0,2,IntArray(38400),ShortArray(8192))
+            check(Engine.dump(h,false)?.first()?.toInt()==0x53)
+            val state=requireNotNull(Engine.dump(h,true))
+            state[state.lastIndex]=0x57
+            check(Engine.restore(h,state))
+            check(Engine.dump(h,true)?.last()?.toInt()==0x57)
+            check(!Engine.restore(h,state.copyOf(state.size-262144)))
+        } finally { Engine.close(h) }
+    }
+
     private fun cartridge(tag: String, size: Int, offset: Int): ByteArray {
         val code = ByteBuffer.allocate(512 * 1024).order(ByteOrder.LITTLE_ENDIAN)
         code.putInt(0, 0xea00002e.toInt()) // b 0x080000c0

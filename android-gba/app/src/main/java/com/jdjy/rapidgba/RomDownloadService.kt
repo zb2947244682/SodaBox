@@ -16,7 +16,7 @@ internal class RomDownloadService : GameDownloadService(queue) {
     override suspend fun prepareDownload(src: File, name: String): File {
         val signature = src.inputStream().use { it.read() == 80 && it.read() == 75 && it.read() == 3 && it.read() == 4 }
         val filename = if (signature) "package.zip" else {
-            if (src.length() > 33554432L) throw InvalidGame("ROM 最大 32 MiB")
+            if (!fitsRomStorage(src.length())) throw InvalidGame("ROM 最大 64 MiB")
             if (name.endsWith(".gba", true)) name else "$name.gba"
         }
         return File(src.parentFile, filename).also {

@@ -1,4 +1,5 @@
 #include "gamepad.h"
+#include "cheats.h"
 #include "store.h"
 #include "otp.h"
 #include "gba_fixture.h"
@@ -348,7 +349,7 @@ static void run() {
     registerUI();
     expect(FindResource(GetModuleHandle(nullptr), MAKEINTRESOURCE(101), RT_GROUP_ICON) != nullptr);
     expect(LoadIcon(GetModuleHandle(nullptr), MAKEINTRESOURCE(101)) != nullptr);
-    auto module = LoadLibraryEx((fs::current_path() / L"LiteBox.exe").c_str(), nullptr,
+    auto module = LoadLibraryEx((fs::current_path() / L"SodaBox.exe").c_str(), nullptr,
                                 LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     expect(module != nullptr);
     Finally closeModule{[&] { FreeLibrary(module); }};
@@ -359,6 +360,8 @@ static void run() {
                                LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     expect(rapid != nullptr);
     Finally closeRapid{[&] { FreeLibrary(rapid); }};
+    for (int id : {730, 731})
+        expect(FindResource(rapid, MAKEINTRESOURCE(id), RT_DIALOG) != nullptr);
     expect(FindResource(rapid, MAKEINTRESOURCE(101), RT_GROUP_ICON) != nullptr);
     for (int id : {102, 103, 111})
         expect(FindResource(module, MAKEINTRESOURCE(id), RT_RCDATA) == nullptr);
@@ -366,7 +369,7 @@ static void run() {
         expect(FindResource(rapid, MAKEINTRESOURCE(id), RT_RCDATA) != nullptr);
     for (int id : {104, 105, 106, 108})
         expect(FindResource(rapid, MAKEINTRESOURCE(id), RT_RCDATA) == nullptr);
-    auto dir = fs::current_path() / (L"test-" + to_wstring(GetCurrentProcessId()));
+    auto dir = fs::temp_directory_path() / (L"SodaBox-test-" + to_wstring(GetCurrentProcessId()));
     need(fs::create_directory(dir));
     Finally cleanup{[&] {
         std::error_code ec;
@@ -424,6 +427,60 @@ static void run() {
             auto path = dir / L"测试.gba";
             auto rom = testCartridge();
             saveFile(path, rom);
+            {
+                auto fixturePath = dir / L"cheat-test.gba";
+                saveFile(fixturePath, rom);
+                Machine m(fixturePath, dir);
+                cheats::Engine engine;
+                auto pathCodes = dir / L"fixture.cheats.txt";
+                engine.start(pathCodes, m.cheatCore());
+                engine.replace({{L"工作内存", L"02001000:FF+03000010:1234", true}}, true);
+                m.run(0);
+                auto ram = engine.snapshot();
+                expect(ram[0x1000] == 255 && ram[0x40010] == 0x34 && ram[0x40011] == 0x12);
+                engine.replace({}, false);
+                engine.poke({0x1000, 1, 7});
+                m.run(0);
+                expect(engine.snapshot()[0x1000] == 7);
+                engine.start(pathCodes, m.cheatCore());
+                expect(!engine.damaged && engine.groups.size() == 1 && engine.groups.front().on);
+                engine.replace({}, true);
+                rejects([&] { engine.replace({{L"错误", L"02001000:FFF", true}}, false); });
+                cheats::Engine ds;
+                Bytes mainRam(0x400000);
+                ds.ram = mainRam;
+                ds.replace({{L"边界", L"023FFFFC:12345678\n12000000 00001234\n22000002 000000AB", true}},
+                           false);
+                ds.apply();
+                expect(mainRam.back() == 0x12 && mainRam[0] == 0x34 && mainRam[2] == 0xab);
+                for (auto code :
+                     {L"02400000:FF", L"023FFFFF:FFFF", L"32000000 00000000", L"22000000 00000100"})
+                    rejects([&] { ds.replace({{L"错误", code, true}}, false); });
+                cheats::Search search;
+                search.filter({1, 2, 3, 4}, 1, 0);
+                search.filter({1, 3, 3, 2}, 3, 0);
+                expect(search.offsets == vector<unsigned>{1});
+                auto& macros = engine.macros;
+                macros.recording = true;
+                for (auto v : {0, 3, 0, 1, 0})
+                    macros.step(v);
+                macros.finish();
+                expect(macros.draft == vector<WORD>{3, 0, 1, 0});
+                macros.save({{L"组合", macros.draft, true}});
+                cheats::Macros copy;
+                copy.load(macros.file);
+                expect(!copy.damaged && copy.slots.size() == 1);
+                copy.toggle(0);
+                expect(copy.step(4) == 7 && copy.step(0) == 0 && copy.step(0) == 1 &&
+                       copy.step(0) == 0 && copy.step(0) == 3);
+                copy.toggle(0);
+                expect(copy.step(0) == 0);
+                copy.slots[0].loop = false;
+                copy.toggle(0);
+                for (int i = 0; i < 4; i++)
+                    copy.step(0);
+                expect(copy.playing == -1);
+            }
             Machine m(path, dir);
             expect(!m.resumeLatest().slot);
             expect(m.seconds > 0.016 && m.seconds < 0.017);

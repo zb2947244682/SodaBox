@@ -440,6 +440,11 @@ struct Library final : ToolWindow {
     void paint(Canvas& g) override {
         if (full && game) {
             paintGame(g, box(0, 0, w, v));
+            if (auto info = game->codes.status(); !info.empty()) {
+                auto badge = box((w - 256) / 2, v - 37, 256, 32);
+                g.fill(badge, 0, 8, .65f);
+                g.text(info, badge, 0xffffff, 14, true, true);
+            }
             return;
         }
         header(g, Icon::Grid, brand);
@@ -476,6 +481,9 @@ struct Library final : ToolWindow {
         if (active) {
             std::lock_guard lock(active->mutex);
             line = active->status;
+            auto info = active->codes.status();
+            if (!info.empty())
+                line = info;
             if (active->recording) {
                 auto seconds = active->seconds.load();
                 line = std::format(L"● {:02}:{:02}    {}", seconds / 60, seconds % 60, line);
@@ -683,6 +691,8 @@ struct Library final : ToolWindow {
                     {{37, L"存档槽位 · " + to_wstring(game->slot.load()), Icon::Grid},
                      {30, L"即时存档", Icon::Save, L"F2"},
                      {31, L"读取存档", Icon::History, L"F4"},
+                     {50, L"金手指", Icon::Grid, L"Ctrl+G"},
+                     {51, L"按键宏", Icon::Keyboard, L"Ctrl+M"},
                      {32, L"保存截图", Icon::Capture},
                      {49, game->hosting ? L"管理局域网会话" : L"局域网观战", Icon::Grid},
                      {48, game->recording ? L"录像与标记 · 录制中" : L"录像与分享", Icon::Capture},
@@ -803,6 +813,14 @@ struct Library final : ToolWindow {
         case 31:
             if (game)
                 game->load = game->slot.load();
+            break;
+        case 50:
+        case 51:
+            if (auto active = game; active && !remote) {
+                bool prior = active->paused.exchange(true);
+                Finally restore{[&] { active->paused = prior; }};
+                active->codes.show(h, nullptr, id == 51);
+            }
             break;
         case 49:
             if (game && !remote) {
@@ -984,6 +1002,15 @@ struct Library final : ToolWindow {
         return true;
     }
     LRESULT event(UINT m, WPARAM a, LPARAM b) override {
+        if (m == WM_KEYDOWN && game && !remote && !qr && (GetKeyState(VK_CONTROL) & 0x8000)) {
+            if (a == 'M' || a == 'G') {
+                if (!(b & (1LL << 30)))
+                    action(a == 'M' ? 51 : 50);
+                return 0;
+            }
+            if (!(b & (1LL << 30)) && game->codes.shortcut(UINT(a)))
+                return 0;
+        }
         if (m == WM_TIMER && a == 38) {
             pollPad();
             redraw();

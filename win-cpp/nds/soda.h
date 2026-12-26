@@ -4,6 +4,7 @@
 #include <mmsystem.h>
 #include "tools.h"
 #include "gba.h"
+#include "cheats.h"
 #include <format>
 #include <fstream>
 #include <sstream>
@@ -94,6 +95,7 @@ struct System {
 inline vector<System> systems;
 inline System apk{L"apk", L"APK", L"", L"apk"};
 struct Task {
+    cheats::Channel codes;
     std::atomic_bool stop{}, mute{}, paused{}, reset{}, shot{}, recording{};
     std::atomic_int speed{1}, slot{1}, save{}, load{};
     bool autoLoad = false, recordingComplete = false;

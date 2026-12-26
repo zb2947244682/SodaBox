@@ -1,5 +1,6 @@
 #include "gba_audio.hpp"
 #include "gba.h"
+#include "cheats.h"
 #include "gamepad.h"
 #include "game_ink.h"
 #include "speed_audio.h"
@@ -208,6 +209,7 @@ struct Update {
     Bytes digest;
 };
 struct Session : GameControls {
+    cheats::Channel codes;
     std::optional<std::promise<Bytes>> handoff;
     std::atomic_uint progress{};
     std::atomic_int speed{1};
@@ -228,6 +230,7 @@ struct Session : GameControls {
         using Clock = std::chrono::steady_clock;
         using namespace std::chrono_literals;
         std::unique_ptr<Machine> game;
+        cheats::Engine engine;
         fs::path rom;
         Audio audio;
         SpeedAudio mix{};
@@ -282,6 +285,8 @@ struct Session : GameControls {
                             file, root, importing ? command.path : fs::path{}, game.get());
                         rom = file;
                         game = std::move(next);
+                        engine.start(fs::path(game->savePath).replace_extension(L".cheats.txt"),
+                                     game->cheatCore());
                         auto resumed = importing ? ResumeResult{} : game->resumeLatest();
                         update.restoredSlot = resumed.slot;
                         if (!resumed.slot)
@@ -419,6 +424,8 @@ struct Session : GameControls {
                 }
                 break;
             }
+            if (game)
+                codes.service(engine);
             if (!game || paused) {
                 audio.silence();
                 flush();
@@ -447,6 +454,7 @@ struct Session : GameControls {
             for (int i = 0; i < count && !quit && !paused; i++) {
                 auto active = rapid.load();
                 auto input = turbo.next(keys.load(), active);
+                input = codes.input(engine, input);
                 game->run(input);
                 frames = speedAudioPush(&mix, count, frames, game->audio.data(), game->samples);
                 // One output frame may cover several emulated frames at higher speeds.
@@ -1450,8 +1458,15 @@ struct Player final : ToolWindow {
             case 24:
                 shareZip();
                 break;
+            case 40:
+            case 41:
+                if (frame && !room && session)
+                    session->codes.show(h, session->wake, id == 41);
+                break;
             case 10: {
-                vector<Option> options{{1, L"导出 .sav", Icon::Save},
+                vector<Option> options{{13, L"金手指", Icon::Grid, L"Ctrl+G"},
+                                       {14, L"按键宏", Icon::Keyboard, L"Ctrl+M"},
+                                       {1, L"导出 .sav", Icon::Save},
                                        {2, L"导入 .sav 并重启游戏", Icon::Open},
                                        {3, L"导出当前进度 .state", Icon::Save},
                                        {4, L"读取 .state（含录像起点）", Icon::History},
@@ -1468,6 +1483,11 @@ struct Player final : ToolWindow {
                     options.push_back({12, L"清空全部截图（本目录）", Icon::Folder});
                 }
                 int cmd = popupMenu(h, options, L"存档与分享");
+                if (cmd == 13 || cmd == 14) {
+                    if (!room && session)
+                        session->codes.show(h, session->wake, cmd == 14);
+                    break;
+                }
                 if (cmd == 11 || cmd == 12) {
                     cleanShots(cmd == 12);
                     break;
@@ -1636,6 +1656,14 @@ struct Player final : ToolWindow {
         if (m == WM_KEYDOWN || m == WM_KEYUP) {
             bool press = m == WM_KEYDOWN;
             if (press && !(b & (1LL << 30))) {
+                if (!room && frame && session && !modal && !busy && (GetKeyState(VK_CONTROL) & 0x8000)) {
+                    if (a == 'G' || a == 'M') {
+                        action(a == 'G' ? 40 : 41);
+                        return 0;
+                    }
+                    if (session->codes.shortcut(UINT(a), session->wake))
+                        return 0;
+                }
                 bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
                 if (a == config.keys[boostButton]) {
                     if (room)
@@ -1748,7 +1776,7 @@ struct Player final : ToolWindow {
         case 9:
             return L"读取当前槽位 · F6";
         case 10:
-            return L"导入或导出游戏内 .sav 存档";
+            return L"金手指 Ctrl+G、按键宏 Ctrl+M、存档与分享";
         case 11:
             return L"复位 · Shift+~，未保存的进度会丢失";
         case 12:
@@ -1970,9 +1998,12 @@ struct Player final : ToolWindow {
                 inkTools(g, 16, 12);
             if (recordingJob)
                 captureButton(g, box(w - 140, 12, 124, 36));
-            if (!status.empty() || (!frame && !room) || paused) {
+            auto macroStatus = session && !room ? session->codes.status() : wstring{};
+            if (!status.empty() || !macroStatus.empty() || (!frame && !room) || paused) {
                 auto text =
                     status.empty() ? L"Esc 退出     Shift+F6 存档     F6 读档     Shift+~ 复位" : status;
+                if (status.empty() && !macroStatus.empty())
+                    text = macroStatus;
                 float span = std::min(w - 20, 48.f + float(text.size()) * 15.f);
                 auto badge = box((w - span) / 2, v - 37, span, 32);
                 g.fill(badge, 0, 8, .65f);
@@ -2006,6 +2037,11 @@ struct Player final : ToolWindow {
                 button(g, 17 + i, box(18 + i * 121.f, v - 45, 116, 34), 0,
                        ((rapidHeld | rapidLocked | ((padState >> 11) & 3)) & (1u << i)) != 0, label);
             }
+        }
+        if (session && !room && frame) {
+            auto info = session->codes.status();
+            if (!info.empty())
+                line = info;
         }
         float left = frame ? 264.f : 22.f;
         float linkX = w - (standalone ? 144.f : 284.f);

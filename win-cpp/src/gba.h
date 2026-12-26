@@ -115,6 +115,7 @@ struct Machine {
     void restoreLink(const Bytes& state);
     vector<int> recentSlots(bool* skipped = nullptr) const;
     fs::path statePath(int slot) const;
+    mCore* cheatCore() const { return core.get(); }
     fs::path savePath;
     const Bytes& romHash() const { return identity; }
     std::array<short, 4096> audio{};

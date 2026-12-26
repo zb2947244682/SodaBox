@@ -464,6 +464,8 @@ void play(Task& t, const System& c, const fs::path& path, int frames) {
     if (s.gl.hw.context_reset)
         s.gl.hw.context_reset();
     get_system_av_info(&s.av);
+    cheats::Engine engine;
+    engine.start(saves / (path.stem().wstring() + L".cheats.txt"), nullptr);
     auto memory = [&]() -> std::span<BYTE> {
         auto ptr = (BYTE*)get_memory_data(RETRO_MEMORY_SAVE_RAM);
         auto length = get_memory_size(RETRO_MEMORY_SAVE_RAM);
@@ -668,6 +670,20 @@ void play(Task& t, const System& c, const fs::path& path, int frames) {
                 t.report(L"本次游戏没有可用的录像起点");
             }
         }
+        auto mainRam = (BYTE*)get_memory_data(RETRO_MEMORY_SYSTEM_RAM);
+        engine.ram = mainRam && get_memory_size(RETRO_MEMORY_SYSTEM_RAM) >= 0x400000
+                         ? std::span<BYTE>(mainRam, 0x400000)
+                         : std::span<BYTE>{};
+        if (frames && count == 2) {
+            require(!engine.ram.empty(), L"无 NDS 主内存");
+            auto saved = engine.ram.back();
+            engine.replace({{L"测试", L"223FFFFF 000000A5", true}}, false);
+            engine.apply();
+            require(engine.ram.back() == 0xa5, L"NDS 锁定失败");
+            engine.replace({}, false);
+            engine.poke({0x3fffff, 1, saved});
+        }
+        t.codes.service(engine);
         if (t.paused) {
             Sleep(20);
             next = clock::now();
@@ -681,6 +697,8 @@ void play(Task& t, const System& c, const fs::path& path, int frames) {
         if (frames && count % 120 < 6)
             s.pads[0] |= 1 << RETRO_DEVICE_ID_JOYPAD_START;
         s.samples.clear();
+        s.pads[0] = int(t.codes.input(engine, unsigned(s.pads[0])));
+        engine.apply();
         run();
         count++;
         if (t.connected) {

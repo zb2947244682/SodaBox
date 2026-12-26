@@ -98,6 +98,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     val prefs = remember { ctx.getSharedPreferences("library", 0) }
     val activity = androidx.activity.compose.LocalActivity.current as HomeActivity
     val tv = activity.television
+    val deckOptions=LocalDeckOptions.current
     var immersive by remember { mutableStateOf(prefs.getBoolean("tvImmersive", false)) }
     val reopening = remember {
         if (incoming == null && activity.receiveShortcut == null &&
@@ -175,7 +176,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     }
     var editing by remember { mutableStateOf(false) }
     var autoHide by remember { mutableStateOf(prefs.getBoolean("autoHideGameKeys", false)) }
-    var hideKeys by remember { mutableStateOf(prefs.getBoolean("hideGameKeys", false)) }
+    val hideKeys = deckOptions.hideAll
     var landscapeZoom by remember { mutableIntStateOf(prefs.getInt("landscapeZoom",0)) }
     var portraitZoom by remember { mutableIntStateOf(prefs.getInt("portraitZoom", -1)) }
     var fit by remember { mutableStateOf(prefs.getBoolean("fit", true)) }
@@ -897,6 +898,11 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     GameViewport(if (tv) false else if (tablet && !manualRotation) null else portrait)
     BackHandler {
         when {
+            !pause && tools.macros.track.capturing && (hideKeys || "按键宏" in deckOptions.hidden) -> {
+                tools.macros.track.stop()
+                tools.tool="按键宏"
+                pause=true
+            }
             connection != null && !ready -> endLink()
             adjustingStrength -> adjustingStrength = false
             choosingFilter -> choosingFilter = false
@@ -984,7 +990,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             portrait = !windowPortrait
             prefs.edit().putBoolean("portrait", portrait).apply()
         }
-        val controlsEnabled = !choosingAudio && prompt == null && !sharing
+        val controlsEnabled = !deckOptions.opened && !choosingAudio && prompt == null && !sharing
         if (controlsEnabled && !configure && !editing && tools.tool.isEmpty()) {
             GameKeys(activity, hardware, pause, false) { key, down ->
                 if (connection != null && key != "菜单") return@GameKeys
@@ -999,7 +1005,8 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             }
         }
         val track = tools.macros.track
-        val dock = if (ready && connection == null && maxHeight > maxWidth &&
+        val showMacros = !hideKeys && "按键宏" !in deckOptions.hidden
+        val dock = if (showMacros && ready && connection == null && maxHeight > maxWidth &&
             (track.capturing || track.playing >= 0 || track.items.any { it.visible })) {
             val w = constraints.maxWidth
             val h = constraints.maxHeight
@@ -1057,7 +1064,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             LaunchedEffect(track.draft) {
                 if (track.draft != null) finishMacro()
             }
-            if (!pause && !editing && controlsEnabled && (track.items.isNotEmpty() || track.capturing))
+            if (showMacros && !pause && !editing && controlsEnabled && (track.items.isNotEmpty() || track.capturing))
                 MacroOverlay(tools.macros, dock, ::finishMacro)
             if (pause && tools.tool.isNotEmpty()) {
                 ConsoleDialog(onDismissRequest = { tools.tool = ""; tools.notice = "" }, scrollContent = false) {
@@ -1104,6 +1111,10 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             @Composable
             fun DisplayOptions() {
                 Label("显示与按键", 14, sub)
+                Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                    MenuTile("全局遮罩"){deckOptions.show(true)}
+                    MenuTile("辅助按键"){deckOptions.show(false)}
+                }
                 SettingRows(
                     {
                         MenuAction(if (windowPortrait) "竖屏 · 切换横屏" else "横屏 · 切换竖屏", windowPortrait) {
@@ -1260,10 +1271,9 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                                 MenuAction("布局") { editing = true }
                             },
                             {
-                                MenuAction(if (hideKeys) "显示界面按钮" else "隐藏界面按钮", hideKeys) {
-                                    hideKeys = !hideKeys
+                                MenuAction(if (hideKeys) "显示全部触控" else "隐藏全部触控", hideKeys) {
+                                    deckOptions.toggleAll()
                                     keys.set(0)
-                                    prefs.edit().putBoolean("hideGameKeys", hideKeys).apply()
                                 }
                             },
                             {
@@ -1310,6 +1320,12 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                         }
                         MenuAction("滤镜 · " + filters[filter]) { choosingFilter = true }
                         MenuAction("调整布局") { editing = true }
+                        MenuAction("全局遮罩") { deckOptions.show(true) }
+                        MenuAction("辅助按键") { deckOptions.show(false) }
+                        if(track.capturing) MenuAction("停止录制宏") {
+                            track.stop()
+                            tools.tool="按键宏"
+                        }
                         MenuAction("金手指", tools.codes.any { it.on }) { tools.tool = "金手指" }
                         MenuAction("游戏倒带", tools.rewind) {
                             if (recording) msg = "请先停止录像再倒带" else tools.tool = "游戏倒带"
@@ -1540,18 +1556,22 @@ private fun GameDisplay(
     smooth: Boolean = false,
     frame: () -> Bitmap?,
 ) {
-    Canvas(modifier.fillMaxSize()) {
-        val lcd = lcdBounds(size.width.toInt(), size.height.toInt(), fit, stretch, zoom)
-        drawRect(Color.Black, androidx.compose.ui.geometry.Offset(lcd.left.toFloat(), lcd.top.toFloat()),
-            androidx.compose.ui.geometry.Size(lcd.width.toFloat(), lcd.height.toFloat()))
-        frame()?.let {
-            drawImage(
-                it.asImageBitmap(),
-                dstOffset = IntOffset(lcd.left, lcd.top),
-                dstSize = IntSize(lcd.width, lcd.height),
-                filterQuality = if (smooth) FilterQuality.Low else FilterQuality.None,
-            )
+    val profile=LocalDeckOptions.current.overlay
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        val lcd=lcdBounds(constraints.maxWidth,constraints.maxHeight,fit,stretch,zoom)
+        Canvas(Modifier.fillMaxSize()) {
+            drawRect(Color.Black, androidx.compose.ui.geometry.Offset(lcd.left.toFloat(), lcd.top.toFloat()),
+                androidx.compose.ui.geometry.Size(lcd.width.toFloat(), lcd.height.toFloat()))
+            frame()?.let {
+                drawImage(
+                    it.asImageBitmap(),
+                    dstOffset = IntOffset(lcd.left, lcd.top),
+                    dstSize = IntSize(lcd.width, lcd.height),
+                    filterQuality = if (smooth) FilterQuality.Low else FilterQuality.None,
+                )
+            }
         }
+        com.jdjy.overlay.ScreenOverlay(profile,listOf(lcd))
     }
 }
 
@@ -1570,7 +1590,7 @@ internal fun WatchConsole(frame: Bitmap?, ended: Boolean, mode: String, reason: 
         ConsoleShell(stretch, fit, zoom)
         GameDisplay(fit, stretch = stretch, zoom = zoom) { frame }
         // Read-only deck. Never attach GameKeys or a running emulator to a spectator.
-        GameDeck(remember { AtomicInteger() }, speed = 1, slot = 1, edit = false, fit = fit,
+        GameDeck(remember { AtomicInteger() }, hideKeys = LocalDeckOptions.current.hideAll, speed = 1, slot = 1, edit = false, fit = fit,
             flat = flat, portrait = portrait, stretch = stretch, zoom = zoom,
             enabled = false, paused = false, recording = false, recordedSeconds = 0) {}
         if (frame == null || ended) {

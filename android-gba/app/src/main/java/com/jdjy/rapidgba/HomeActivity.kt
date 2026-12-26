@@ -79,6 +79,8 @@ class HomeActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) clearPad?.invoke()
+        if (hasFocus && showBoot) androidx.core.view.WindowCompat.getInsetsController(window,window.decorView)
+            .hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
     }
 
     internal var gameInput: ((android.view.KeyEvent) -> Boolean)? = null
@@ -87,6 +89,8 @@ class HomeActivity : ComponentActivity() {
     // Public Activity override. AndroidX also declares the inherited method on its restricted base.
     @android.annotation.SuppressLint("RestrictedApi")
     override fun dispatchKeyEvent(event: android.view.KeyEvent): Boolean {
+        if (showBoot && event.keyCode in listOf(android.view.KeyEvent.KEYCODE_DPAD_CENTER,
+                android.view.KeyEvent.KEYCODE_ENTER,android.view.KeyEvent.KEYCODE_BUTTON_A)) return true
         if ((event.action == android.view.KeyEvent.ACTION_DOWN ||
                 event.action == android.view.KeyEvent.ACTION_UP) && gameInput?.invoke(event) == true)
             return true
@@ -134,7 +138,7 @@ class HomeActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) receive(intent)
         else incoming = savedInstanceState.getParcelable("incomingRom")
-        showBoot = savedInstanceState == null && !television && intent.action == Intent.ACTION_MAIN
+        showBoot = savedInstanceState == null && intent.action == Intent.ACTION_MAIN
         setContent {
             ConsoleTheme {
                 androidx.compose.foundation.layout.Box {

@@ -24,24 +24,35 @@ import androidx.compose.ui.unit.*
 import com.jdjy.feedback.uiText
 
 internal val mintFont = FontFamily(Font(R.font.mint_pixel))
-internal val mint = Color(0xff6ce6b5)
+internal val mint @Composable get() = palette.skin.key
 internal val butter = Color(0xffffce56)
 internal val deep = Color(0xff18393a)
 internal val square = RoundedCornerShape(4.dp)
 
-internal class MintPalette(val dark:Boolean) {
-    val canvas = if(dark) Color(0xff182734) else Color(0xffecf5db)
-    val surface = if(dark) Color(0xff263645) else Color(0xfffffef1)
-    val raised = if(dark) Color(0xff374b56) else Color(0xffdef3db)
-    val selected = if(dark) Color(0xff22554e) else Color(0xffbaefd5)
+internal enum class ArcadeSkin(val title:String,val key:Color,val base:Color,val shell:Color,
+    val night:Color,val focus:Color,val face:Color=butter,val turbo:Color=Color(0xffff746a)) {
+    MINT("薄荷牧场",Color(0xff6ce6b5),Color(0xffecf5db),Color(0xff9ee9bf),Color(0xff235552),Color(0xff11604a)),
+    BERRY("莓果汽水",Color(0xffffabc5),Color(0xffffe8ee),Color(0xffffb8cc),Color(0xff663951),Color(0xff902551)),
+    OCEAN("海盐蓝",Color(0xff80d9ff),Color(0xffe1f4ff),Color(0xff91d5f2),Color(0xff24466f),Color(0xff165583)),
+}
+
+internal class MintPalette(val dark:Boolean,val skin:ArcadeSkin=ArcadeSkin.MINT) {
+    val shell=if(dark) skin.night else skin.shell
+    private val classic=skin==ArcadeSkin.MINT
+    private fun tone(color:Color)=if(classic) color else lerp(color,if(dark) skin.night else skin.base,.43f)
+    private val mint=skin.key
+    val canvas = if(dark) tone(Color(0xff182734)) else skin.base
+    val surface = tone(if(dark) Color(0xff263645) else Color(0xfffffef1))
+    val raised = if(classic) { if(dark) Color(0xff374b56) else Color(0xffdef3db) } else lerp(surface,shell,.35f)
+    val selected = if(classic) { if(dark) Color(0xff22554e) else Color(0xffbaefd5) } else lerp(surface,shell,.72f)
     val edge = if(dark) Color(0xff0a1621) else deep
     val text = if(dark) Color(0xfff6ffe9) else deep
     val muted = if(dark) Color(0xffb5cbd0) else Color(0xff47665d)
-    val accent = if(dark) mint else Color(0xff11604a)
+    val accent = if(dark) mint else skin.focus
     val highlight = if(dark) butter else Color(0xff764209)
     val danger = if(dark) Color(0xffffad9e) else Color(0xff9b302e)
     val positive = accent
-    val primary = if(dark) mint else Color(0xff10614c)
+    val primary = if(dark) mint else skin.focus
     val onPrimary = if(dark) deep else Color.White
     val card = listOf(surface,surface)
     val button = listOf(raised,raised)
@@ -91,8 +102,10 @@ internal fun Modifier.mintClick(fill:Color?=null,role:Role=Role.Button,
 internal fun mintText(value:String):String {
     val config = androidx.compose.ui.platform.LocalConfiguration.current
     val context = androidx.compose.ui.platform.LocalContext.current
-    val extra = remember(config.locales) {
-        val column = when(config.locales.getFirstMatch(arrayOf("zh","ja","en"))?.language) {
+    val tag=LocalIdentity.current.tag
+    val extra = remember(tag,config.locales) {
+        val language=tag.ifEmpty { config.locales.getFirstMatch(arrayOf("zh","ja","en"))?.language.orEmpty() }
+        val column = when(language) {
             "en" -> 1
             "ja" -> 2
             else -> 0
@@ -127,23 +140,21 @@ private val glyphs = mapOf(
     "plus" to "0000000/0001000/0001000/0111110/0001000/0001000/0000000",
     "star" to "0001000/0011100/1111111/0111110/0011100/0110110/0100010",
     "scan" to "1100011/1000001/0000000/1111111/0000000/1000001/1100011",
-    "pet" to "0010000100/0111111110/0122222210/0121111210/0113333110/0113131310/0113333110/0121111210/1221222421/1211124221/0121222210/0011111100/0011001100"
 ).mapValues { it.value.split('/') }
 
 @Composable
 internal fun MintIcon(id:String, tint:Color=ink, side:Int=20) {
+    if(id=="pet") {
+        Image(androidx.compose.ui.res.painterResource(R.drawable.soda_can),null,Modifier.size(side.dp))
+        return
+    }
     val rows = glyphs.getValue(id)
     Canvas(Modifier.size(side.dp)) {
         val u=kotlin.math.floor(size.width/rows.size).coerceAtLeast(1f)
         val x0=(size.width-u*rows.first().length)/2
         val y0=(size.height-u*rows.size)/2
         rows.forEachIndexed { y,row -> row.forEachIndexed { x,c ->
-            if(c!='0') drawRect(when(c) {
-                '2' -> mint
-                '3' -> Color(0xfffffee3)
-                '4' -> Color(0xfff44565)
-                else -> if(id=="pet") Color(0xff25223c) else tint
-            }, Offset(x0+x*u,y0+y*u),Size(u,u))
+            if(c!='0') drawRect(tint, Offset(x0+x*u,y0+y*u),Size(u,u))
         } }
     }
 }
@@ -195,7 +206,7 @@ internal fun MintHeader(tab:Int, platform:()->Unit) {
     Row(Modifier.fillMaxWidth().padding(horizontal=if(narrow) 9.dp else 15.dp,vertical=8.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(narrow) 5.dp else 9.dp)) {
         if(!narrow) MintIcon("pet",side=33)
-        PixelText(listOf("汽水掌机","发现游戏","游戏库","联机中心","我的")[tab],if(narrow) 18 else 22,ink,Modifier.weight(1f),true)
+        PixelText(listOf("汽水游戏厅","发现游戏","游戏库","联机中心","我的")[tab],if(narrow) 16 else 21,ink,Modifier.weight(1f),true)
         MintButton("GBA ▾",action=platform)
         Box(Modifier.mintClick(panel){
             change(if(dark) Appearance.LIGHT else Appearance.DARK)

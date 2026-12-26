@@ -5,7 +5,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
 import android.content.pm.PackageManager
 import android.net.Uri
-import com.jdjy.scan.StorageWelcome
 import com.jdjy.scan.GameScanDialog
 import android.os.Build
 import android.provider.DocumentsContract
@@ -30,9 +29,9 @@ import kotlinx.coroutines.*
 internal fun TvButton(title: String, first: Boolean = false, manage: (() -> Unit)? = null, click: () -> Unit) {
     val focus = remember { FocusRequester() }
     var active by remember { mutableStateOf(false) }
-    val shape = RoundedCornerShape(10.dp)
+    val shape = square
     Box(Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { active = it.isFocused }
-        .background(if (active) palette.primary else panel, shape)
+        .plate(if (active) palette.primary else panel)
         .border(2.dp, if (active) Color.White else Color.Transparent, shape)
         .then(if (manage == null) Modifier.clickable(onClick = click)
             else Modifier.combinedClickable(onClick = click, onLongClick = manage))
@@ -133,8 +132,10 @@ internal fun tvGames(tv: Uri, local: Uri?, scan: (Uri) -> List<Cartridge>): TvGa
 private fun TvGameRow(file: Cartridge, first: Boolean, launch: () -> Unit, manage: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically) {
+        val title=gameAlias(file.uri.toString(),file.name.dropLast(4))
+        MintArt(remember(file.name,title) { mintCover(file.name,title) },Modifier.width(74.dp).height(50.dp).plate())
         Box(Modifier.weight(1f)) {
-            TvButton(gameAlias(file.uri.toString(), file.name.dropLast(4)), first, manage, launch)
+            TvButton(title, first, manage, launch)
         }
         Box(Modifier.width(100.dp)) { TvButton("管理", click = manage) }
     }
@@ -158,7 +159,6 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
     val importScope = rememberCoroutineScope()
     var importing by remember { mutableStateOf(false) }
     var scanning by rememberSaveable { mutableStateOf(false) }
-    StorageWelcome(false, "") {}
     if (scanning) GameScanDialog(tree) {
         scanning = false
         revision++
@@ -267,7 +267,11 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
             val scope = rememberCoroutineScope()
             Column(Modifier.weight(2f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Label("汽水 GBA 模拟器", 23, ink, true)
+                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                    MintIcon("pet",side=32)
+                    Label("汽水游戏厅",23,ink,true)
+                }
+                MintArt(0,Modifier.fillMaxWidth().height(82.dp).plate())
                 if (catalog != null) Label("电视游戏库   ·   ${catalog.count} 款   ·   v$version", 15, accent)
                 if (notice.isNotEmpty()) Label(notice, 15, accent)
                 if (catalog?.receiveError == true) Label("无法读取电视游戏目录，请检查可用空间。", 14, palette.danger)
@@ -279,6 +283,12 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
                         catch (_: android.content.ActivityNotFoundException) { notice = "系统文件选择器不可用" }
                     }
                     TvButton("扫描游戏") { scanning = true }
+                    val overlay=LocalDeckOptions.current.overlay
+                    val modes=com.jdjy.overlay.Mask.entries.filter { it!=com.jdjy.overlay.Mask.CUSTOM || overlay.installed }
+                    TvButton(mintText("全局遮罩")+" · "+mintText(overlay.mode.title)) {
+                        overlay.change(modes[(modes.indexOf(overlay.mode)+1)%modes.size])
+                    }
+                    IdentitySelector(tv=true)
                     TvButton("刷新") { notice = ""; revision++ }
                     val mode = LocalAppearance.current
                     val change = LocalSetAppearance.current
@@ -383,7 +393,7 @@ private fun RowScope.TvReceive(tree: Uri, finish: (String) -> Unit) {
             withContext(Dispatchers.IO) { server = TvReceiver(lanIp()) }
             val active = requireNotNull(server)
             listener = active
-            status = "手机打开汽水 GBA 模拟器，在设置中选择「扫码接收数据」，扫码后选择游戏、存档或 APK。"
+            status = "手机打开汽水游戏厅，在设置中选择「扫码接收数据」，扫码后选择游戏、存档或 APK。"
             val offer = withContext(Dispatchers.IO) { active.use { it.awaitOffer() } }
             listener = null
             busy = true

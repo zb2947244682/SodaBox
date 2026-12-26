@@ -7,9 +7,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import kotlin.math.*
 import kotlin.random.Random
 
@@ -204,29 +207,143 @@ internal fun bootImage(index:Int, dark:Boolean):Bitmap {
     return Bitmap.createBitmap(pixels,192,112,Bitmap.Config.ARGB_8888)
 }
 
+// Keep motion quantized to the same pixel grid as the foreground art.
+private val heart = listOf(
+    ".##.##.", "#######", "#######", ".#####.", "..###..", "...#..."
+)
+
 @Composable
-internal fun MintBoot(skip:()->Unit) {
+private fun ArcadeRun(progress:State<Float>, modifier:Modifier) {
+    val sprite=painterResource(R.drawable.soda_can)
+    val turf=mint
+    val outline=Color(0xff172337)
+    Canvas(modifier) {
+        val t=progress.value
+        val u=floor(size.minDimension/142f).coerceAtLeast(1f)
+        val floorY=round(size.height*.73f/u)*u
+        val center=round(size.width*.5f/u)*u
+        fun block(x:Float,y:Float,w:Float,h:Float,c:Color) =
+            drawRect(c,Offset(center+round(x)*u,floorY+round(y)*u),Size(w*u,h*u))
+        val span=ceil(size.width/u/2).toInt()
+        for(i in -(span/14+1)..(span/14+1)) {
+            val x=i*14f
+            block(x,0f,14f,12f,outline)
+            block(x+1,1f,13f,9f,Color(0xff4e596b))
+            block(x+1,1f,13f,4f,turf)
+            block(x+1,1f,13f,1f,Color(0xffedffd5))
+            block(x+3,5f,3f,2f,turf)
+            block(x+10,5f,2f,1f,turf)
+            block(x+8,8f,3f,1f,outline)
+        }
+        // A single jump through a three-coin arc, followed by a short landing.
+        val run=((t-.04f)/.86f).coerceIn(0f,1f)
+        val jump=((run-.14f)/.72f).coerceIn(0f,1f)
+        val lift=4*jump*(1-jump)
+        val x=-56f+run*112f
+        val y=-3f-25*lift
+        for(i in -1..1) {
+            val cx=i*22f
+            val cy=-46f+abs(i)*7
+            val elapsed=x-cx+5f
+            if(elapsed<0) {
+                val radius=2+round(2*abs(cos(t*15+i)))
+                block(cx-radius-1,cy-4,2*radius+3,9f,outline)
+                block(cx-radius,cy-6,2*radius+1,13f,outline)
+                block(cx-radius,cy-3,2*radius+1,7f,Color(0xffed881a))
+                block(cx-radius+1,cy-5,2*radius-1,10f,butter)
+                block(cx-radius+1,cy-3,1f,5f,Color.White)
+                block(cx-1,cy-4,2f,1f,Color.White)
+            } else if(elapsed<19f) {
+                for(j in 0..3) {
+                    val sx=cx+(if(j%2==0) 1 else -1)*(3+elapsed*.48f)
+                    val sy=cy+(if(j<2) 1 else -1)*(2+elapsed*.36f)-elapsed*.3f
+                    block(sx-1,sy,3f,1f,butter)
+                    block(sx,sy-1,1f,3f,Color.White)
+                }
+            }
+        }
+        block(x-10+lift*4,-1f,20-8*lift,2f,Color.Black.copy(.5f))
+        val stride=if(lift>0) 4f else if((run*15).toInt()%2==0) 2f else -2f
+        block(x-9-stride,y-1,7f,3f,outline)
+        block(x+3+stride,y,7f,3f,outline)
+        block(x-14,y-11,5f,4f,outline)
+        block(x+10,y-12-lift*6,5f,4f,outline)
+        translate(center+round(x-15)*u,floorY+round(y-29)*u) {
+            with(sprite) { draw(Size(30*u,30*u)) }
+        }
+        if(lift==0f && run<1f) {
+            block(x-18,-3f,5f,2f,Color.White)
+            block(x-23,-6f,3f,2f,Color.White.copy(.65f))
+        }
+    }
+}
+
+@Composable
+private fun ArcadeHud(progress:State<Float>,scene:Int) {
+    val points by remember { derivedStateOf {
+        val x=((progress.value-.04f)/.86f)*112-56
+        (-1..1).count { x>=it*22-5 }*100
+    } }
+    Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(horizontal=20.dp,vertical=17.dp),
+        verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.SpaceBetween) {
+        Canvas(Modifier.width(82.dp).height(20.dp)) {
+            val u=size.width/29
+            repeat(3) { i ->
+                heart.forEachIndexed { y,row -> row.forEachIndexed { x,c ->
+                    if(c=='#') drawRect(if(x==1 && y==1) Color.White else Color(0xffff6069),
+                        Offset((i*10+x)*u,y*u),Size(u+.4f,u+.4f))
+                } }
+            }
+        }
+        PixelText("1-"+(scene+1).toString().padStart(2,'0'),17,Color.White,strong=true)
+        PixelText(points.toString().padStart(6,'0'),17,butter,strong=true)
+    }
+}
+
+@Composable
+internal fun MintBoot(finish:()->Unit) {
     val index=remember { Random.nextInt(postcards.size) }
     val dark=palette.dark
     val scene=remember(index,dark){bootImage(index,dark).asImageBitmap()}
+    val progress=remember { mutableFloatStateOf(0f) }
+    val window=androidx.activity.compose.LocalActivity.current?.window
     LaunchedEffect(Unit) {
-        withFrameNanos { }
-        delay(1350)
-        skip()
+        val start=withFrameNanos { it }
+        while(progress.floatValue<1f) {
+            progress.floatValue=withFrameNanos { ((it-start)/1800000000f).coerceIn(0f,1f) }
+        }
+        finish()
     }
-    BoxWithConstraints(Modifier.fillMaxSize().background(palette.canvas)
-        .clickable(role=Role.Button,onClick=skip).safeDrawingPadding(),contentAlignment=Alignment.Center) {
-        val width=minOf(520.dp,maxWidth*.9f,maxHeight*.98f)
-        Column(Modifier.width(width),horizontalAlignment=Alignment.CenterHorizontally,
-            verticalArrangement=Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(9.dp)) {
-                MintIcon("pet",side=34)
-                PixelText("汽水掌机",24,strong=true)
+    DisposableEffect(window) {
+        val bars=window?.let { androidx.core.view.WindowCompat.getInsetsController(it,it.decorView) }
+        val types=androidx.core.view.WindowInsetsCompat.Type.systemBars()
+        val previous=bars?.systemBarsBehavior
+        bars?.systemBarsBehavior=androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        bars?.hide(types)
+        onDispose {
+            if(window?.attributes?.flags?.and(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)==0) {
+                if(previous!=null) bars?.systemBarsBehavior=previous
+                bars?.show(types)
             }
-            Image(scene,null,Modifier.fillMaxWidth().plate().padding(5.dp).aspectRatio(192f/112),
-                filterQuality=FilterQuality.None)
-            PixelText("S O D A   /   "+(index+1).toString().padStart(2,'0')+"   •   10",14,accent)
-            PixelText("点击进入",14,sub)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(palette.canvas).pointerInput(Unit) {
+        awaitPointerEventScope { while(true) awaitPointerEvent().changes.forEach { it.consume() } }
+    }) {
+        val anchor=when(index) { 5,8 -> 0f; else -> if(index%2==0) .4f else -.48f }
+        Image(scene,null,Modifier.fillMaxSize(),alignment=androidx.compose.ui.BiasAlignment(anchor,0f),
+            contentScale=androidx.compose.ui.layout.ContentScale.Crop,filterQuality=FilterQuality.None)
+        val navy=Color(0xff172337)
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
+            0f to navy.copy(.82f),.22f to Color.Transparent,.65f to Color.Transparent,.76f to navy)))
+        ArcadeRun(progress,Modifier.fillMaxSize())
+        ArcadeHud(progress,index)
+        val compact=maxHeight<440.dp
+        Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().fillMaxHeight(.19f)
+            .windowInsetsPadding(WindowInsets.navigationBars),
+            horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
+            PixelText("汽水游戏厅",if(compact) 20 else 30,Color.White,strong=true)
+            PixelText("v"+BuildConfig.VERSION_NAME,if(compact) 13 else 17,mint,strong=true,literal=true)
         }
     }
 }

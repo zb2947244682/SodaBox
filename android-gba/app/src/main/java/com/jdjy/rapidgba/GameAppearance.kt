@@ -33,6 +33,11 @@ internal const val hingeRadius = 3f
 @Composable
 internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
     val night = palette.dark
+    val button = when(mask) {
+        1,2 -> palette.skin.face
+        1024,2048 -> palette.skin.turbo
+        else -> null
+    }
     val paint = remember {
         Paint(Paint.ANTI_ALIAS_FLAG).apply {
             typeface = Typeface.DEFAULT_BOLD
@@ -67,11 +72,11 @@ internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
             }
             return@Canvas
         }
-        val ink = if (down) dark else light
+        val ink = if (down || button!=null) dark else light
         val inset = Offset(edge,edge)
         val bounds = Size(w-2*edge,h-2*edge)
-        drawRoundRect(if (down) light else dark.copy(.72f), inset, bounds, CornerRadius(h/2))
-        drawRoundRect(light, inset, bounds, CornerRadius(h/2), style = Stroke(edge))
+        drawRoundRect(if (down) light else button ?: dark.copy(.72f), inset, bounds, CornerRadius(h/2))
+        drawRoundRect(if(button==null) light else deep, inset, bounds, CornerRadius(h/2), style = Stroke(edge))
         when (text) {
             "录制" -> drawCircle(ink, h*.23f)
             "停止录制" -> drawRect(ink, Offset(w*.31f,h*.31f), Size(w*.38f,h*.38f))

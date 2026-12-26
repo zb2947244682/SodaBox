@@ -48,7 +48,7 @@ internal fun lcdBounds(width: Int, height: Int, fit: Boolean, stretch: Boolean =
 
 @Composable
 internal fun ConsoleShell(stretch: Boolean = false, fit:Boolean=false, zoom:Int=0) {
-    val shell = if (palette.dark) Color(0xff235552) else Color(0xff9ee9bf)
+    val shell = palette.shell
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -101,6 +101,7 @@ private fun ConsoleTile(label: String, active: Boolean, modifier: Modifier, onCl
 
 @Composable
 internal fun Rocker(mask: Int) {
+    val pressedColor=mint
     Canvas(Modifier.fillMaxSize()) {
         val u = size.minDimension / 32
         fun rect(x:Int,y:Int,w:Int,h:Int,c:Color) =
@@ -115,7 +116,7 @@ internal fun Rocker(mask: Int) {
         for(i in 0..3) rotate(90f*i,Offset(16*u,15*u)) {
             val pressed = mask and listOf(64,16,128,32)[i] != 0
             if(pressed) rect(12,2,8,7,deep)
-            for(j in 0..2) rect(15-j,4+j,2+j*2,1,if(pressed) mint else Color.White)
+            for(j in 0..2) rect(15-j,4+j,2+j*2,1,if(pressed) pressedColor else Color.White)
         }
     }
 }
@@ -125,8 +126,8 @@ internal fun KeyCap(text: String, mask: Int, down: Boolean) {
     val face = mask == 1 || mask == 2
     val color = when {
         down -> mint
-        mask == 1 -> Color(0xffff8073)
-        mask == 2 -> butter
+        face -> palette.skin.face
+        mask == 1024 || mask == 2048 -> palette.skin.turbo
         mask == 4 || mask == 8 -> deep
         else -> Color(0xfffffce5)
     }
@@ -141,7 +142,7 @@ internal fun KeyCap(text: String, mask: Int, down: Boolean) {
         }
         if(text=="横竖屏") Canvas(Modifier.fillMaxSize(.66f).aspectRatio(1f)) { rotationIcon(deep) }
         else {
-            val label = if(mask==4 || mask==8) text.uppercase() else com.jdjy.feedback.uiText(text)
+            val label = if(mask==4 || mask==8) text.uppercase() else mintText(text)
             val width = label.sumOf { if(it.code<128) 6 else 10 } / 10f
             val font = minOf(if(face) 24f else 16f,maxHeight.value*.58f,maxWidth.value*.82f/width.coerceAtLeast(1f))
             BasicText(label,Modifier.offset(y=if(down) 0.dp else (-1).dp),

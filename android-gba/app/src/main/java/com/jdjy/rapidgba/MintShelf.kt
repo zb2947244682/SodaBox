@@ -212,7 +212,7 @@ internal fun MintShelf(
             }
             item(span={GridItemSpan(maxLineSpan)}){
                 BoxWithConstraints(Modifier.fillMaxWidth().plate()){
-                    val height=(maxWidth*.53f).coerceIn(133.dp,250.dp)
+                    val height=(maxWidth*.53f).coerceIn(133.dp,330.dp)
                     Column {
                         Box(Modifier.mintClick{details=hero}){
                             MintArt(hero.art,Modifier.fillMaxWidth().height(height))

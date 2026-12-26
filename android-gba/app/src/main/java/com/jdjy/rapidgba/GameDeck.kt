@@ -69,7 +69,14 @@ private val compactDeck = listOf(
     buttonB.copy(x=87.5f,y=61f,w=15f,h=15f),
     KeyBox("Select",9f,83f,23f,10f,4),
     KeyBox("Start",91f,80f,23f,10f,8),
-    KeyBox("菜单",91f,26f,21f,12f),
+    KeyBox("A连发",94.5f,25f,11f,12f,1024),
+    KeyBox("B连发",87.5f,25f,11f,12f,2048),
+    KeyBox("菜单",9f,94f,18f,10f),
+    KeyBox("快存",32f,7f,16f,11.5f),
+    KeyBox("快读",68f,7f,16f,11.5f),
+    KeyBox("切换槽位",50f,7f,11.5f,11.5f),
+    KeyBox("滤镜",15f,7f,14f,11.5f),
+    KeyBox("录制",85f,7f,14f,11.5f),
     KeyBox("横竖屏",9f,26f,13f,12f),
     KeyBox("倍速",91f,93f,18f,10f),
 )
@@ -124,6 +131,7 @@ internal fun GameDeck(
     action: (String) -> Unit,
 ) {
     val ctx = LocalContext.current
+    val hidden=LocalDeckOptions.current.hidden
     val pref = remember(portrait) {
         ctx.getSharedPreferences(if (portrait) "gameDeckPortrait" else "gameDeck", 0)
     }
@@ -216,7 +224,8 @@ internal fun GameDeck(
         var selectedTransparency = 0f
         (if (folding) foldingDeck else if (compact) compactDeck else deck).forEach { b ->
             val id = b.label
-            if ((hideKeys || idle) && !edit && id != "菜单" && id != "滤镜" && id != "录制") return@forEach
+            if (!edit && (hideKeys || id in hidden)) return@forEach
+            if (idle && !edit && id != "菜单" && id != "滤镜" && id != "录制") return@forEach
             val scale = keySize(id) * base / 100
             // Preserve the 3:2 display. Fit the standard controls into narrow side rails
             // when possible, without shrinking touch targets on squarer tablets.
@@ -228,7 +237,12 @@ internal fun GameDeck(
             val gap = base * 1.25f
             val home = b.x * width / 100 - w / 2
             // LCD controls are anchored inside the LCD instead of the side rails.
-            val onScreen = !folding && !compact && (id == "切换槽位" || id == "快存" || id == "快读" || id == "Select" || id == "Start")
+            val onScreen = !folding && when(id) {
+                "切换槽位", "快存", "快读" -> true
+                "滤镜", "录制" -> compact
+                "Select", "Start" -> !compact
+                else -> false
+            }
             val defaultY = when {
                 folding -> (hinge + (height - hinge) * b.y / 100) * 100 / height
                 onScreen -> (lcd.top + lcd.height * b.y / 100) * 100 / height
@@ -237,13 +251,16 @@ internal fun GameDeck(
             val defaultX =
                 when {
                     folding -> home
+                    onScreen -> lcd.left + lcd.width * b.x / 100 - w / 2
+                    side && b.mask == 1024 -> width-rail*.25f-w/2
+                    side && b.mask == 2048 -> width-rail*.75f-w/2
+                    compact && b.mask >= 1024 -> home
                     side && b.mask == 1 -> width-w-1.5f*base
                     side && b.mask == 2 -> lcd.right+1.5f*base
                     side && b.x < 50 -> (rail-w)/2
                     side -> width-(rail+w)/2
                     compact && lcd.left >= w + 2*gap && b.x < 50 -> min(home,lcd.left-w-gap)
                     compact && lcd.left >= w + 2*gap -> max(home,lcd.right+gap)
-                    onScreen -> lcd.left + lcd.width * b.x / 100 - w / 2
                     b.mask in 1..2 || b.mask >= 1024 -> home
                     lcd.left < w + 2 * gap -> home
                     b.x < 50 -> min(home, lcd.left - w - gap)
@@ -266,7 +283,7 @@ internal fun GameDeck(
             val overlap = x + w > lcd.left && x < lcd.right && y + h > lcd.top && y < lcd.bottom
             val defaultTransparency = when {
                 flat -> if (overlap) 55f else 30f
-                onScreen -> 75f
+                onScreen -> if(compact) 52f else 75f
                 overlap -> 50f
                 else -> 0f
             }
@@ -372,10 +389,12 @@ internal fun GameDeck(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                if (!folding) ConsoleAction(if(compact) "切换完整布局" else "切换精简布局") {
+                if (!folding) ConsoleAction(if(compact) "切换经典布局" else "切换侧边布局") {
                     compact = !compact
                     selected = "方向"
                 }
+                val options=LocalDeckOptions.current
+                ConsoleAction("辅助按键"){options.show(false)}
                 Label(selected, 14, palette.highlight, true)
                 ConsoleAction("−") { changes[storageKey(sizeKey(selected))] = max(if (selected == "方向") 50f else 60f, (ceil(size / 10) - 1) * 10) }
                 Label("大小 ${size.roundToInt()}%", 14)

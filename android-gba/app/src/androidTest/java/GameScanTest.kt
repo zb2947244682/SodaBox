@@ -12,6 +12,42 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class GameScanTest {
+    @Test fun retroOverlayLayers() {
+        val dir=File(ctx.cacheDir,id).apply { mkdirs() }
+        try {
+            val png=dir.resolve("mask.png")
+            png.outputStream().use { bootImage(1,false).compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
+            check(com.jdjy.overlay.loadLayer(png,false).image.width==192)
+            val archive=dir.resolve("overlay.zip")
+            fun pack(rect:String) {
+                ZipOutputStream(archive.outputStream()).use { zip ->
+                    zip.putNextEntry(ZipEntry("preset/main.cfg"))
+                    zip.write("""overlays = 2
+                        overlay0_overlay = "images/screen.png"
+                        overlay0_rect = "$rect" # placement
+                        overlay0_name = landscape
+                        overlay1_overlay = images/screen.png
+                        overlay1_name = portrait
+                        overlay1_full_screen = true
+                    """.trimIndent().toByteArray())
+                    zip.closeEntry()
+                    zip.putNextEntry(ZipEntry("preset/images/screen.png"))
+                    zip.write(png.readBytes())
+                    zip.closeEntry()
+                }
+            }
+            pack("0.1, 0.2, 0.8, 0.6")
+            val wide=com.jdjy.overlay.loadLayer(archive,false)
+            check(!wide.full && wide.x==.1f && wide.y==.2f && wide.w==.8f && wide.h==.6f)
+            val tall=com.jdjy.overlay.loadLayer(archive,true)
+            check(tall.full && tall.w==1f && tall.h==1f)
+            pack("0,0,NaN,1")
+            check(runCatching { com.jdjy.overlay.loadLayer(archive,false) }.isFailure)
+            png.writeText("not an image")
+            check(runCatching { com.jdjy.overlay.loadLayer(png,false) }.isFailure)
+        } finally { dir.deleteRecursively() }
+    }
+
     @Test fun coverAliasesAndVersions() {
         for(alias in listOf("宝可梦","寶可夢","口袋妖怪","口袋怪兽","神奇宝贝","宠物小精灵","Pokémon","Pokemon","ポケモン")) {
             check(mintCover("$alias 绿宝石（汉化版）.gba")==4)

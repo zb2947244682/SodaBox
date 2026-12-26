@@ -1,14 +1,14 @@
 ﻿#Requires -Version 7.0
 <#
 .SYNOPSIS
-    签名并发布汽水盒子、汽水GBA模拟器、汽水NDS模拟器的发布包。
+    签名并发布汽水盒子、汽水游戏厅、汽水NDS模拟器的发布包。
 
 .DESCRIPTION
     从各自的 app/build/outputs/apk/release 取未签名包，用 signing 目录中的正式
     签名材料签名，核对证书指纹后写入统一输出目录。构建输出保持未签名原样。
 
 .PARAMETER App
-    core 汽水盒子，gba 汽水GBA模拟器，nds 汽水NDS模拟器。
+    core 汽水盒子，gba 汽水游戏厅，nds 汽水NDS模拟器。
 
 .PARAMETER OutputDir
     统一输出目录，默认 E:\Soda。
@@ -35,7 +35,7 @@ $apps = @{
         Fingerprint = 'fc61247a43000371fc7d4e5325136393d7e32857d28c93693ce94b04908df9fd'
     }
     gba = @{
-        Name = '汽水GBA模拟器'; Package = 'com.jdjy.rapidgba'
+        Name = '汽水游戏厅'; Package = 'com.jdjy.rapidgba'
         BuildDir = 'android-gba/app/build/outputs/apk/release'
         Keystore = 'RapidGBA.p12'; StoreType = 'PKCS12'; Alias = 'rapidgba'
         PasswordFile = 'RapidGBA.p12.password'; LiteralPassword = $null

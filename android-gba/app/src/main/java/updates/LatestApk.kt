@@ -36,7 +36,9 @@ internal class LatestApk(private val host: androidx.activity.ComponentActivity) 
             }
             val uri = Uri.parse("http://8.141.5.105/downloads/").buildUpon().appendPath(name).build()
             val request = DownloadManager.Request(uri)
-                .setTitle(name)
+                // The legacy download path must also work for clients installed before the rename.
+                .setTitle(if(host.packageName.removeSuffix(".debug")=="com.jdjy.rapidgba")
+                    host.applicationInfo.loadLabel(host.packageManager).toString()+".apk" else name)
                 .setDescription("返回应用后自动打开系统安装器")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
                 .setDestinationInExternalFilesDir(host, null, "update-${System.currentTimeMillis()}.part")

@@ -126,7 +126,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 val version = remember {
                     ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName
                 }
-                Label("关于汽水GBA模拟器 · v$version", 19, accent, true)
+                Label("关于汽水游戏厅 · v$version", 19, accent, true)
                 Label("制作日期 · "+com.jdjy.rapidgba.BuildConfig.MADE_ON, 14, sub)
                 Label("支持本地游戏、即时存档、录像和联机。")
                 Label("作者    苏打汽水\n邮箱    2947244682@qq.com")
@@ -160,6 +160,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     val lobbyPage = tab == 3
     val settingsPage = tab == 4
     var showPlatform by remember { mutableStateOf(false) }
+    val deckOptions=LocalDeckOptions.current
     var showCore by remember { mutableStateOf(false) }
     var lobbyExtras by remember { mutableStateOf(false) }
     var settingGroup by rememberSaveable { mutableIntStateOf(0) }
@@ -753,8 +754,13 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                                 ConsoleAction("关于"){about=true}
                             }
                             AppearanceSelector()
+                            IdentitySelector()
                             if(settingGroup==0){
                                 MintButton("模拟器核心 · mGBA",Modifier.fillMaxWidth(),"lib"){showCore=true}
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    MenuTile("全局遮罩"){deckOptions.show(true)}
+                                    MenuTile("辅助按键"){deckOptions.show(false)}
+                                }
                                 listOf("联机、分享与传输","游戏目录与存档","空间管理").forEachIndexed{i,name->
                                     MintButton(mintText(name)+"  ›",Modifier.fillMaxWidth()){settingGroup=i+1}
                                 }

@@ -3,7 +3,7 @@
         <shape><solid android:color="#101C38"/></shape>
     </item>
     <item android:width="56dp" android:height="56dp" android:gravity="start|center_vertical"
-        android:left="10dp" android:drawable="@drawable/rapid_brand"/>
+        android:left="10dp" android:drawable="@drawable/soda_can"/>
     <item android:width="78dp" android:height="36dp" android:gravity="end|center_vertical" android:right="10dp">
         <vector android:width="78dp" android:height="36dp" android:viewportWidth="78" android:viewportHeight="36">
             <path android:strokeColor="#FFFFFF" android:strokeWidth="5" android:strokeLineJoin="round"

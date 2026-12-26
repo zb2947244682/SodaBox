@@ -32,7 +32,14 @@ fun ConsoleTheme(content: @Composable () -> Unit) {
     ) }
     val system = isSystemInDarkTheme()
     val dark = if (mode == Appearance.SYSTEM) system else mode == Appearance.DARK
-    val colors = remember(dark) { MintPalette(dark) }
+    val identity=remember(context) { ArcadeIdentity(context.applicationContext as com.jdjy.feedback.EmulatorApp) }
+    val colors = remember(dark,identity.skin) { MintPalette(dark,identity.skin) }
+    val systemConfig=androidx.compose.ui.platform.LocalConfiguration.current
+    val config=remember(systemConfig,identity.tag) {
+        android.content.res.Configuration(systemConfig).apply {
+            if(identity.tag.isNotEmpty()) setLocales(android.os.LocaleList.forLanguageTags(identity.tag))
+        }
+    }
     val change = remember(prefs) { { value: Appearance ->
         prefs.edit().putString("appearance", value.name).apply()
         mode = value
@@ -44,8 +51,17 @@ fun ConsoleTheme(content: @Composable () -> Unit) {
             isAppearanceLightNavigationBars = !dark
         }
     }
-    CompositionLocalProvider(LocalAppearance provides mode, LocalSetAppearance provides change,
-        LocalMint provides colors, LocalGameColors provides remember(dark) { GameColors(dark) }) {
+    val overlay = com.jdjy.overlay.rememberOverlay()
+    val options = remember(overlay) { DeckOptions(context.applicationContext,overlay) }
+    CompositionLocalProvider(LocalIdentity provides identity,
+        androidx.compose.ui.platform.LocalConfiguration provides config, LocalDeckOptions provides options, LocalAppearance provides mode, LocalSetAppearance provides change,
+        LocalMint provides colors, LocalGameColors provides remember(colors) {
+            with(colors) {
+                GameColors(dark,canvas=canvas,surface=surface,raised=raised,selected=selected,
+                    edge=edge,text=text,muted=muted,accent=accent,highlight=highlight,
+                    danger=danger,positive=positive,primary=primary,onPrimary=onPrimary)
+            }
+        }) {
         ZuiTheme(
             dark = dark,
             colors = ZuiTheme.defaults(dark).copy(
@@ -55,7 +71,10 @@ fun ConsoleTheme(content: @Composable () -> Unit) {
             ),
             primary = colors.primary,
             metrics = ZuiMetrics(radius = 4.dp, cardRadius = 4.dp),
-            content = content,
+            content = {
+                content()
+                DeckOptionsDialog(options)
+            },
         )
     }
 }

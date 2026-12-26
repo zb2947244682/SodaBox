@@ -1,4 +1,4 @@
-汽水掌机	Soda GBA	ソーダGBA
+汽水游戏厅	Soda Arcade	ソーダアーケード
 发现游戏	Discover	ゲームを探す
 发现	Explore	探す
 游戏库	Library	ライブラリ
@@ -56,4 +56,37 @@ GBA 当前内置 mGBA 0.10.5。自动模式会使用平台推荐的核心。	Aut
 在线大厅 · %1 间房	Lobby · %1 rooms	ロビー · %1 室
 切换完整布局	Full layout	全ボタン
 切换精简布局	Compact layout	簡易配置
-点击进入	Tap to enter	タップして開始
+全局遮罩	Overlays	オーバーレイ
+辅助按键	Extra keys	補助ボタン
+全部显示	Show all	すべて表示
+只留原机按键	GBA keys only	本体ボタンのみ
+切换经典布局	Classic layout	標準配置
+切换侧边布局	Side layout	サイド配置
+显示全部触控	Show controls	操作を表示
+隐藏全部触控	Hide controls	操作を隠す
+横竖屏共用。隐藏菜单后，用系统返回键或返回手势打开暂停菜单。	Applies to both orientations. Use Android Back to reopen the menu.	縦横共通です。メニューを隠した後は端末の戻る操作で開けます。
+高亮的按键已显示。点击可单独添加或隐藏，已有位置会保留。	Highlighted keys are visible. Tap to toggle without losing positions.	点灯中のボタンを表示します。位置を保ったまま切り替えられます。
+关闭遮罩	Off	オフ
+LCD 网格	LCD grid	液晶グリッド
+扫描线	Scanlines	走査線
+CRT 暗角	CRT vignette	ブラウン管
+薄荷边框	Mint bezel	ミント枠
+自定义遮罩	Custom	カスタム
+不透明度	Opacity	不透明度
+强制全屏	Force full screen	画面全体
+按配置显示	Use preset	設定に従う
+支持透明 PNG，或含 CFG 和 PNG 的 RetroArch ZIP。只读取静态图层，按键由本机控制。	Choose a transparent PNG or RetroArch ZIP with CFG and PNG. Static layers only. Controls stay native.	透過PNGまたはCFGとPNG入りのRetroArch ZIPに対応。静止画のみで操作は本体側です。
+无法读取遮罩。请选择有效 PNG 或 ZIP，文件不超过 24 MiB。	Invalid overlay. Choose a PNG or ZIP up to 24 MiB.	読み込み失敗。24 MiB以下のPNGまたはZIPを選んでください。
+正在读取遮罩…	Loading overlay…	読み込み中…
+替换遮罩	Replace	置き換え
+导入遮罩	Import	読み込む
+移除遮罩	Remove	削除
+停止录制宏	Stop macro recording	マクロ記録停止
+皮肤与语言	Skin & language	スキンと言語
+皮肤	Skin	スキン
+语言	Language	言語
+薄荷牧场	Mint Meadow	ミント牧場
+莓果汽水	Berry Soda	ベリーソーダ
+海盐蓝	Sea Salt	マリンブルー
+关于汽水游戏厅 · v%1	Soda Arcade · v%1	ソーダアーケード · v%1
+手机打开汽水游戏厅，在设置中选择「扫码接收数据」，扫码后选择游戏、存档或 APK。	Use Scan to receive in Soda Arcade on your phone. Select games, saves or APK after scanning.	スマホでソーダアーケードのQR受信を開き、ゲーム・セーブ・APKを選んでください。

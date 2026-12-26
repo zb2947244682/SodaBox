@@ -26,14 +26,24 @@ internal open class EmulatorApp : Application() {
         install(newConfig.locales)
     }
 
-    private fun install(locales: LocaleList) {
+    private val languagePrefs by lazy { getSharedPreferences("appLanguage",0) }
+    internal val languageTag get() = languagePrefs.getString("tag","").orEmpty()
+
+    internal fun selectLanguage(tag:String) {
+        require(tag in listOf("","zh","en","ja"))
+        languagePrefs.edit().putString("tag",tag).apply()
+        install(resources.configuration.locales)
+    }
+
+    private fun install(system: LocaleList) {
+        val locales = if(languageTag.isEmpty()) system else LocaleList.forLanguageTags(languageTag)
         val language = locales.getFirstMatch(arrayOf("zh", "ja", "en"))?.language ?: "zh"
         if (language == current) return
-        catalog = loadCatalog(locales, emulator = true)
+        catalog.value = loadCatalog(locales, emulator = true)
         current = language
     }
 }
 
 private var current = ""
-@Volatile private var catalog: Catalog? = null
-internal fun uiText(text: String): String = catalog?.translate(text) ?: text
+private val catalog = androidx.compose.runtime.mutableStateOf<Catalog?>(null)
+internal fun uiText(text: String): String = catalog.value?.translate(text) ?: text

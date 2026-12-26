@@ -19,7 +19,6 @@ import android.content.ContentResolver
 import android.content.Intent
 import android.database.Cursor
 import android.net.Uri
-import com.jdjy.scan.StorageWelcome
 import com.jdjy.scan.GameScanDialog
 import android.provider.DocumentsContract
 import android.provider.DocumentsContract.Document
@@ -157,7 +156,15 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     var category by remember { mutableIntStateOf(0) }
     var inside by remember { mutableStateOf<LobbyRoom?>(null) }
     var targetPlayer by remember { mutableIntStateOf(0) }
-    var lobbyPage by rememberSaveable { mutableStateOf(false) }
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    val lobbyPage = tab == 3
+    val settingsPage = tab == 4
+    var showPlatform by remember { mutableStateOf(false) }
+    var showCore by remember { mutableStateOf(false) }
+    var lobbyExtras by remember { mutableStateOf(false) }
+    var settingGroup by rememberSaveable { mutableIntStateOf(0) }
+    var deviceAfterPicker by rememberSaveable { mutableStateOf(false) }
+    var catalogLink by rememberSaveable { mutableStateOf<String?>(null) }
     var editLobby by rememberSaveable { mutableStateOf(false) }
     var oneVideo by remember { mutableStateOf(prefs.getBoolean("oneVideo", true)) }
     var url by remember { mutableStateOf(lobbyUrl(ctx)) }
@@ -167,7 +174,6 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     var preferReplay by remember { mutableStateOf(false) }
     var watching by remember { mutableStateOf<Pair<LobbyRoom, String>?>(null) }
     var detail by remember { mutableStateOf<LobbyRoom?>(null) }
-    var settingsPage by rememberSaveable { mutableStateOf(false) }
     var manageGames by remember(tree) { mutableStateOf(emptyList<Cartridge>()) }
     var selected by remember(tree) { mutableStateOf<Cartridge?>(null) }
     var receiveAfterPicker by rememberSaveable { mutableStateOf(false) }
@@ -177,7 +183,10 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     var link by remember { mutableStateOf("") }
     LaunchedEffect(downloadDialog) {
         if (!downloadDialog) updateName = null
-        else if (updateName == null) link = initialRomUrl(prefs.getString("lastRomDownloadUrl", null))
+        else if (updateName == null) {
+            link = catalogLink ?: initialRomUrl(prefs.getString("lastRomDownloadUrl", null))
+            catalogLink = null
+        }
     }
     var savePrompt by remember { mutableStateOf<Pair<String, CompletableDeferred<Boolean>>?>(null) }
     suspend fun confirmSaves(name: String): Boolean = withContext(Dispatchers.Main.immediate) {
@@ -203,10 +212,10 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     var notice by remember { mutableStateOf("") }
     BackHandler {
         if (busy.isEmpty()) {
-            if (lobbyPage) lobbyPage = false else if (settingsPage) settingsPage = false else exit()
+            if (settingsPage && settingGroup!=0) settingGroup=0 else if(tab!=0) tab=0 else exit()
         }
     }
-    LaunchedEffect(incoming) { if (incoming != null) { settingsPage = false; lobbyPage = false } }
+    LaunchedEffect(incoming) { if (incoming != null) { tab=0 } }
     fun perform(label: String, block: suspend () -> String) {
         if (busy.isNotEmpty()) return
         busy = label
@@ -267,8 +276,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     fun chooseGame(kind: Int) {
         val folder = tree
         if (folder == null) {
-            lobbyPage = false
-            settingsPage = true
+            tab=4; settingGroup=2
             notice = "请先选择游戏目录，再回大厅选择游戏。"
             return
         }
@@ -345,8 +353,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             val info = parseInvite(code)
             if (info == null) notice = "无效的在线房间码"
             else {
-                settingsPage = false
-                lobbyPage = true
+                tab=3
                 directEntry = true
                 number = info.address
                 pass = ""
@@ -434,13 +441,16 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             val result = withContext(Dispatchers.IO) {
                 importLibraryFile(ctx, folder, uri, ::allowOverwrite, ::chooseReset)
             }
-            settingsPage = false
+            tab=2
             if (result.startsWith("已导入")) result else "已导入 $result"
         }
     }
     fun pickLibraryFile() = libraryPicker.launch(arrayOf("*/*"))
     val picker =
         rememberLauncherForActivityResult(StartActivityForResult()) { result ->
+            val deviceScan=deviceAfterPicker
+            deviceAfterPicker=false
+            if(result.resultCode!=android.app.Activity.RESULT_OK) catalogLink=null
             val resumeImport = importAfterPicker
             importAfterPicker = false
             val resumeDownload = downloadAfterPicker
@@ -470,6 +480,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                             } else if (resumeScan) receive()
                             if (resumeDownload) downloadDialog = true
                             if (resumeImport) pickLibraryFile()
+                            if (deviceScan) scanning=true
                         }
                     .onFailure { error = "未能保存读写权限，请选择手机上的本地目录。" }
                 }
@@ -501,7 +512,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         runCatching { picker.launch(intent) }.onFailure { error = "设备缺少可用的系统文件选择器。" }
     }
     val lifecycleState by LocalLifecycleOwner.current.lifecycle.currentStateAsState()
-    LaunchedEffect(pendingData) { if (pendingData != null && tree != null) choose() }
+    LaunchedEffect(pendingData) { if (pendingData != null) choose() }
     fun receiveFile() {
         notice = ""
         roomScan = false
@@ -516,8 +527,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             notice = "请等待当前操作完成后再接收文件"
             return@LaunchedEffect
         }
-        lobbyPage = false
-        settingsPage = true
+        tab=2
         receiveFile()
     }
     val notifications = rememberLauncherForActivityResult(RequestPermission()) { }
@@ -541,7 +551,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     LaunchedEffect(download.result, lifecycleState) {
         if (lifecycleState == Lifecycle.State.RESUMED && download.result.isNotEmpty()) {
             notice = download.result
-            if (download.success) settingsPage = false
+            if (download.success) tab=2
             generation++
             RomDownloadService.consume(download)
         }
@@ -563,7 +573,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             throw e
         } catch (e: Exception) {
             games = emptyList()
-            error = "请在「设置」中重新授权游戏目录。"
+            error = "请在「我的 → 游戏目录与存档」中重新授权游戏目录。"
         } finally {
             pending = false
         }
@@ -582,7 +592,6 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         }
         if (match != null) launch(match) else externalMessage = notice
     }
-    val homeList = rememberLazyGridState()
     val lobbyList = rememberLazyGridState()
     val settingsList = rememberLazyGridState()
     watching?.let { (room, pin) ->
@@ -644,33 +653,47 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         WatchConsole(frame, ended, mode, reason) { watching = null }
         return
     }
-    Box(Modifier.fillMaxSize()) {
-        // Keep the shell in its native landscape proportions on the portrait shelf.
-        Box(
-            Modifier.layout { measurable, c ->
-                val w = c.maxWidth
-                val h = c.maxHeight
-                val turn = h > w
-                val surface =
-                    measurable.measure(
-                        if (turn) Constraints.fixed(h, w) else Constraints.fixed(w, h)
-                    )
-                layout(w, h) {
-                    surface.placeWithLayer((w - surface.width) / 2, (h - surface.height) / 2) {
-                        rotationZ = if (turn) 90f else 0f
-                    }
-                }
-            }
-        ) {
-            ConsoleShell()
-            Spacer(Modifier.fillMaxSize().background(palette.canvas.copy(if (palette.dark) .46f else .84f)))
+    val ready=tree!=null && error.isEmpty()
+    if(showPlatform) ConsoleDialog({showPlatform=false}) {
+        ConsolePanel {
+            Label("选择平台",20,ink,true)
+            MintButton("GBA · 当前平台",Modifier.fillMaxWidth(),"lib",mint){showPlatform=false}
+            Label("目前已开放 Game Boy Advance。其他平台将陆续加入。",14,sub)
+            MenuAction("返回"){showPlatform=false}
         }
-        Column(Modifier.fillMaxSize().safeDrawingPadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+    }
+    if(showCore) CoreChooser { showCore=false }
+    if(lobbyExtras) ConsoleDialog({lobbyExtras=false}){
+        ConsolePanel {
+            Label("更多联机方式",19,ink,true)
+            MenuAction("扫码加入"){lobbyExtras=false;roomScan=true;if(ready) receive() else choose(startScan=true)}
+            MenuAction("我要直播"){lobbyExtras=false;chooseGame(16)}
+            MenuAction("边玩边等"){lobbyExtras=false;chooseGame(32)}
+            MenuAction("返回"){lobbyExtras=false}
+        }
+    }
+    Column(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().imePadding(),
+        horizontalAlignment=Alignment.CenterHorizontally) {
+        Box(Modifier.widthIn(max=850.dp).fillMaxWidth()){ MintHeader(tab){showPlatform=true} }
+        if(!settingsPage && !lobbyPage) {
+            MintShelf(tab,games,last,ready,pending,error.ifEmpty{message},
+                if(incoming!=null)externalMessage else "", consume,
+                ShelfActions(folder={choose()},scan={
+                    if(!ready){deviceAfterPicker=true;choose()} else scanning=true
+                },pick={
+                    if(!ready){importAfterPicker=true;choose()}else pickLibraryFile()
+                },receive={roomScan=false;if(!ready)choose(startScan=true) else receiveFile()},
+                download={address->
+                    catalogLink=address
+                    if(!ready)choose(startDownload=true)else downloadDialog=true
+                },refresh={generation++},manage={selected=it},launch=launch,navigate={tab=it}),
+                Modifier.widthIn(max=850.dp).fillMaxWidth().weight(1f))
+        } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(if (settingsPage) 420.dp else 320.dp),
                 modifier = Modifier.widthIn(max = if (settingsPage) 1080.dp else 1360.dp).fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
-                state = if (lobbyPage) lobbyList else if (settingsPage) settingsList else homeList,
+                state = if (lobbyPage) lobbyList else settingsList,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
@@ -684,19 +707,16 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                         }
                     }
                     item(span = { GridItemSpan(maxLineSpan) }) { ConsolePanel {
-                        Label("联机大厅", 20, ink, true)
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { MenuAction("我要直播", true) { chooseGame(16) } }
-                            Box(Modifier.weight(1f)) { MenuAction("边玩边等") { chooseGame(32) } }
+                        Row(verticalAlignment=Alignment.CenterVertically){
+                            MintIcon("net",accent,23)
+                            Label(" 在线大厅 · "+rooms.size+" 间房",17,ink,true,Modifier.weight(1f))
+                            ConsoleAction("刷新"){refreshRooms()}
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { MenuAction("创建联机房") { chooseGame(0) } }
-                            Box(Modifier.weight(1f)) { MenuAction("房间号加入", directEntry) { directEntry = !directEntry; number = ""; pass = "" } }
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                            MintButton("创建房间",Modifier.weight(1f),"plus",mint){chooseGame(0)}
+                            MintButton("房间号加入",Modifier.weight(1f)){directEntry=true;number="";pass=""}
                         }
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Box(Modifier.weight(1f)) { MenuAction("扫码加入") { roomScan = true; receive() } }
-                            Box(Modifier.weight(1f)) { MenuAction("刷新") { refreshRooms() } }
-                        }
+                        MintButton("扫码、直播与更多方式",Modifier.fillMaxWidth(),"scan"){lobbyExtras=true}
                     } }
                     item(span = { GridItemSpan(maxLineSpan) }) { ConsolePanel {
                         ZuiWrap {
@@ -722,17 +742,27 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                         }
                     } }
                 } else if (settingsPage) {
-                    item {
-                        ConsolePanel(
-                            modifier = Modifier.clickable(role = Role.Button) { support = true },
-                            colors = if (palette.dark) listOf(Color(0xff532238), Color(0xff381d32)) else listOf(Color(0xffbf2948), Color(0xff881832)),
-                        ) {
-                            Label("♥  打赏", 16, Color.White, true)
-                            Label("喜欢这款模拟器？欢迎请作者喝杯咖啡。", 14, Color(0xffffe8ec))
+                    item(span={GridItemSpan(maxLineSpan)}) {
+                        ConsolePanel {
+                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
+                                MintIcon("pet",side=48)
+                                Column(Modifier.weight(1f)){
+                                    Label("汽水玩家",19,ink,true)
+                                    Label("本机档案 · GBA",14,sub)
+                                }
+                                ConsoleAction("关于"){about=true}
+                            }
+                            AppearanceSelector()
+                            if(settingGroup==0){
+                                MintButton("模拟器核心 · mGBA",Modifier.fillMaxWidth(),"lib"){showCore=true}
+                                listOf("联机、分享与传输","游戏目录与存档","空间管理").forEachIndexed{i,name->
+                                    MintButton(mintText(name)+"  ›",Modifier.fillMaxWidth()){settingGroup=i+1}
+                                }
+                                MintButton("支持作者",Modifier.fillMaxWidth(),"star",butter){support=true}
+                            }else MintButton("返回我的",Modifier.fillMaxWidth()){settingGroup=0}
                         }
                     }
-                    item { ConsolePanel {
-                        AppearanceSelector()
+                    if(settingGroup==1)item { ConsolePanel {
                         SettingRow("电视模式", "横屏遥控操作，显示已授权目录和电视接收的游戏") { home.useTv(true) }
                         Label("联机与传输", 15, accent, true)
                         SettingRow("扫码加入房间", "扫描电脑或手机房间码，自动匹配游戏") {
@@ -752,13 +782,13 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                             receiveFile()
                         }
                     } }
-                    item { ConsolePanel {
+                    if(settingGroup==2)item { ConsolePanel {
                         Label("游戏与存档", 15, accent, true)
                         SettingRow("游戏目录", tree?.let {
                             "当前目录 · " + DocumentsContract.getTreeDocumentId(it).replace("primary:", "内部存储 / ")
                         } ?: "默认 /$GBA_PATH，点击授权或更换") { choose() }
                         SettingRow("扫描游戏", "查找游戏库外的 GBA 和 ZIP，勾选后入库") {
-                            if (tree == null || error.isNotEmpty()) choose() else scanning = true
+                            if (!ready) {deviceAfterPicker=true;choose()} else scanning = true
                         }
                         SettingRow("目录迁移", "移动游戏、存档、录像和截图到新目录") { migrate = false }
                         SettingRow("存储路径还原", "迁移到内部存储 / $GBA_PATH") { migrate = true }
@@ -797,7 +827,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                         }
                         SettingRow("存档与录像", "查看游戏数据的保存位置和备份方法") { storageHelp = true }
                     } }
-                    item { ConsolePanel {
+                    if(settingGroup==3)item { ConsolePanel {
                         Label("批量清理", 15, palette.danger, true)
                         for (target in listOf(DeleteTarget.SAVES, DeleteTarget.ROM, DeleteTarget.MOVIES, DeleteTarget.SHOTS)) {
                             SettingRow(target.bulkTitle(), when (target) {
@@ -819,89 +849,20 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                             }
                         }
                     } }
-                    item { ConsolePanel {
+                    if(settingGroup==1)item { ConsolePanel {
                         Label("应用分享", 15, accent, true)
                         SettingRow("发送本应用", "扫码分享当前安装的完整 APK") {
                             send(SendRequest(SendKind.APP))
                         }
                     } }
-                    item { ConsolePanel {
+                    if(settingGroup==1)item { ConsolePanel {
                         SettingRow("联机大厅 URL", "设置中继地址或恢复默认大厅") { editLobby = true }
                     } }
-                    item { ConsolePanel {
-                        SettingRow("关于", "版本、作者与使用声明") { about = true }
-                    } }
-                } else {
-                    if (incoming != null && externalMessage.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                        ConsolePanel {
-                            Label(externalMessage, 14, palette.highlight, true)
-                            ConsoleAction("取消打开") { consume() }
-                        }
-                    }
-                    if (message.isNotBlank()) item(span = { GridItemSpan(maxLineSpan) }) { Label(message, 14, ink) }
-                    if (error.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }) { Label(error, 14, palette.highlight) }
-                    if (tree == null) item(span = { GridItemSpan(maxLineSpan) }) {
-                        Label("请在「设置 → 游戏目录」中选择或新建「内部存储 / EGAME / GBA」。", 14, sub)
-                    } else if (games.isEmpty() && !pending && error.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }) {
-                        Label("还没有游戏。打开「设置 → 扫描游戏」，查找手机里的 GBA 和 ZIP。", 14, ink)
-                    }
-                    if (games.isEmpty() && !pending) item(span = { GridItemSpan(maxLineSpan) }) {
-                        Row(Modifier.fillMaxWidth()) {
-                            MenuTile("刷新", true) {
-                                if (tree == null) settingsPage = true else generation++
-                            }
-                        }
-                    }
-                }
-                if (!settingsPage && !lobbyPage) items(games, key = { it.uri.toString() }) { game ->
-                    val valid = game.bytes == -1L || game.bytes in 192L..33554432L
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .background(
-                                Brush.linearGradient(palette.card),
-                                RoundedCornerShape(17.dp),
-                            )
-                            .border(1.dp, palette.edge, RoundedCornerShape(17.dp))
-                            .combinedClickable(
-                                onClick = { if (valid) launch(game.uri) },
-                                onLongClickLabel = "管理游戏、存档和录像",
-                                onLongClick = { selected = game },
-                            )
-                            .padding(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        ControllerGlyph()
-                        Column(Modifier.weight(1f)) {
-                            Label(gameAlias(game.uri.toString(), game.name.dropLast(4)), 17, ink, true, literal=true)
-                            val info =
-                                if (game.bytes < 0) "GBA" else "%.1f MiB".format(game.bytes / 1048576.0)
-                            Label(
-                                when {
-                                    !valid -> "文件大小异常，最大支持 32 MiB"
-                                    game.uri.toString() == last -> "上次游玩  ·  " + info
-                                    else -> info
-                                },
-                                13,
-                                sub,
-                            )
-                        }
-                        if (valid) Label("开始  ›", 15, palette.highlight, true)
-                    }
                 }
             }
-            Row(Modifier.fillMaxWidth().background(panel).padding(10.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf("首页", "联机大厅", "设置").forEachIndexed { index, label ->
-                    val active = index == (if (settingsPage) 2 else if (lobbyPage) 1 else 0)
-                    Box(
-                        Modifier.weight(1f).background(
-                            if (active) palette.selected else Color.Transparent, RoundedCornerShape(14.dp)
-                        ).clickable(role = Role.Tab) { settingsPage = index == 2; lobbyPage = index == 1 }.height(48.dp),
-                        contentAlignment = Alignment.Center
-                    ) { Label(label, 16, if (active) palette.highlight else sub, true) }
-                }
-            }
+        }
+        Box(Modifier.widthIn(max=850.dp).fillMaxWidth()){
+            MintNav(tab){tab=it;settingGroup=0}
         }
     }
     if (directEntry && busy.isEmpty()) ConsoleDialog(onDismissRequest = { directEntry = false }) {
@@ -926,7 +887,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 Label("选择游戏后可设置标题和密码", 14, sub)
                 LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false)) {
                     items(games) { game ->
-                        Box(Modifier.fillMaxWidth().clickable {
+                        Box(Modifier.fillMaxWidth().mintClick {
                             hosting = null
                             hostGame(game.uri, kind, false)
                         }.padding(vertical = 14.dp)) { Label(game.name, 16, ink, true) }
@@ -1232,7 +1193,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             if (movie && oneVideo) "接收成功后将清除同一游戏的旧录像。仅接收可信设备分享的内容。"
             else "仅接收可信设备分享的内容。文件保存到游戏目录，同名录像自动改名。",
             { com.jdjy.feedback.uiText(it) }, hidden = overwritePrompt != null || savePrompt != null,
-            close = { fileCode = null }, completed = { settingsPage = false; generation++ }) { progress ->
+            close = { fileCode = null }, completed = { tab=2; generation++ }) { progress ->
             if (folder == null) throw com.jdjy.updates.ReceiptFailure("请先授权游戏目录。")
             try {
                 if (movie) receiveMovie(ctx, folder, code, progress = progress)
@@ -1416,11 +1377,18 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             }
         }
     }
-    StorageWelcome(tree == null, error) { choose() }
+    if(incoming!=null && tree==null) ConsoleDialog({ consume() }) {
+        ConsolePanel {
+            Label("选择游戏目录",19,ink,true)
+            Label("请选择保存游戏和存档的目录。已有目录可以直接继续使用。")
+            MenuAction("选择目录",true){choose()}
+            MenuAction("取消"){consume()}
+        }
+    }
     if (scanning) tree?.let { destination ->
         GameScanDialog(destination) { imported ->
             scanning = false
-            if (imported) settingsPage = false
+            if (imported) tab=2
             generation++
         }
     }
@@ -1439,7 +1407,7 @@ private fun RowScope.GameAction(title: String, destructive: Boolean = false, cli
     Box(Modifier.weight(1f).heightIn(min = 48.dp)
         .background(if (destructive) palette.danger.copy(.12f) else palette.raised, shape)
         .border(1.dp, if (destructive) Color(0x66ff909e) else Color(0x488c87ce), shape)
-        .clickable(role = Role.Button, onClick = click).padding(8.dp),
+        .mintClick(action = click).padding(8.dp),
         contentAlignment = Alignment.Center) {
         Label(title, 14, if (destructive) palette.danger else ink, true)
     }
@@ -1447,12 +1415,12 @@ private fun RowScope.GameAction(title: String, destructive: Boolean = false, cli
 
 @Composable
 private fun SettingRow(title: String, description: String, checked: Boolean? = null, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = square
     Row(
         Modifier.fillMaxWidth()
             .background(palette.raised, shape)
             .border(1.dp, Color(0x488c87ce), shape)
-            .then(if (checked == null) Modifier.clickable(role = Role.Button, onClick = onClick)
+            .then(if (checked == null) Modifier.mintClick(action = onClick)
                 else Modifier.toggleable(checked, role = Role.Switch) { onClick() })
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -1498,7 +1466,7 @@ private fun ControllerGlyph() {
 private fun SupportButton(open: () -> Unit) {
     Box(Modifier.fillMaxWidth(), contentAlignment = androidx.compose.ui.Alignment.Center) {
         Box(
-            Modifier.sizeIn(minHeight = 48.dp).clickable(onClick = open),
+            Modifier.sizeIn(minHeight = 48.dp).mintClick(action = open),
             contentAlignment = androidx.compose.ui.Alignment.Center,
         ) {
             Label(

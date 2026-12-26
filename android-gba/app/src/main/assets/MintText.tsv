@@ -1,0 +1,58 @@
+汽水掌机	Soda GBA	ソーダGBA
+发现游戏	Discover	ゲームを探す
+发现	Explore	探す
+游戏库	Library	ライブラリ
+联机中心	Lobby	通信広場
+我的	Profile	マイページ
+联机	Online	通信
+搜游戏	Search	検索
+搜索游戏名称或类型	Search by title or genre	タイトルやジャンルで検索
+我的卡带	Library	マイゲーム
+继续	Play	続き
+详情	Details	詳細
+更多游戏	More games	他のゲーム
+全部游戏	See all	すべて
+本地	Local	本体
+在线	Online	オンライン
+本地游戏	Local games	本体のゲーム
+本地卡带	Local ROM	本体のROM
+在线卡带	Online ROM	配信ROM
+推荐卡带	Featured	おすすめ
+经营	Simulation	経営
+选择已有游戏目录	Choose game folder	既存フォルダを選択
+选择游戏目录	Choose folder	フォルダを選択
+扫描游戏	Scan	検索
+导入文件	Import	取り込む
+扫码接收	Receive QR	QR受信
+链接下载	From URL	URLから
+从链接下载	Download from URL	URLからダウンロード
+收藏	Stars	お気に入り
+取消收藏	Unstar	解除
+全部	All	すべて
+管理游戏、存档与录像	Manage game, saves and videos	ゲーム・セーブ・動画を管理
+模拟器核心	Core	コア
+自动选择	Auto	自動
+固定使用 mGBA 0.10.5	Always use mGBA 0.10.5	mGBA 0.10.5 に固定
+GBA 当前内置 mGBA 0.10.5。自动模式会使用平台推荐的核心。	Auto uses the recommended core. Currently mGBA 0.10.5 is bundled.	自動では推奨コアを使用します。現在は mGBA 0.10.5 を搭載しています。
+可导入 GBA、ZIP、SAV 和 STATE。长按游戏管理存档、录像和分享。	Import GBA, ZIP, SAV or STATE. Hold a game for saves, recordings and sharing.	GBA・ZIP・SAV・STATE対応。長押しでセーブ・録画・共有を管理。
+可离线使用本地 ROM。首次导入时选择保存目录，已有游戏和存档不必重新下载。	Play offline. Choose your existing folder to reuse ROMs and saves.	オフライン対応。既存のフォルダを選ぶとゲームとセーブを引き継げます。
+目录服务暂不可用，仍可使用本地游戏和内置链接。	Catalog offline. Local games and the built-in link are available.	カタログに接続できません。本体と内蔵リンクは利用できます。
+没有找到匹配的游戏。	No matches.	一致するゲームはありません。
+游戏库还是空的，试试扫描或导入。	Scan or import games to get started.	検索または取り込みでゲームを追加できます。
+暂无收藏，打开游戏详情可收藏。	Star games in their details.	ゲーム詳細でお気に入りに追加できます。
+选择平台	Platform	機種
+当前平台	Selected	選択中
+目前已开放 Game Boy Advance。其他平台将陆续加入。	Game Boy Advance is currently available.	現在 Game Boy Advance に対応しています。
+汽水玩家	Soda Player	プレイヤー
+本机档案	Local profile	本体プロフィール
+联机、分享与传输	Multiplayer and sharing	通信・共有・転送
+游戏目录与存档	Folders and saves	フォルダ・セーブ
+空间管理	Storage	容量管理
+支持作者	Support	支援
+返回我的	Back to profile	プロフィールに戻る
+房间号加入	Join by ID	番号で参加
+扫码、直播与更多方式	QR, streams and more	QR・配信など
+更多联机方式	More ways to play	その他の通信方法
+在线大厅 · %1 间房	Lobby · %1 rooms	ロビー · %1 室
+切换完整布局	Full layout	全ボタン
+切换精简布局	Compact layout	簡易配置

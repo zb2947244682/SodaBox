@@ -12,6 +12,22 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class GameScanTest {
+    @Test fun maximumAspectZoom() {
+        val landscape = lcdBounds(1440,720,true)
+        check(landscape.width == 1080 && landscape.height == 720 && landscape.left == 180)
+        val portrait = lcdBounds(720,1440,true,zoom=-1)
+        check(portrait == portraitScreen(720,1440))
+        check(portrait.width == 648 && portrait.height == 432)
+    }
+
+    @Test fun mintCatalog() {
+        check(parseMintCatalog("""{"bytes":1024}""").single().bytes == 1024L)
+        val entries = parseMintCatalog("""{"games":[{"filename":"Test.gba","bytes":2048},
+            {"filename":"../test.gba","bytes":2048},{"filename":"bad.gba","bytes":0},
+            {"filename":"other.gba","platform":"NDS","bytes":2048}]}""")
+        check(entries.single().file == "Test.gba")
+    }
+
     @Test fun integerZoom() {
         check(lcdBounds(1920,960,false).height == 960)
         check(lcdBounds(1920,960,false,zoom=5).height == 800)

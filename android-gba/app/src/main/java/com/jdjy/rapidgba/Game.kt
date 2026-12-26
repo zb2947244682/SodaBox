@@ -177,8 +177,8 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     var autoHide by remember { mutableStateOf(prefs.getBoolean("autoHideGameKeys", false)) }
     var hideKeys by remember { mutableStateOf(prefs.getBoolean("hideGameKeys", false)) }
     var landscapeZoom by remember { mutableIntStateOf(prefs.getInt("landscapeZoom",0)) }
-    var portraitZoom by remember { mutableIntStateOf(prefs.getInt("portraitZoom",0)) }
-    var fit by remember { mutableStateOf(prefs.getBoolean("fit", false)) }
+    var portraitZoom by remember { mutableIntStateOf(prefs.getInt("portraitZoom", -1)) }
+    var fit by remember { mutableStateOf(prefs.getBoolean("fit", true)) }
     var portrait by remember { mutableStateOf(prefs.getBoolean("portrait", true)) }
     var flat by remember { mutableStateOf(prefs.getBoolean("flatKeys", false)) }
     var stretch by remember { mutableStateOf(prefs.getBoolean("stretch", false)) }
@@ -922,7 +922,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         val windowPortrait = maxHeight > maxWidth
         val zoom = if (windowPortrait) portraitZoom else landscapeZoom
         val displayStretch = !tv && stretch && capture != true
-        ConsoleShell(displayStretch || tv && immersive)
+        ConsoleShell(displayStretch || tv && immersive, fit, zoom)
         if (tv && !immersive && ready && !pause) {
             // Keep a dark bezel around the 3:2 LCD and the branding outside the image.
             Box(Modifier.fillMaxHeight(.86f).aspectRatio(1.5f)
@@ -1561,13 +1561,13 @@ internal fun WatchConsole(frame: Bitmap?, ended: Boolean, mode: String, reason: 
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("library", 0) }
     val portrait = remember { prefs.getBoolean("portrait", true) }
-    val fit = remember { prefs.getBoolean("fit", false) }
+    val fit = remember { prefs.getBoolean("fit", true) }
     val stretch = remember { prefs.getBoolean("stretch", false) }
     val flat = remember { prefs.getBoolean("flatKeys", false) }
     GameViewport(if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) null else portrait)
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        ConsoleShell(stretch)
-        val zoom = prefs.getInt(if (maxHeight > maxWidth) "portraitZoom" else "landscapeZoom", 0)
+        val zoom = if (maxHeight > maxWidth) prefs.getInt("portraitZoom", -1) else prefs.getInt("landscapeZoom", 0)
+        ConsoleShell(stretch, fit, zoom)
         GameDisplay(fit, stretch = stretch, zoom = zoom) { frame }
         // Read-only deck. Never attach GameKeys or a running emulator to a spectator.
         GameDeck(remember { AtomicInteger() }, speed = 1, slot = 1, edit = false, fit = fit,

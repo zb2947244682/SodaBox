@@ -31,53 +31,6 @@ internal const val bezelBelowLcd = 7.6f
 internal const val hingeRadius = 3f
 
 @Composable
-internal fun FoldingShell() {
-    val night = palette.dark
-    val lettering = remember {
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create("sans-serif-medium", Typeface.ITALIC)
-            textAlign = Paint.Align.CENTER
-            color = 0xffb1bfce.toInt()
-            letterSpacing = .18f
-        }
-    }
-    Canvas(Modifier.fillMaxSize()) {
-        val w = size.width
-        val h = size.height
-        val hinge = hingeY(w.toInt(), h.toInt())
-        val lcd = portraitScreen(w.toInt(), h.toInt())
-        val u = minOf(w, hinge) / 100f
-        val body = Brush.linearGradient(if (night) listOf(Color(0xff303e59), Color(0xff202b43), Color(0xff101725)) else listOf(Color(0xffa9c6d9), Color(0xff7e9db9), Color(0xff526d91)))
-        drawRect(Color(0xff172336))
-        drawRoundRect(body, size = Size(w, hinge), cornerRadius = CornerRadius(5*u))
-        drawRoundRect(body, Offset(0f, hinge), Size(w, h-hinge), CornerRadius(5*u))
-        val bezel = Offset(lcd.left - 2.4f*u, lcd.top - 2.4f*u)
-        val glass = Size(lcd.width + 4.8f*u, lcd.height + (2.4f + bezelBelowLcd)*u)
-        drawRoundRect(Color(0xff162334), bezel, glass, CornerRadius(2*u))
-        drawRoundRect(if (night) Color(0xff566481) else Color(0xffb8cce0), bezel, glass, CornerRadius(2*u), style = Stroke(.25f*u))
-        lettering.textSize = u * 2.7f
-        drawContext.canvas.nativeCanvas.drawText("SODA  •  ADVANCE", w/2, lcd.bottom + 5*u, lettering)
-        for (x in listOf(5*u, w - 5*u)) {
-            for (y in listOf(4.5f*u, hinge - 5.5f*u)) {
-                drawCircle(Color(0xff45637c), 1.6f*u, Offset(x,y))
-                drawCircle(Color(0xff6b879e), 1.25f*u, Offset(x,y))
-            }
-        }
-        drawRect(Color(0xff19293f), Offset(0f, hinge-hingeRadius*u), Size(w,2*hingeRadius*u))
-        val metal = Brush.verticalGradient(
-            if (night) listOf(Color(0xff182039), Color(0xff526482), Color(0xff1b263f)) else listOf(Color(0xff415973), Color(0xffbed6e3), Color(0xff7796b1), Color(0xff344a64)),
-            hinge-hingeRadius*u, hinge+hingeRadius*u,
-        )
-        for ((start, end) in listOf(.02f to .23f, .235f to .765f, .77f to .98f))
-            drawRoundRect(metal, Offset(w*start, hinge-hingeRadius*u), Size(w*(end-start),2*hingeRadius*u), CornerRadius(u))
-        drawCircle(Color(0xff99ffd4), .75f*u, Offset(w*.89f,hinge))
-        for (row in -1..1) for (col in -2..2)
-            drawCircle(Color(0x88304156), .55f*u,
-                Offset(w*.515f + col*2.2f*u, hinge + (h-hinge)*.40f + row*2.6f*u))
-    }
-}
-
-@Composable
 internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
     val night = palette.dark
     val paint = remember {

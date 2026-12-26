@@ -61,6 +61,19 @@ private val deck =
     )
 
 // Centers are percentages of the lower half. Sizes use the shorter side of that half.
+private val compactDeck = listOf(
+    KeyBox("方向",9f,54f,30f,30f,240),
+    KeyBox("L",9f,9f,28f,12f,512),
+    KeyBox("R",91f,9f,28f,12f,256),
+    buttonA.copy(x=94.5f,y=44f,w=15f,h=15f),
+    buttonB.copy(x=87.5f,y=61f,w=15f,h=15f),
+    KeyBox("Select",9f,83f,23f,10f,4),
+    KeyBox("Start",91f,80f,23f,10f,8),
+    KeyBox("菜单",91f,26f,21f,12f),
+    KeyBox("横竖屏",9f,26f,13f,12f),
+    KeyBox("倍速",91f,93f,18f,10f),
+)
+
 private val foldingDeck = listOf(
     KeyBox("L", 16f, 12f, 25f, 11f, 512),
     KeyBox("快存", 40f, 12f, 18f, 11f),
@@ -114,15 +127,17 @@ internal fun GameDeck(
     val pref = remember(portrait) {
         ctx.getSharedPreferences(if (portrait) "gameDeckPortrait" else "gameDeck", 0)
     }
+    var compact by remember(pref) { mutableStateOf(pref.getBoolean("compact",pref.all.isEmpty())) }
     var selected by remember { mutableStateOf("方向") }
     var reset by remember(portrait) { mutableStateOf(false) }
     val changes = remember(portrait) { mutableStateMapOf<String, Float>() }
     fun storageKey(k: String) = when {
+        compact && !portrait -> "mint.$k"
         k.startsWith("横竖屏") -> k.replaceFirst("横竖屏", "滤镜")
         k.startsWith("滤镜") -> k.replaceFirst("滤镜", "分享")
         else -> k
     }
-    fun read(k: String, d: Float) = changes[k] ?: if (reset) d else {
+    fun read(k: String, d: Float) = changes[storageKey(k)] ?: if (reset) d else {
         // Keep custom coordinates tied to the physical button slots.
         pref.getFloat(storageKey(k), d)
     }
@@ -199,17 +214,21 @@ internal fun GameDeck(
             }
         }
         var selectedTransparency = 0f
-        (if (folding) foldingDeck else deck).forEach { b ->
+        (if (folding) foldingDeck else if (compact) compactDeck else deck).forEach { b ->
             val id = b.label
             if ((hideKeys || idle) && !edit && id != "菜单" && id != "滤镜" && id != "录制") return@forEach
             val scale = keySize(id) * base / 100
-            val w = b.w * scale
-            val h = b.h * scale
+            // Preserve the 3:2 display. Fit the standard controls into narrow side rails
+            // when possible, without shrinking touch targets on squarer tablets.
+            val rail = lcd.left.toFloat()
+            val side = compact && !folding && rail >= 24 * base
+            val w = if(side && b.mask !in 1..2) min(b.w,rail/base - 4)*scale else b.w * scale
+            val h = if(side && b.mask == 240) w else b.h * scale
             // Use the side rails when they can fit a full key. Never move a custom binding.
             val gap = base * 1.25f
             val home = b.x * width / 100 - w / 2
             // LCD controls are anchored inside the LCD instead of the side rails.
-            val onScreen = !folding && (id == "切换槽位" || id == "快存" || id == "快读" || id == "Select" || id == "Start")
+            val onScreen = !folding && !compact && (id == "切换槽位" || id == "快存" || id == "快读" || id == "Select" || id == "Start")
             val defaultY = when {
                 folding -> (hinge + (height - hinge) * b.y / 100) * 100 / height
                 onScreen -> (lcd.top + lcd.height * b.y / 100) * 100 / height
@@ -218,6 +237,12 @@ internal fun GameDeck(
             val defaultX =
                 when {
                     folding -> home
+                    side && b.mask == 1 -> width-w-1.5f*base
+                    side && b.mask == 2 -> lcd.right+1.5f*base
+                    side && b.x < 50 -> (rail-w)/2
+                    side -> width-(rail+w)/2
+                    compact && lcd.left >= w + 2*gap && b.x < 50 -> min(home,lcd.left-w-gap)
+                    compact && lcd.left >= w + 2*gap -> max(home,lcd.right+gap)
                     onScreen -> lcd.left + lcd.width * b.x / 100 - w / 2
                     b.mask in 1..2 || b.mask >= 1024 -> home
                     lcd.left < w + 2 * gap -> home
@@ -257,10 +282,10 @@ internal fun GameDeck(
                             detectDragGestures(onDragStart = { selected = id }) { c, d ->
                                 c.consume()
                                 val cur = latest.value + d
-                                changes[id + "x"] =
+                                changes[storageKey(id + "x")] =
                                     (cur.x.coerceIn(0f, width - w) + w / 2) * 100 / width
                                 val dragged = cur.y.coerceIn(floorY, height - h) + h / 2
-                                changes[id + "y"] = (hinge + (dragged - deckTop) / ratio) * 100 / height
+                                changes[storageKey(id + "y")] = (hinge + (dragged - deckTop) / ratio) * 100 / height
                             }
                         }
                 else if (b.mask == 0)
@@ -347,13 +372,17 @@ internal fun GameDeck(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                if (!folding) ConsoleAction(if(compact) "切换完整布局" else "切换精简布局") {
+                    compact = !compact
+                    selected = "方向"
+                }
                 Label(selected, 14, palette.highlight, true)
-                ConsoleAction("−") { changes[sizeKey(selected)] = max(if (selected == "方向") 50f else 60f, (ceil(size / 10) - 1) * 10) }
+                ConsoleAction("−") { changes[storageKey(sizeKey(selected))] = max(if (selected == "方向") 50f else 60f, (ceil(size / 10) - 1) * 10) }
                 Label("大小 ${size.roundToInt()}%", 14)
-                ConsoleAction("＋") { changes[sizeKey(selected)] = min(180f, (floor(size / 10) + 1) * 10) }
-                ConsoleAction("−") { changes[transparencyKey] = max(0f, current - 5) }
+                ConsoleAction("＋") { changes[storageKey(sizeKey(selected))] = min(180f, (floor(size / 10) + 1) * 10) }
+                ConsoleAction("−") { changes[storageKey(transparencyKey)] = max(0f, current - 5) }
                 Label("透明度 ${current.toInt()}%", 14)
-                ConsoleAction("＋") { changes[transparencyKey] = min(100f, current + 5) }
+                ConsoleAction("＋") { changes[storageKey(transparencyKey)] = min(100f, current + 5) }
                 ConsoleAction(if (bottom) "上移" else "下移") { bottom = !bottom }
                 ConsoleAction("重置") {
                     changes.clear()
@@ -363,8 +392,9 @@ internal fun GameDeck(
                     pref
                         .edit()
                         .apply {
-                            if (reset) clear()
-                            changes.forEach { (k, v) -> putFloat(storageKey(k), v) }
+                            if (reset) pref.all.keys.filter { it.startsWith("mint.") == (compact && !portrait) }.forEach { remove(it) }
+                            putBoolean("compact",compact)
+                            changes.forEach { (k, v) -> putFloat(k, v) }
                         }
                         .apply()
                     action("完成")

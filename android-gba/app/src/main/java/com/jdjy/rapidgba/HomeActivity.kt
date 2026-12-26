@@ -24,11 +24,12 @@ fun Label(
     literal: Boolean = false,
 ) {
     ZuiText(
-        if (literal) t else com.jdjy.feedback.uiText(t),
+        if (literal) t else mintText(t),
         modifier = m,
         color = c,
         style =
             TextStyle(
+                fontFamily = mintFont,
                 fontSize = size.sp,
                 lineHeight = (size + 7).sp,
                 fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,

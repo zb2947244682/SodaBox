@@ -17,7 +17,7 @@ internal enum class Appearance(val title: String) {
 
 internal val LocalAppearance = compositionLocalOf { Appearance.SYSTEM }
 internal val LocalSetAppearance = staticCompositionLocalOf<(Appearance) -> Unit> { {} }
-internal val palette: GameColors @Composable get() = requireNotNull(LocalGameColors.current)
+internal val palette: MintPalette @Composable get() = LocalMint.current
 internal val ink @Composable get() = palette.text
 internal val sub @Composable get() = palette.muted
 internal val panel @Composable get() = palette.surface
@@ -32,7 +32,7 @@ fun ConsoleTheme(content: @Composable () -> Unit) {
     ) }
     val system = isSystemInDarkTheme()
     val dark = if (mode == Appearance.SYSTEM) system else mode == Appearance.DARK
-    val colors = remember(dark) { GameColors(dark) }
+    val colors = remember(dark) { MintPalette(dark) }
     val change = remember(prefs) { { value: Appearance ->
         prefs.edit().putString("appearance", value.name).apply()
         mode = value
@@ -45,7 +45,7 @@ fun ConsoleTheme(content: @Composable () -> Unit) {
         }
     }
     CompositionLocalProvider(LocalAppearance provides mode, LocalSetAppearance provides change,
-        LocalGameColors provides colors) {
+        LocalMint provides colors, LocalGameColors provides remember(dark) { GameColors(dark) }) {
         ZuiTheme(
             dark = dark,
             colors = ZuiTheme.defaults(dark).copy(
@@ -54,7 +54,7 @@ fun ConsoleTheme(content: @Composable () -> Unit) {
                 accent = colors.selected, border = colors.edge, input = colors.edge,
             ),
             primary = colors.primary,
-            metrics = ZuiMetrics(radius = 12.dp, cardRadius = 16.dp),
+            metrics = ZuiMetrics(radius = 4.dp, cardRadius = 4.dp),
             content = content,
         )
     }

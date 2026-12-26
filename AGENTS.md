@@ -17,8 +17,7 @@
 | 应用 | Windows | Android |
 | --- | --- | --- |
 | 汽水盒子 | `.\win-cpp\build.cmd core E:\Soda` | `.\android-core\build.ps1 -Variant Release` |
-| 汽水 GBA 模拟器 | `.\win-cpp\build.cmd gba E:\Soda` | `.\android-gba\build.ps1 -Variant Release` |
-| 汽水 NDS 模拟器 | `.\win-cpp\build.cmd nds E:\Soda` | `.\android-nds\build.ps1 -Variant Release` |
+| 汽水 GBA 模拟器 / 安卓汽水游戏厅 | `.\win-cpp\build.cmd gba E:\Soda` | `.\android-gba\build.ps1 -Variant Release` |
 
 ## Windows 构建约定
 

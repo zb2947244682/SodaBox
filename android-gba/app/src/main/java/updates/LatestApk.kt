@@ -29,8 +29,7 @@ internal class LatestApk(private val host: androidx.activity.ComponentActivity) 
         }
         runCatching {
             val name = when (host.packageName.removeSuffix(".debug")) {
-                "com.jdjy.rapidgba" -> "汽水GBA模拟器.apk"
-                "com.jdjy.soda" -> "汽水NDS模拟器.apk"
+                "com.jdjy.rapidgba" -> "汽水游戏厅.apk"
                 "com.jdjy.litebox" -> "汽水盒子.apk"
                 else -> error("未知应用")
             }

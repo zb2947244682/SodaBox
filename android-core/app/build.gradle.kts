@@ -19,7 +19,6 @@ var madeOn = release.getProperty("date") ?: LocalDate.now().toString()
 var appCode = release.getProperty("code").toInt()
 var appVersion = release.getProperty("version")
 val packaging = gradle.startParameter.taskNames.any {
-    if (it.removePrefix(":").startsWith("soda:")) return@any false
     val task = it.substringAfterLast(':').lowercase()
     if ("debug" in task) return@any false
     task == "build" || listOf("assemble", "bundle", "package", "install").any { prefix -> task.startsWith(prefix) }

@@ -1,7 +1,0 @@
-<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
-    <shortcut android:shortcutId="receive_apk" android:icon="@drawable/receive_apk"
-        android:shortcutShortLabel="@string/receive_apk_label">
-        <intent android:action="soda.RECEIVE_ROM" android:targetPackage="com.jdjy.soda"
-            android:targetClass="com.jdjy.litebox.ReceiveEntry" />
-    </shortcut>
-</shortcuts>

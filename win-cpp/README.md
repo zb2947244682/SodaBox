@@ -1,8 +1,8 @@
 # 汽水盒子 · Windows
 
-在本目录分别运行 `.\build.cmd core`（盒子）、`.\build.cmd gba` 或 `.\build.cmd nds`。产物同步到 `E:\Soda`，可用 `-DSODA_OUTPUT_DIR` 改写。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
+在本目录分别运行 `.\build.cmd core`（盒子）、`.\build.cmd gba`。产物同步到 `E:\Soda`，可用 `-DSODA_OUTPUT_DIR` 改写。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
 
-Windows 11 x64 原生托盘工具箱，版本号见 [release.h](release.h)。打开文件、选择文件夹和另存为统一使用 Windows 原生对话框。应用窗口和菜单由 Direct2D 和 DirectWrite 自绘，文本编辑器使用系统 RichEdit 与 WebView2，使用系统 WIC 编解码和静态 SQLite。仓库提供源码。按[构建说明](docs/BUILD.md)分别构建三个应用。分发盒子时请同时携带 `SodaArchive.dll` 和 `7-Zip-License.txt`。加密 ZIP、7z、RAR 和 RAR5 的解压使用配套动态库。
+Windows 11 x64 原生托盘工具箱，版本号见 [release.h](release.h)。打开文件、选择文件夹和另存为统一使用 Windows 原生对话框。应用窗口和菜单由 Direct2D 和 DirectWrite 自绘，文本编辑器使用系统 RichEdit 与 WebView2，使用系统 WIC 编解码和静态 SQLite。仓库提供源码。按[构建说明](docs/BUILD.md)分别构建两个应用。分发盒子时请同时携带 `SodaArchive.dll` 和 `7-Zip-License.txt`。加密 ZIP、7z、RAR 和 RAR5 的解压使用配套动态库。
 
 ## 远程协助
 
@@ -229,7 +229,7 @@ F9 在鼠标所在屏幕居中打开历史，再按 F9 收起并尝试恢复原�
 
 ## 安装包扫码互传
 
-电脑和手机连到同一可信局域网。Windows 版汽水盒子、汽水GBA模拟器、汽水NDS模拟器都可以点「发送 APK」，也可用其中任一 EXE 直接打开单个 APK。长按任一款安卓应用图标，点「扫码接收数据」扫码。核对应用信息后，由用户确认安装。无需打开游戏或授权游戏目录。
+电脑和手机连到同一可信局域网。Windows 版汽水盒子、汽水GBA模拟器都可以点「发送 APK」，也可用其中任一 EXE 直接打开单个 APK。长按任一款安卓应用图标，点「扫码接收数据」扫码。核对应用信息后，由用户确认安装。无需打开游戏或授权游戏目录。
 
 「关于」同时显示版本和制作日期。「下载最新版」取官网当前产品的同名 EXE。
 

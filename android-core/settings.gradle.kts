@@ -25,8 +25,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "SodaBox"
-include(":app", ":ndscore")
-project(":ndscore").projectDir = file("../android-nds/ndscore")
-
-include(":soda")
-project(":soda").projectDir = file("../android-nds/app")
+include(":app")

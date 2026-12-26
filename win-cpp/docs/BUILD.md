@@ -12,7 +12,7 @@
 
 Windows 汽水盒子每次通过 `build.cmd core` 打包（含增量打包）时，必须在构建成功并同步 EXE 和说明后，从指定输出目录启动 `汽水盒子.exe`，即使打包前未运行。启动需要管理员权限，拒绝授权或启动失败时打包命令报错。直接使用 CMake 打包请指定 `--target package_core`。仅编译 `SodaBox`、运行测试或打包模拟器不会自动启动盒子。
 
-见[项目首页](../../README.md)。在本目录执行 `.\build.cmd core`、`.\build.cmd gba` 或 `.\build.cmd nds`，输出位于 build。链接完成后按 `SODA_OUTPUT_DIR`（默认 `E:\Soda`）复制一份到统一目录，构建目录原文件保留给测试脚本。脚本只构建选定目标及依赖，不执行安装或签名。
+见[项目首页](../../README.md)。在本目录执行 `.\build.cmd core`、`.\build.cmd gba`，输出位于 build。链接完成后按 `SODA_OUTPUT_DIR`（默认 `E:\Soda`）复制一份到统一目录，构建目录原文件保留给测试脚本。脚本只构建选定目标及依赖，不执行安装或签名。
 
 改写统一输出目录的两种方式：
 
@@ -25,7 +25,7 @@ Windows 汽水盒子每次通过 `build.cmd core` 打包（含增量打包）时
 
 - SQLite 3.50.4 来自 [SQLite 官方 amalgamation](https://www.sqlite.org/2025/sqlite-amalgamation-3500400.zip)，原 ZIP SHA-256 为 `1D3049DD0F830A025A53105FC79FD2AB9431AEA99E137809D064D8EE8356B032`。third_party 下保留公共领域的 sqlite3.c 和 sqlite3.h。构建无需联网。禁用动态扩展加载，C 文件以 /O1 编译。
 - 应用使用 /MT，C++23，Release /O2。app.rc 引入自制的多尺寸应用 ICO 和版本信息。操作图标在 src/icons.cpp 中以路径定义，随代码编入 EXE。输入法接口使用 IMM32。无需安装图标字体、下载素材或链接 COMDLG32、COMCTL32。app.manifest 提供 PerMonitorV2、长路径和系统兼容性声明。链接器生成并合并 UAC 声明。
-- Windows 分发汽水盒子.exe、汽水GBA模拟器.exe 及各自同名的 .md 说明。`E:\Soda` 中的三个应用已按此布置，检查工具和托盘探针只留在 build，不复制。盒子目录还需包含 `SodaArchive.dll` 和 `7-Zip-License.txt`，用于加密压缩包支持及许可说明。两者只保留在 build，完整分发时需手动复制。运行时使用 Windows API、字体和 WIC 编解码器。远程协助页面与 Markdown 预览还需系统 WebView2 运行环境。此技术验证版没有签名或安装器。重新链接可能改变文件散列。
+- Windows 分发汽水盒子.exe、汽水GBA模拟器.exe 及各自同名的 .md 说明。`E:\Soda` 中的两个应用已按此布置，检查工具和托盘探针只留在 build，不复制。盒子目录还需包含 `SodaArchive.dll` 和 `7-Zip-License.txt`，用于加密压缩包支持及许可说明。两者只保留在 build，完整分发时需手动复制。运行时使用 Windows API、字体和 WIC 编解码器。远程协助页面与 Markdown 预览还需系统 WebView2 运行环境。此技术验证版没有签名或安装器。重新链接可能改变文件散列。
 - 运行测试需要交互式 Windows 会话。隔离桌面、私有窗口站或系统托盘不可用时检查 CTest 的 Skipped 项。未在交互会话验证的构建不可宣称已覆盖这些场景。
 
 ### 下载与批量复制模块
@@ -71,8 +71,3 @@ Windows 汽水盒子每次通过 `build.cmd core` 打包（含增量打包）时
 依赖同仓库 [FlashCast Windows 1.2.0](../flash/upstream/PROTOCOL.md) 源码（本次验证版本 d17a61c）。请保留相邻的 `8.UtilityService/FlashCast/win`。构建需要 Windows SDK 中的 fxc。汽水盒子直接编译原项目的协议、会话、捕获、缩放着色器、音频和编解码模块，构建目录中的 base.cpp 将设置路径重定向到 LiteBox。未链接独立版 ZUI。投屏窗口和日志按需创建。投屏用到的 WS2_32、IPHLPAPI、d3d11 和 dxgi 直接导入采用延迟加载，其他 Windows 组件仍可能自行加载这些系统库。无需安装独立版投屏程序。
 
 依赖版本、下载地址与 SHA-256 由[原项目依赖清单](../flash/upstream/deps.cmake)指定，包括 Opus 1.5.2、openh264-sys2 0.9.10 与 libyuv 3883727。配置时优先复制原项目 .cache 的源码压缩包到 build/flash/.cache，缺失时下载并校验。静态链接，运行时无需解包。见[第三方声明](../flash/upstream/THIRD_PARTY.txt)。
-
-
-## Windows NDS模拟器
-
-见[使用说明](../nds/README.md)。

@@ -297,7 +297,7 @@ Result GameMovie::write(const fs::path& folder, const fs::path& cache) {
             if (!movie.written)
                 throw L"没有录到游戏画面";
         },
-        custom ? L"汽水NDS模拟器" : L"汽水GBA模拟器", gameName);
+        L"汽水GBA模拟器", gameName);
     return {path, cache != folder && path.parent_path() == cache, low, interrupted};
 }
 } // namespace recording

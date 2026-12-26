@@ -19,16 +19,11 @@ val packaging = gradle.startParameter.taskNames.any {
     val task = it.substringAfterLast(':').lowercase()
     task == "build" || listOf("assemble", "bundle", "package", "install").any { prefix -> task.startsWith(prefix) }
 }
-// Compile the existing runtime, excluding the standalone launcher, downloads and scanner.
-val ndsRuntime = rootProject.fileTree("../android-nds/app/src/main/java") {
-    include("nds/DsControls.kt", "nds/DsCore.kt", "nds/DsFiles.kt", "nds/DsGame.kt",
-        "nds/DsSession.kt", "nds/DsSpeaker.kt")
-}
 val runtimeSupport = rootProject.fileTree("../android-core") {
     include("shared/*.kt", "ui/Palette.kt", "ui/Storage.kt")
 }
 val prepareNdsRuntime = tasks.register<Sync>("prepareNdsRuntime") {
-    from(ndsRuntime, runtimeSupport)
+    from(runtimeSupport)
     exclude("shared/LocalSendDialog.kt")
     into(layout.buildDirectory.dir("generated/arcade/nds"))
 }
@@ -40,9 +35,8 @@ if (packaging) {
             "vendor/zui/**")
     }.files.toMutableSet()
 
-    inputs.addAll(ndsRuntime.files)
     inputs.addAll(runtimeSupport.files)
-    inputs.addAll(rootProject.fileTree("../android-nds/ndscore") { include("src/main/**","build.gradle.kts") }.files)
+    inputs.addAll(rootProject.fileTree("ndscore") { include("src/main/**","build.gradle.kts") }.files)
     inputs.addAll(rootProject.fileTree("../android-core/app/src/main/cpp") { include("filters.c","window_yuv.c") }.files)
     val root = rootProject.projectDir
     for (input in inputs.sortedBy { it.relativeTo(root).invariantSeparatorsPath }) {

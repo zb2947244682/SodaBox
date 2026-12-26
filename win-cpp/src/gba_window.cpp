@@ -1357,8 +1357,7 @@ struct Player final : ToolWindow {
                 mapping.padFile = root / L"gamepad.bin";
                 mapping.draft = config;
                 if (mapping.run(h,
-                                hostAbout    ? L"汽水NDS模拟器 · 按键映射"
-                                : standalone ? L"汽水GBA模拟器 · 按键映射"
+                                standalone ? L"汽水GBA模拟器 · 按键映射"
                                              : L"汽水盒子 · GBA 按键映射",
                                 500, 480)) {
                     preferences(mapping.draft);

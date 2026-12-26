@@ -568,7 +568,6 @@ GBA 文件头无效	Invalid GBA header	GBA ヘッダー不正
 CRT 复古显像管	Retro CRT	レトロ CRT
 请等待上次操作完成	Wait for the previous action	前の処理をお待ちください
 ZIP 平台不匹配	Wrong ZIP platform	ZIP の機種が違います
-汽水NDS模拟器 ·	Soda NDS Emulator ·	ソーダエミュレーター ·
 正在读取游戏目录…	Reading library…	ゲーム一覧読込中…
 关闭时仅录制上下屏	Off records just the screens	オフなら上下画面のみ録画
 即时存档 · 槽位	State · Slot	中断セーブ · スロット
@@ -753,7 +752,6 @@ MP4 已保存到游戏同名文件夹	MP4 saved in game folder	ゲームフォ�
 改名未完全恢复，请检查游戏目录	Rename rollback incomplete. Check folder.	名前を復元できません。フォルダをご確認ください
 请输入 1 至 60 字的名称	Enter a name of 1–60 characters	1～60 文字の名前を入力
 下载期间游戏目录已更改，请重试	Folder changed. Retry download.	保存先変更。再試行してください
-汽水NDS模拟器 · 版本与更新	Soda NDS Emulator · Version & updates	ソーダエミュレーター · バージョンと更新
 存档与当前游戏或第二卡槽不匹配	Save does not match game or Slot 2	ゲームかスロット2が不一致
 未开启麦克风，仍会录制游戏原声	Mic off. Game audio still recorded.	マイクなしでゲーム音を録音
 无法读档，请核对游戏和第二卡槽	Check game and Slot 2 before loading	ゲームとスロット2をご確認ください
@@ -941,7 +939,6 @@ ZIP 包含本次录像、游戏 ROM、录像起点存档和截图。	ZIP include
 请检查游戏、同名文件夹中的 .sav、目录写入权限和可用空间	Check game, .sav file, folder access and free space.	ゲーム・.sav・権限・空き容量を確認
 只删除本游戏带时间戳的截图，保留封面、存档、录像和 ZIP。	Delete only timestamped screenshots. Keep cover, saves, videos and ZIPs.	日時付き画像のみ削除。表紙・セーブ・録画・ZIP は保持。
 接收成功后将清除同一游戏的旧录像。仅接收可信设备分享的内容。	Receiving removes older videos for this game. Use trusted devices only.	受信後に同じゲームの旧録画を削除。信頼できる端末のみ使用。
-请使用汽水NDS模拟器的「扫码接收数据」接收 NDS 游戏或 ZIP	Use Scan to receive in Soda NDS Emulator for NDS games or ZIP files.	他機種と ZIP はソーダエミュレーターのスキャン受信を使用
 扫码者可接收游戏和存档。局域网明文交换进度，仅向可信玩家展示。	QR grants access to games and saves. LAN transfers are unencrypted. Share carefully.	QR でゲームとセーブが取得可能。LAN は平文のため信頼できる相手のみ共有。
 格式示例 192.168.1.5:28060 12345678	Example 192.168.1.5:28060 12345678	例 192.168.1.5:28060 12345678
 无法导入，请检查 ZIP 内容、目录权限和剩余空间。	Check ZIP contents, access and storage.	ZIP 内容・権限・空き容量を確認
@@ -1025,7 +1022,6 @@ melonDS 1.1 · GPL v3\n使用自带的开源启动环境。请仅使用有权使
 读取槽位 %1 将替换当前进度。	Slot %1 will replace progress.	スロット %1 の内容に戻ります。
 大小 %1%	Size %1%	サイズ %1%
 在线房间 · 在成员列表接受邀请\n%1	Online · Accept in Players\n%1	オンライン · 参加者一覧で承認\n%1
-汽水NDS模拟器 · v%1	Soda NDS Emulator · v%1	ソーダエミュレーター · NDS · v%1
 %1 · %2 个存档	%1 · %2 saves	%1 · セーブ %2 件
 正在导入 %1 / %2	Importing %1 / %2	取込中 %1 / %2
 %1 个文件导入失败，请检查格式与可用空间	%1 imports failed. Check format and space.	%1 件失敗。形式と空き容量を確認
@@ -1059,7 +1055,6 @@ melonDS 1.1 · GPL v3\n使用自带的开源启动环境。请仅使用有权使
 新增 %1 项，跳过重复 %2 项	Added %1, skipped %2 duplicates	%1 件追加、重複 %2 件を除外
 约 %1 秒前   ·   %2 / %3	About %1 s ago · %2 / %3	約 %1 秒前 · %2 / %3
 汽水GBA模拟器	Soda GBA	ソーダ GBA
-汽水NDS模拟器	Soda NDS Emulator	ソーダエミュレーター
 快存 %1	Save %1	保存 %1
 快读 %1	Load %1	読込 %1
 已开启 %1	Enabled %1	有効 %1

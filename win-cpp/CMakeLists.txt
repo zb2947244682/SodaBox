@@ -183,23 +183,8 @@ set_tests_properties(recording PROPERTIES TIMEOUT 30)
 add_executable(file_peer EXCLUDE_FROM_ALL tests/file_peer.cpp)
 target_link_libraries(file_peer PRIVATE core)
 
-# The all-in-one player uses the same native window and rendering library.
-set(soda "${CMAKE_CURRENT_SOURCE_DIR}/nds")
-add_library(soda_native STATIC EXCLUDE_FROM_ALL ${soda}/player.cpp ${soda}/files.cpp ${soda}/network.cpp)
-target_include_directories(soda_native PRIVATE ${soda}/../../android-nds/app/src/main/cpp)
-target_link_libraries(soda_native PUBLIC gba_runtime archive_static xinput winmm opengl32 winhttp crypt32 bcrypt ws2_32 iphlpapi shlwapi)
-set_source_files_properties(${soda}/library.cpp PROPERTIES OBJECT_DEPENDS "${soda}/version.h")
-set_source_files_properties(${soda}/soda.rc PROPERTIES OBJECT_DEPENDS "${soda}/version.h;${soda}/build/platforms.txt;${soda}/build/runtime.zip;${soda}/controller.ico")
-foreach(product Soda SodaChecks)
-  add_executable(${product} WIN32 EXCLUDE_FROM_ALL ${soda}/main.cpp ${soda}/library.cpp ${soda}/soda.rc src/game_assets.rc)
-  target_include_directories(${product} PRIVATE ${soda})
-  target_link_libraries(${product} PRIVATE soda_native)
-endforeach()
-target_link_options(Soda PRIVATE /MANIFEST:EMBED "/MANIFESTUAC:level='requireAdministrator' uiAccess='false'" "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/src/app.manifest" /OPT:REF /OPT:ICF)
-target_compile_definitions(SodaChecks PRIVATE SODA_CHECKS)
-
-# 六个应用共用一个输出目录。可用 -DSODA_OUTPUT_DIR=<路径> 覆盖。
-set(SODA_OUTPUT_DIR "E:/Soda" CACHE PATH "六个应用的统一输出目录")
+# 四个应用共用一个输出目录。可用 -DSODA_OUTPUT_DIR=<路径> 覆盖。
+set(SODA_OUTPUT_DIR "E:/Soda" CACHE PATH "四个应用的统一输出目录")
 # 复制即可，构建目录仍保留原始目标文件，测试脚本继续按 build 路径读取。
 function(soda_publish target name)
   # Run even for an incremental build that skips linking.
@@ -228,15 +213,11 @@ add_custom_target(package_core
   VERBATIM)
 
 soda_publish(RapidGBA "汽水GBA模拟器.exe")
-soda_publish(Soda "汽水NDS模拟器.exe")
 
-# 三个应用各附一份说明。
+# 两个应用各附一份说明。
 add_custom_command(TARGET SodaBox POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/README.md" "${SODA_OUTPUT_DIR}/汽水盒子-说明.md"
   VERBATIM)
 add_custom_command(TARGET RapidGBA POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/RapidGBA.md" "${SODA_OUTPUT_DIR}/汽水GBA模拟器-说明.md"
-  VERBATIM)
-add_custom_command(TARGET Soda POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${soda}/README.md" "${SODA_OUTPUT_DIR}/汽水NDS模拟器-说明.md"
   VERBATIM)

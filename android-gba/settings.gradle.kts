@@ -26,4 +26,3 @@ dependencyResolutionManagement {
 
 rootProject.name = "RapidGBA"
 include(":app", ":ndscore")
-project(":ndscore").projectDir = file("../android-nds/ndscore")

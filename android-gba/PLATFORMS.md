@@ -12,7 +12,7 @@
 
 GBA 继续在主进程运行。NDS 使用私有的 :nds 进程。两个核心导出同名 JNI 工具函数，禁止在同一进程混用它们的句柄。播放器接收文件 URI 和启动时的显示设置。模拟会话负责打开核心、暂停输入、保存、关闭及释放。平台库只持有游戏元数据。全局设置由主进程写，NDS 的控制、滤镜及自动存档由播放器写。
 
-NDS 原生库由 :ndscore 生成。游戏厅构建中的 prepareNdsRuntime 只把选定的运行源码和共享依赖同步到 Gradle 生成目录。修改运行代码时编辑 android-nds/app/src/main/java/nds 和 android-core/shared 中的原文件。不要修改生成目录。不要同时在两个 Gradle 工程中清理或重建同一个 ndscore 目录。
+NDS 原生库由 android-gba/ndscore 生成，运行代码位于 arcade/nds/runtime。prepareNdsRuntime 只同步 android-core 的共享依赖。
 
 ## 新增 PSP 或 PS2
 
@@ -24,6 +24,6 @@ NDS 原生库由 :ndscore 生成。游戏厅构建中的 prepareNdsRuntime 只�
 
 ## 手柄输入
 
-游戏厅和独立 NDS 共用 controller 目录。PadLayout 定义原机按键顺序及默认键码。Controller 负责设备识别、绑定关系、多输入合并、快捷操作边沿和帧序列。MappingDialog 负责设备切换、按键捕获及组合键编辑。平台接入时复用这些文件，不要复制各自的编辑器。
+游戏厅内的 GBA 和 NDS 共用 controller 目录。PadLayout 定义原机按键顺序及默认键码。Controller 负责设备识别、绑定关系、多输入合并、快捷操作边沿和帧序列。MappingDialog 负责设备切换、按键捕获及组合键编辑。平台接入时复用这些文件，不要复制各自的编辑器。
 
 游戏输入与菜单操作需要不同的生命周期。游戏键按住时持续生效，存档类指令只处理按下沿，倍速还要接收释放沿。暂停、失焦、拔出手柄时清空输入。每次核心采样时合并组合键帧，再交给原有宏轨道。当前两个核心都使用低 12 位内的数字键。为 PSP、PS2 扩展模拟摇杆或压感键时，需要增加独立的模拟量通道，并同步扩展宏格式，不能将其塞入已有的数字键位。

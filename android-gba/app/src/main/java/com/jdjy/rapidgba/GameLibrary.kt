@@ -361,7 +361,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 notice = "已识别房间号，带锁房间请填写密码后进入"
             }
         } else if (code != null && !roomScan && dataKind(code) !in listOf(DataKind.GBA, DataKind.GBA_VIDEO)) {
-            notice = "请使用汽水NDS模拟器的「扫码接收数据」接收 NDS 游戏或 ZIP"
+            notice = "请在游戏厅的 NDS 游戏库中导入游戏"
         } else if (code != null && target == null) {
             pendingData = code
         } else if (code != null && target != null) {

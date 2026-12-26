@@ -19,7 +19,7 @@ NDS 原生库由 android-gba/ndscore 生成，运行代码位于 arcade/nds/runt
 
 ## 增加平台
 
-主包保留 GBA 和共用前端。其他核心由 plugins 模块的不同 flavor 生成独立 APK。注册平台时同步维护主包 queries、插件 flavor、构建脚本及发布脚本的平台列表。CorePlugin 校验包名、签名与 CORE_API，按 ABI 和安装版本缓存只读库。升级插件时递增 versionCode。NDS 使用 ndscore 的 JNI 库，其他插件的 assets/cores/<abi>/lib<name>.zip 包含同名 .so，来源与校验值在各自 assets/licenses/NOTICE.txt。
+主包保留 GBA 和共用前端。其他核心由 plugins 模块的不同 flavor 生成独立 APK。注册平台时同步维护主包 queries、插件 flavor、构建脚本及发布脚本的平台列表。CorePlugin 校验包名、签名与 CORE_API，按 ABI 和安装版本缓存只读库。升级插件时只递增对应平台 version.properties 的 code 并更新 name。NDS 使用 ndscore 的 JNI 库，其他插件的 assets/cores/<abi>/lib<name>.zip 包含同名 .so，来源与校验值在各自 assets/licenses/NOTICE.txt。
 
 1. 在 arcade 下建立平台目录，定义稳定的小写 ID、游戏文件扩展名、核心及设备要求。支持本地文件时实现 LocalPlatform。需要专属库时实现 Platform。注册到 platforms 并添加相应的清单入口和测试。
 2. 由适配器识别介质。多个平台可能都支持 ISO，应检查介质标识或让玩家选平台，不能只按列表顺序匹配。多轨光盘、固件和存储卡由各自的平台管理。不要把大镜像整体读进内存。

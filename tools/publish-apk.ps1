@@ -4,11 +4,14 @@
     签名并发布汽水盒子、汽水游戏厅的发布包。
 
 .DESCRIPTION
-    从各自的 app/build/outputs/apk/release 取未签名包，用 signing 目录中的正式
+    从 app 或 plugins 对应的 release 目录取未签名包，用 signing 目录中的正式
     签名材料签名，核对证书指纹后写入统一输出目录。构建输出保持未签名原样。
 
 .PARAMETER App
     core 汽水盒子，gba 汽水游戏厅。
+
+.PARAMETER Plugin
+    仅用于游戏厅，签名单个平台插件。日常发布使用 android-gba/build.ps1 自动判断是否跳过。
 
 .PARAMETER OutputDir
     统一输出目录，默认 E:\Soda。

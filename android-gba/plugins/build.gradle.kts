@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins { alias(libs.plugins.android.application) }
 
 android {
@@ -6,14 +8,17 @@ android {
     defaultConfig {
         minSdk = 28
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0"
     }
     flavorDimensions += "system"
     productFlavors {
         for (id in listOf("nds","psp","ps2","nes","psx","sfc","ps3")) {
             create(id) {
                 dimension = "system"
+                val version = Properties().apply {
+                    file("src/$id/version.properties").inputStream().use { load(it) }
+                }
+                versionCode = version.getProperty("code").toInt()
+                versionName = version.getProperty("name")
                 applicationId = "com.jdjy.arcade.core.$id"
                 manifestPlaceholders["coreLabel"] = "汽水游戏厅 · "+id.uppercase()+" 核心"
                 if (id=="nds") minSdk = 33

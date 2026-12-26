@@ -2,6 +2,22 @@
 
 在本目录运行 `.\build.ps1` 生成调试 APK，或运行 `.\build.ps1 -Variant Release` 签名发布。发布包以 `汽水游戏厅.apk` 输出到 `E:\Soda`，可用 `-OutputDir` 改写；未签名原包留在 `app/build/outputs/apk`。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
 
+## 分开构建与增量发布
+
+在本目录使用 PowerShell。默认 Auto 构建主包并检查所有插件，主包只内置 GBA。主包与核心分别签名，按需分发。
+
+| 需求 | 命令 |
+| --- | --- |
+| 日常发布，自动补齐缺失或变化的核心 | `.\build.ps1 -Variant Release` |
+| 只打主包，完全跳过插件 | `.\build.ps1 -Variant Release -Target App` |
+| 只检查和发布核心 | `.\build.ps1 -Variant Release -Target Cores` |
+| 仅检查指定核心 | `.\build.ps1 -Variant Release -Target Cores -Core nes,sfc` |
+| 强制重新生成指定插件的发布包 | `.\build.ps1 -Variant Release -Target Cores -Core nds -ForceCores` |
+
+首次构建或清除 build/core-cache 后会重新检查并建立缓存。脚本按构建类型和平台分别记录源文件、共用构建配置及 APK 的 SHA-256。命中缓存时跳过对应的 Gradle 任务与签名，已发布 APK 的修改时间保持不变。更换本机工具链或签名环境后使用 `-ForceCores` 刷新。发布新版核心时更新 对应的 `plugins/src/<平台>/version.properties` 中的 code 和 name，其他平台版本不变。仅构建插件不会推进主程序版本号。
+
+Release 的插件在输出目录的「游戏厅核心」子目录。Debug 直接使用 plugins/build/outputs/apk/<平台>/debug 下的安装包。
+
 ## 核心安装
 
 主包只内置 GBA。其他平台按需安装输出目录下的「游戏厅核心」APK，旧版升级用户也需要安装对应插件。请使用同一签名的主包和插件，调试版与发布版不能混用。插件没有桌面入口，返回游戏厅后自动识别，可在系统应用管理中卸载。NDS 需要 Android 13 或更高版本。

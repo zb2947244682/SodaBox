@@ -12,6 +12,16 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class GameScanTest {
+    @Test fun mintPostcards() {
+        val frames = (0..9).map { bootImage(it,false) }
+        check(frames.all { it.width == 192 && it.height == 112 })
+        frames.forEachIndexed { i,image ->
+            check(frames.take(i).none { image.sameAs(it) })
+            check(image.sameAs(bootImage(i,false)))
+            check(bootImage(i,true).width == 192)
+        }
+    }
+
     @Test fun maximumAspectZoom() {
         val landscape = lcdBounds(1440,720,true)
         check(landscape.width == 1080 && landscape.height == 720 && landscape.left == 180)

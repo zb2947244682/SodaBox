@@ -93,6 +93,7 @@ class HomeActivity : ComponentActivity() {
         return super.dispatchKeyEvent(event)
     }
 
+    private var showBoot by mutableStateOf(false)
     private var incoming by mutableStateOf<Uri?>(null)
 
     private fun receive(intent: Intent) {
@@ -115,6 +116,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        showBoot = false
         setIntent(intent)
         receive(intent)
     }
@@ -132,6 +134,14 @@ class HomeActivity : ComponentActivity() {
         }
         if (savedInstanceState == null) receive(intent)
         else incoming = savedInstanceState.getParcelable("incomingRom")
-        setContent { ConsoleTheme { GamePage(incoming, { incoming = null }) { finish() } } }
+        showBoot = savedInstanceState == null && !television && intent.action == Intent.ACTION_MAIN
+        setContent {
+            ConsoleTheme {
+                androidx.compose.foundation.layout.Box {
+                    GamePage(incoming, { incoming = null }) { finish() }
+                    if (showBoot) MintBoot { showBoot = false }
+                }
+            }
+        }
     }
 }

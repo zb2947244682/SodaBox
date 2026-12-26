@@ -1328,3 +1328,12 @@ B 连发	Turbo B	B 連射
 多文件镜像请使用统一游戏根目录	Use the shared game root for multi-file images.	複数ファイルのイメージには共通ルートを使用してください。
 内置	Built-in	内蔵
 已安装	Installed	導入済み
+核心管理	Core manager	コア管理
+检查更新	Check updates	更新を確認
+安装	Install	インストール
+已是最新	Up to date	最新
+正在检查更新	Checking for updates…	更新を確認中
+无法打开系统安装器	Could not open installer	インストーラを開けません
+请允许安装应用后重试	Allow app installation and try again.	アプリのインストールを許可して再試行してください
+无法获取版本，请检查网络后重试	Check your connection and retry.	接続を確認して再試行してください
+下载或校验失败，请检查网络和签名后重试	Download or verification failed. Check network and signing key.	ダウンロードまたは検証に失敗しました。通信と署名を確認してください

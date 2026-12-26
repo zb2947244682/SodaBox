@@ -9,7 +9,7 @@ import java.util.zip.ZipFile
 
 /** Plugins contain data only. Never accept a library path or class loader from an intent. */
 internal class CorePlugin private constructor(
-    val id:String, private val apk:String, val version:String, private val revision:String
+    val id:String, private val apk:String, val version:String, val code:Long, private val revision:String
 ) {
     companion object {
         fun installed(ctx:Context,id:String):CorePlugin? = try {
@@ -19,7 +19,7 @@ internal class CorePlugin private constructor(
             val app=requireNotNull(info.applicationInfo)
             check(app.enabled && pm.checkSignatures(ctx.packageName,pkg)==PackageManager.SIGNATURE_MATCH)
             check(app.metaData?.getInt("com.jdjy.arcade.CORE_API")==1)
-            CorePlugin(id,app.sourceDir,info.versionName.orEmpty(),"${info.longVersionCode}-${info.lastUpdateTime}")
+            CorePlugin(id,app.sourceDir,info.versionName.orEmpty(),info.longVersionCode,"${info.longVersionCode}-${info.lastUpdateTime}")
         } catch(_:PackageManager.NameNotFoundException) { null }
           catch(_:IllegalStateException) { null }
     }

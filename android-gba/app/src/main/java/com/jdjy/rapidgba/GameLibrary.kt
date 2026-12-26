@@ -665,7 +665,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     }
     val ready=tree!=null && error.isEmpty()
     if(showPlatform) com.jdjy.arcade.PlatformPicker(com.jdjy.arcade.gba.GbaPlatform){showPlatform=false}
-    if(showCore) CoreChooser { showCore=false }
+    if(showCore) com.jdjy.arcade.CoreManager { showCore=false }
     if(lobbyExtras) ConsoleDialog({lobbyExtras=false}){
         ConsolePanel {
             Label("更多联机方式",19,ink,true)
@@ -758,7 +758,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                             AppearanceSelector()
                             IdentitySelector()
                             if(settingGroup==0){
-                                MintButton("模拟器核心 · mGBA",Modifier.fillMaxWidth(),"lib"){showCore=true}
+                                MintButton("核心管理",Modifier.fillMaxWidth(),"lib"){showCore=true}
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     MenuTile("全局遮罩"){deckOptions.show(true)}
                                     MenuTile("辅助按键"){deckOptions.show(false)}

@@ -111,12 +111,17 @@ internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
 
 @Composable
 internal fun PlatformPicker(active: Platform, close: () -> Unit) {
+    var manage by remember { mutableStateOf(false) }
+    if(manage) { CoreManager { manage=false }; return }
     val select = LocalSelectPlatform.current
     val context = LocalContext.current
     val root = LocalRootPicker.current
     ConsoleDialog(close) {
         ConsolePanel {
-            Label("选择平台",20,ink,true)
+            Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) { Label("选择平台",20,ink,true) }
+                MintButton("核心管理",fill=mint) { manage=true }
+            }
             for (platform in platforms) {
                 val reason = platform.unavailable()
                 val installed = platform !is LocalPlatform || CorePlugin.installed(context,platform.id)!=null

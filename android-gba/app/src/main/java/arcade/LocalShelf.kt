@@ -26,6 +26,8 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
     val prefs = remember { context.shelf(platform.id) }
     val options = LocalDeckOptions.current
     val scope = rememberCoroutineScope()
+    var manage by remember { mutableStateOf(false) }
+    if(manage) CoreManager(platform.id) { manage=false }
     var plugin by remember { mutableStateOf(CorePlugin.installed(context,platform.id)) }
     androidx.lifecycle.compose.LifecycleResumeEffect(platform.id) {
         plugin=CorePlugin.installed(context,platform.id)
@@ -110,7 +112,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                             Label(platform.id.uppercase()+" · "+mintText("未安装核心"),16,ink,true)
                             Label("请安装对应的核心 APK，返回后自动识别。游戏和存档不会随核心卸载。",14,sub)
                             PixelText("汽水游戏厅-"+platform.id.uppercase()+"核心.apk",14,accent,literal=true)
-                            MintButton("重新检测",fill=mint) { plugin=CorePlugin.installed(context,platform.id) }
+                            MintButton("核心管理",fill=mint) { manage=true }
                         }
                     } else PixelText(platform.core+" · v"+plugin?.version,13,accent)
                     if(platform==PS3) Label("实验性支持，需要 Vulkan。请在 PS3 目录放入官方 PS3UPDAT.PUP，首次加载可能需要数分钟。",14,sub)

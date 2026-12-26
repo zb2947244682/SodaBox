@@ -174,6 +174,12 @@ internal fun MintButton(text:String, modifier:Modifier=Modifier, icon:String?=nu
 // A single decoded bitmap per atlas, shared by every visible card and detail sheet.
 private val coverSheets=android.util.LruCache<Int,ImageBitmap>(2)
 
+// Shared by all platforms in the arcade, independent of emulator screen geometry.
+@Composable
+internal fun CartridgeCover(index: Int, modifier: Modifier) {
+    MintArt(index, modifier.aspectRatio(3f / 2f))
+}
+
 @Composable
 internal fun MintArt(index:Int,modifier:Modifier) {
     val covers=index>=4

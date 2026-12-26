@@ -131,7 +131,7 @@ private fun GameHeading(name:String,more:String="",action:()->Unit={}){
 @Composable
 private fun GameCard(game:MintGame, favorite:Boolean, open:()->Unit, manage:()->Unit) {
     Column(Modifier.fillMaxWidth().mintClick(panel,longPress=manage,longLabel="游戏管理",action=open)){
-        MintArt(game.art,Modifier.fillMaxWidth().aspectRatio(1.64f))
+        CartridgeCover(game.art,Modifier.fillMaxWidth())
         Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
             PixelText(game.title,16,ink,strong=true,lines=2,literal=true)
             Row(verticalAlignment=Alignment.CenterVertically) {
@@ -211,32 +211,56 @@ internal fun MintShelf(
                 }
             }
             item(span={GridItemSpan(maxLineSpan)}){
-                BoxWithConstraints(Modifier.fillMaxWidth().plate()){
-                    val height=(maxWidth*.53f).coerceIn(133.dp,330.dp)
-                    Column {
-                        Box(Modifier.mintClick{details=hero}){
-                            MintArt(hero.art,Modifier.fillMaxWidth().height(height))
+                BoxWithConstraints(Modifier.fillMaxWidth()){
+                    val wide = maxWidth >= 560.dp
+                    val cover: @Composable (Modifier) -> Unit = { frame ->
+                        Box(frame.mintClick{details=hero}) {
+                            CartridgeCover(hero.art, Modifier.fillMaxWidth())
                             PixelText(if(hero.local==null)"GBA  ·  在线" else "GBA  ·  本地",13,Color.White,
                                 Modifier.padding(10.dp).background(Color(0xe51a243b)).padding(horizontal=9.dp,vertical=5.dp))
                         }
-                        Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically,
-                            horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                            Column(Modifier.weight(1f).mintClick{details=hero}){
-                                PixelText(hero.title,18,ink,strong=true,lines=2,literal=true)
-                                PixelText(if(recent!=null)"上次游玩 · "+hero.size else hero.category+" · "+hero.size,13,sub)
-                            }
-                            MintButton(if(hero.local==null)"详情" else if(recent!=null)"继续" else "启动",
-                                icon=if(hero.local==null)"down" else "play",fill=mint){
-                                if(hero.local!=null)actions.launch(hero.local.uri) else details=hero
-                            }
+                    }
+                    val info: @Composable (Modifier) -> Unit = { frame ->
+                        Column(frame.mintClick{details=hero},verticalArrangement=Arrangement.spacedBy(4.dp)){
+                            PixelText(hero.title,if(wide) 24 else 18,ink,strong=true,lines=2,literal=true)
+                            PixelText(if(recent!=null)"上次游玩 · "+hero.size else hero.category+" · "+hero.size,14,sub)
                         }
                     }
-                }
-            }
-            item(span={GridItemSpan(maxLineSpan)}){
-                Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                    MintButton("我的卡带",Modifier.weight(1f),"lib"){actions.navigate(2)}
-                    MintButton("联机中心",Modifier.weight(1f),"net",butter){actions.navigate(3)}
+                    val play: @Composable (Modifier) -> Unit = { frame ->
+                        MintButton(if(hero.local==null)"详情" else if(recent!=null)"继续" else "启动",
+                            frame,if(hero.local==null)"down" else "play",mint){
+                            if(hero.local!=null)actions.launch(hero.local.uri) else details=hero
+                        }
+                    }
+                    val links: @Composable () -> Unit = {
+                        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
+                            MintButton("我的卡带",Modifier.weight(1f),"lib"){actions.navigate(2)}
+                            MintButton("联机中心",Modifier.weight(1f),"net",butter){actions.navigate(3)}
+                        }
+                    }
+                    if(wide) {
+                        val artWidth = minOf(maxWidth * .44f, 440.dp)
+                        Row(Modifier.fillMaxWidth().plate(),verticalAlignment=Alignment.CenterVertically) {
+                            cover(Modifier.width(artWidth))
+                            Column(Modifier.weight(1f).padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
+                                info(Modifier.fillMaxWidth())
+                                play(Modifier.fillMaxWidth())
+                                links()
+                            }
+                        }
+                    } else {
+                        Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                            Column(Modifier.fillMaxWidth().plate()) {
+                                cover(Modifier.fillMaxWidth())
+                                Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically,
+                                    horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                    info(Modifier.weight(1f))
+                                    play(Modifier)
+                                }
+                            }
+                            links()
+                        }
+                    }
                 }
             }
             if(!ready || local.isEmpty())item(span={GridItemSpan(maxLineSpan)}){
@@ -292,7 +316,9 @@ internal fun MintShelf(
         val game=all.firstOrNull{it.key==item.key}?:item
         ConsoleDialog({details=null}){
             ConsolePanel {
-                MintArt(game.art,Modifier.fillMaxWidth().height(155.dp).clip(square))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CartridgeCover(game.art,Modifier.widthIn(max=280.dp).fillMaxWidth().clip(square))
+                }
                 Label(game.title,20,ink,true,literal=true)
                 Label("GBA · "+game.size+" · "+if(game.local==null)"在线卡带" else "本地卡带",14,sub)
                 if(!game.valid)Label("文件大小异常，最大支持 32 MiB",14,palette.danger)

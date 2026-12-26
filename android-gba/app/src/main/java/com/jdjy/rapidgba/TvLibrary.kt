@@ -133,7 +133,7 @@ private fun TvGameRow(file: Cartridge, first: Boolean, launch: () -> Unit, manag
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically) {
         val title=gameAlias(file.uri.toString(),file.name.dropLast(4))
-        MintArt(remember(file.name,title) { mintCover(file.name,title) },Modifier.width(74.dp).height(50.dp).plate())
+        CartridgeCover(remember(file.name,title) { mintCover(file.name,title) },Modifier.width(88.dp).plate())
         Box(Modifier.weight(1f)) {
             TvButton(title, first, manage, launch)
         }
@@ -271,8 +271,15 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
                     MintIcon("pet",side=32)
                     Label("汽水游戏厅",23,ink,true)
                 }
-                MintArt(0,Modifier.fillMaxWidth().height(82.dp).plate())
-                if (catalog != null) Label("电视游戏库   ·   ${catalog.count} 款   ·   v$version", 15, accent)
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    val art = selected?.let { mintCover(it.name, gameAlias(it.uri.toString(), gameBase(it.name))) } ?: 0
+                    CartridgeCover(art, Modifier.fillMaxWidth(.4f).plate())
+                    Column(Modifier.weight(1f)) {
+                        Label("电视游戏库", 18, ink, true)
+                        if (catalog != null) Label("${catalog.count} 款   ·   v$version", 15, accent)
+                    }
+                }
                 if (notice.isNotEmpty()) Label(notice, 15, accent)
                 if (catalog?.receiveError == true) Label("无法读取电视游戏目录，请检查可用空间。", 14, palette.danger)
                 if (catalog?.localError == true) Label("无法读取已授权目录，请在手机模式重新授权。", 14, palette.danger)

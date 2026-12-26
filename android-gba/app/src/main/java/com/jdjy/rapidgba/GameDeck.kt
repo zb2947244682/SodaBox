@@ -326,6 +326,7 @@ internal fun GameDeck(
                 contentAlignment = Alignment.Center,
             ) {
                 val text = when (id) {
+                    "A连发", "B连发" -> id.take(1)
                     "录制" -> if (recording) "停止录制" else "录制"
                     "快存", "快读" -> "$id $slot"
                     "倍速" -> "$speed×"

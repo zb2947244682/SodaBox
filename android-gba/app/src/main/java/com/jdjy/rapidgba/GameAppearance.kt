@@ -89,7 +89,7 @@ internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
                 drawCircle(ink, h*.16f, Offset(w/2,h*.36f), style = Stroke(edge))
             }
             else -> {
-                val label = if (mask >= 1024) text.take(1) + "»" else com.jdjy.feedback.uiText(text)
+                val label = if (mask >= 1024) text.take(1) else com.jdjy.feedback.uiText(text)
                 paint.color = ink.toArgb()
                 paint.textSize = h * .51f
                 paint.textSize *= minOf(1f, w*.78f / paint.measureText(label))

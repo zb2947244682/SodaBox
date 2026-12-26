@@ -120,14 +120,17 @@ function details(g){
         (stored?panel('<h3>本地文件</h3><p>'+esc(stored.path)+'</p>'):'')+
         (meta?panel('<h3>小编点评</h3><p>'+esc(meta.review)+'</p>'):'')+
         '<h3>猜你喜欢</h3>'+grid(similar,true)+'<h3>热门游戏</h3>'+grid(hot,true)+
-        '<div class="panel bar buy"><strong>'+g.system+' · '+(cores[g.system]?esc(titleOf(cores[g.system])):g.system==='GBA'?'内置 mGBA':'未配置核心')+'</strong>'+
-        (stored?button('play:'+local.indexOf(stored),icon('play')+'开始游戏','on'):row(button('library:'+g.system,'导入本地游戏')+'<button disabled>下载 · 敬请期待</button>'))+'</div>';
+        '<div class="panel bar buy"><strong>'+g.system+' · '+(cores[g.system]?esc(cores[g.system].slice(0,8)):g.system==='GBA'?'内置 mGBA':'未配置核心')+'</strong>'+
+        (stored?button('play:'+local.indexOf(stored),icon('play')+(g.system==='GBA'||cores[g.system]?'开始游戏':'安装核心并游玩'),'on'):row(button('library:'+g.system,'导入本地游戏')+'<button disabled>下载 · 敬请期待</button>'))+'</div>';
 }
+const engines={GBA:'mGBA',NDS:'melonDS',PSP:'PPSSPP',PS2:'Play!',NES:'FCEUmm',PSX:'PCSX ReARMed',SFC:'bsnes',PS3:'RPCS3 · 实验性'};
 function corePage(){
-    return panel('<h3>独立模拟器</h3><p>为各平台选择可信的 Windows 模拟器 EXE。游戏厅将游戏路径作为第一个参数传入。更换核心不会移动游戏或存档。</p>')+
-        systems.map((id,i)=>panel(bar(consoleIcon(id)+'<strong>'+id+'</strong><p class="grow">'+esc(cores[id]||(i?'未配置':'内置 mGBA'))+'</p>'+
-        (cores[id]||!i?button('player:'+id,'启动'):'')+button('core:'+id,cores[id]?'更换':'选择 EXE','on')+
-        (cores[id]?button('reset:'+id,'恢复默认'):'')))).join('');
+    return panel('<h3>按需安装</h3><p>启动游戏时可自动安装所需核心，也可导入 .sodacore 离线包。更新或卸载不会删除游戏和存档。</p><p>游戏键 WASD / J K U I / Q E，开始 Enter，选择 Space。P 暂停，F11 沉浸，Shift+F6 快存，F6 快读。PS3 为实验性支持，需自备系统固件。</p>')+
+        systems.map(id=>panel(bar(consoleIcon(id)+'<strong>'+id+'</strong><div class="grow">'+engines[id]+
+        '<p>'+(id==='GBA'?'随主程序更新':cores[id]?'已安装 · '+esc(cores[id].slice(0,8)):'未安装')+'</p></div>'+
+        (id==='GBA'?button('player:GBA','启动','on'):row(
+            button('install:'+id,cores[id]?'更新':'安装','on')+button('core:'+id,'离线导入')+
+            (cores[id]?button('uninstall:'+id,'卸载'):'')))))).join('');
 }
 const avatar=i=>'<img src="avatar'+i+'.webp" alt="头像 '+(i+1)+'">';
 function profile(){
@@ -195,13 +198,12 @@ function action(cmd){
         favorites=favorites.filter(p=>p!==detail.path);set('favorites',favorites);return go('lib');
     case 'play':{
         const game=local[+arg];
-        if(game.system!=='GBA'&&!cores[game.system]){
-            go('core');toast('请先选择 '+game.system+' 模拟器');return;
-        }
         return send('play',game.system,game.path);
     }
     case 'player':return send('play',arg);
-    case 'core':case 'reset':return send(op,arg);
+    case 'uninstall':return modal('<h3>卸载 '+arg+' 核心？</h3><p>游戏和存档会保留。</p>'+row(button('cancel','取消')+button('reset:'+arg,'卸载','gold')));
+    case 'reset':$('dialog').close();return send(op,arg);
+    case 'install':case 'core':return send(op,arg);
     case 'import':case 'scan':case 'sync':
         if(op!=='sync'){filter=platform;query='';mode=false;source='';}
         return send(op,platform);
@@ -260,6 +262,10 @@ function catalog(data){
 }
 window.chrome.webview.addEventListener('message',({data})=>{
     const [op,...parts]=data.split('\t');
+    if(op==='progress'){
+        clearTimeout(timer);progress=parts[0];$('output').hidden=!progress;
+        $('output').textContent=progress+' · 正在安装核心 '+parts[1]+'%';return;
+    }
     if(op==='error')return toast(parts[0]);
     if(op==='played'){set('last',parts[0]);render();return;}
     if(op==='catalog'){

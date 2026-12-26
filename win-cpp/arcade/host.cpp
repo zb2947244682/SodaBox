@@ -1,5 +1,6 @@
 #include "gba.h"
 #include "titlebar.hpp"
+#include "core_package.hpp"
 #include "tools.h"
 #include "../release.h"
 #define ARCADE_WIDE2(x) L##x
@@ -27,7 +28,7 @@ constexpr wchar_t home[] = L"https://arcade.invalid/index.html";
 const std::map<wstring, wstring> formats{{L"GBA", L".gba"},
                                          {L"NDS", L".nds .dsi"},
                                          {L"PSP", L".iso .cso .pbp .chd"},
-                                         {L"PS2", L".iso .bin .chd .cso .gz"},
+                                         {L"PS2", L".iso .bin .chd .cso .gz .elf"},
                                          {L"NES", L".nes .fds .unf"},
                                          {L"PSX", L".cue .chd .pbp .m3u .iso .bin"},
                                          {L"SFC", L".sfc .smc .fig"},
@@ -68,7 +69,6 @@ fs::path defaultRoot(DWORD drives) {
 
 struct Shelf {
     fs::path dir, root;
-    std::map<wstring, fs::path> cores;
     std::set<std::pair<wstring, fs::path>> games;
     std::set<fs::path> downloads;
     explicit Shelf(fs::path location = dataDir() / L"Arcade") : dir(std::move(location)) {
@@ -84,9 +84,6 @@ struct Shelf {
                 continue;
             if (key == L"root")
                 root = p;
-            else if (key.starts_with(L"+") && formats.contains(key.substr(1)) &&
-                     lower(p.extension().wstring()) == L".exe")
-                cores[key.substr(1)] = p;
             else if (key == L"-GBA" && accepts(L"GBA", p)) {
                 games.emplace(L"GBA", p);
                 downloads.insert(p);
@@ -104,8 +101,6 @@ struct Shelf {
         };
         if (!root.empty())
             put(L"root", root);
-        for (auto& [id, p] : cores)
-            put(L"+" + id, p);
         for (auto& [id, p] : games)
             put(downloads.contains(p) ? L"-GBA" : id, p);
         out.close();
@@ -131,23 +126,8 @@ struct Shelf {
     void launch(const wstring& id, const fs::path& rom) {
         if (!rom.empty())
             need(games.contains({id, rom}) && fs::is_regular_file(rom));
-        if (!cores.contains(id)) {
-            need(id == L"GBA");
-            showGba(rom);
-            return;
-        }
-        auto exe = cores.at(id);
-        need(fs::is_regular_file(exe));
-        auto cmd = L"\"" + exe.wstring() + L"\"";
-        if (!rom.empty())
-            cmd += L" \"" + rom.wstring() + L"\"";
-        STARTUPINFO si{};
-        si.cb = sizeof(si);
-        PROCESS_INFORMATION pi{};
-        need(CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr,
-                            exe.parent_path().c_str(), &si, &pi));
-        CloseHandle(pi.hThread);
-        CloseHandle(pi.hProcess);
+        if (id == L"GBA") showGba(rom);
+        else modules::launch(id,rom);
     }
 };
 
@@ -207,11 +187,44 @@ struct Arcade {
     }
     void state() {
         wstring data = L"state\t" + shelf.root.wstring() + L"\t" + LITEBOX_VERSION_WIDE;
-        for (auto& [id, path] : shelf.cores)
-            data += L"\n+" + id + L"\t" + path.wstring();
+        for (auto& [id, code] : modules::ids) {
+            auto file=modules::current(id);
+            if(!file.empty()) data+=L"\n+"+id+L"\t"+file.parent_path().filename().wstring();
+        }
         for (auto& [id, path] : shelf.games)
             data += L"\n" + id + L"\t" + path.wstring() + (shelf.downloads.contains(path) ? L"\t1" : L"");
         send(data);
+    }
+    bool installing{};
+    std::jthread installer;
+    void install(const wstring& id,fs::path source,fs::path playAfter={}) {
+        need(modules::ids.contains(id));
+        if(installing){send(L"error\t请等待当前核心安装完成");return;}
+        installing=true;
+        send(L"progress\t"+id+L"\t0");
+        installer=std::jthread([this,id,source,playAfter]{
+            auto message=[this,id](int percent){
+                post([this,id,percent]{send(L"progress\t"+id+L"\t"+to_wstring(percent));});
+            };
+            bool ok=false;
+            try{
+                auto data=source.empty()?modules::download(id,message):modules::read(source);
+                modules::install(id,std::move(data));
+                ok=true;
+            }catch(...){}
+            post([this,id,ok,playAfter]{
+                installing=false;
+                if(!web)return;
+                send(L"progress\t");
+                state();
+                if(!ok){send(L"error\t"+id+L" 安装失败，请检查网络、平台或核心包签名");return;}
+                send(L"error\t"+id+L" 核心安装成功");
+                if(!playAfter.empty()) {
+                    try{shelf.launch(id,playAfter);send(L"played\t"+playAfter.wstring());}
+                    catch(...){send(L"error\t游戏启动失败，请检查游戏文件");}
+                }
+            });
+        });
     }
     void command(const wstring& input) {
         std::wistringstream args(input);
@@ -267,20 +280,28 @@ struct Arcade {
         } else {
             need(formats.contains(id));
             if (op == L"play") {
+                if(id!=L"GBA" && modules::current(id).empty()){
+                    need(shelf.games.contains({id,value}));
+                    auto package=modules::bundled(id);
+                    install(id,fs::exists(package)?package:fs::path{},value);
+                    return;
+                }
                 shelf.launch(id, value);
-                if (!value.empty() && shelf.cores.contains(id))
+                if (!value.empty() && id!=L"GBA")
                     send(L"played\t" + value);
                 return;
             } else if (op == L"core") {
-                auto p = pick(window, false, L"*.exe");
-                if (p.empty())
-                    return;
-                wchar_t self[32768]{};
-                GetModuleFileName(nullptr, self, 32768);
-                need(!fs::equivalent(self, p));
-                shelf.cores[id] = p;
-            } else if (op == L"reset")
-                shelf.cores.erase(id);
+                auto p=pick(window,false,L"*.sodacore");
+                if(!p.empty())install(id,p);
+                return;
+            } else if(op==L"install"){
+                auto package=modules::bundled(id);
+                install(id,modules::current(id).empty()&&fs::exists(package)?package:fs::path{});
+                return;
+            } else if(op==L"reset"){
+                need(!installing);
+                modules::remove(id);
+            }
             else if (op == L"remove") {
                 shelf.games.erase({id, value});
                 shelf.downloads.erase(value);
@@ -551,12 +572,14 @@ LRESULT CALLBACK process(HWND h, UINT m, WPARAM w, LPARAM l) {
     return DefWindowProc(h, m, w, l);
 }
 } // namespace
+void previewHandheld(const fs::path&);
 int runArcade(HINSTANCE instance, bool test) {
     auto location =
         test ? fs::temp_directory_path() / (L"SodaArcade-check-" + to_wstring(GetCurrentProcessId()))
              : dataDir() / L"Arcade";
     if (test)
         need(fs::create_directory(location));
+    if (test) previewHandheld(location);
     Arcade app(location);
     auto root = test ? location / L"EGAME" : defaultRoot(GetLogicalDrives());
     bool fresh = app.shelf.root != root;

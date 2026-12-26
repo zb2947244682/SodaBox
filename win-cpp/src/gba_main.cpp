@@ -15,6 +15,7 @@ static LRESULT CALLBACK dispatch(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
     return DefWindowProc(hwnd, message, w, l);
 }
 
+int runCore(const wstring&,const fs::path&,bool);
 static int runApplication(HINSTANCE instance) {
     try {
         Apartment apartment;
@@ -40,6 +41,12 @@ static int runApplication(HINSTANCE instance) {
         auto argv = CommandLineToArgvW(GetCommandLine(), &argc);
         need(argv != nullptr);
         Finally freeArgs{[&] { LocalFree(argv); }};
+        if (argc == 5 && !wcscmp(argv[1], L"--run-core")) {
+            theme = _wtoi(argv[4]);
+            return runCore(argv[2], argv[3], false);
+        }
+        if (argc == 4 && !wcscmp(argv[1], L"--test-core"))
+            return runCore(argv[2], argv[3], true);
         if (argc == 1 || (argc == 2 && !wcscmp(argv[1], L"--check-ui")))
             return runArcade(instance, argc == 2);
         bool player = argc == 2 && !wcscmp(argv[1], L"--player");

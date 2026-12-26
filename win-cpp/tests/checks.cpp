@@ -363,8 +363,10 @@ static void run() {
     expect(FindResource(rapid, MAKEINTRESOURCE(101), RT_GROUP_ICON) != nullptr);
     for (int id : {102, 103, 111})
         expect(FindResource(module, MAKEINTRESOURCE(id), RT_RCDATA) == nullptr);
-    for (int id : {102, 103, 111})
-        expect(FindResource(rapid, MAKEINTRESOURCE(id), RT_RCDATA) != nullptr);
+    expect(FindResource(rapid, MAKEINTRESOURCE(111), RT_RCDATA) != nullptr);
+    expect(FindResource(rapid, L"mint_pixel_ttf", RT_RCDATA) != nullptr);
+    for (int id : {102, 103})
+        expect(FindResource(rapid, MAKEINTRESOURCE(id), RT_RCDATA) == nullptr);
     for (int id : {104, 105, 106, 108})
         expect(FindResource(rapid, MAKEINTRESOURCE(id), RT_RCDATA) == nullptr);
     auto dir = fs::temp_directory_path() / (L"SodaBox-test-" + to_wstring(GetCurrentProcessId()));

@@ -1,16 +1,10 @@
-// Exercise the actual desktop shelf with isolated games and a stand-in external player.
+// Exercise the actual desktop shelf with isolated games and signed desktop modules.
 #include "../arcade/host.cpp"
 #include "gba_fixture.h"
 #include <iostream>
 
 int wmain(int argc, wchar_t** argv) {
     try {
-        if (argc == 2) {
-            if (fs::path(argv[1]).filename() != L"外部 测试.nds")
-                return 2;
-            std::ofstream(fs::path(argv[1]).parent_path() / "started.txt") << "ok";
-            return 0;
-        }
         auto dir = fs::temp_directory_path() / (L"ArcadeTests-" + to_wstring(GetCurrentProcessId()));
         need(fs::create_directory(dir));
         Finally cleanup{[&] {
@@ -36,11 +30,10 @@ int wmain(int argc, wchar_t** argv) {
              accepts(L"PSP", L"sample.CSO") && accepts(L"PSX", L"disc.cue") &&
              accepts(L"PS2", L"disc.iso") && accepts(L"PS3", L"EBOOT.BIN"));
         need(!accepts(L"PS3", L"assets.bin") && !accepts(L"GBA", L"launcher.exe"));
-        shelf.cores[L"NDS"] = fs::absolute(argv[0]);
         shelf.downloads.insert(file);
         shelf.save();
         Shelf reload(dir);
-        need(reload.games == shelf.games && reload.cores == shelf.cores && reload.root == shelf.root &&
+        need(reload.games == shelf.games && reload.root == shelf.root &&
              reload.downloads == shelf.downloads);
         bool blocked = false;
         try {
@@ -49,11 +42,20 @@ int wmain(int argc, wchar_t** argv) {
             blocked = true;
         }
         need(blocked);
-        reload.launch(L"NDS", nds);
-        for (int i = 0; i < 100 && !fs::exists(nds.parent_path() / "started.txt"); ++i)
-            Sleep(50);
-        need(fs::exists(nds.parent_path() / "started.txt"));
-        std::cout << "8 platform filters, deduplication, persisted paths and external EXE OK\n";
+        if(argc==2){
+            for(auto& [id,code]:modules::ids){
+                auto pack=fs::path(argv[1])/(code+L".sodacore");
+                auto bytes=modules::read(pack);
+                auto dll=modules::install(id,bytes,dir/id);
+                need(fs::is_regular_file(dll));
+                bytes[bytes.size()/2]^=1;
+                bool rejected=false;
+                try{modules::verify(bytes);}catch(...){rejected=true;}
+                need(rejected);
+                std::wcout<<id<<L" signature, DLL, tamper tests OK"<<std::endl;
+            }
+        }
+        std::cout<<"Library filters and persistence OK"<<std::endl;
         auto exe = fs::absolute(argv[0]).parent_path() / L"RapidGBA.exe";
         auto cmd = L"\"" + exe.wstring() + L"\" \"" + file.wstring() + L"\"";
         STARTUPINFO startup{};

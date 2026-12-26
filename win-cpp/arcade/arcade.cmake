@@ -42,3 +42,20 @@ target_link_libraries(arcade_checks PRIVATE gba_runtime "${sdk}/build/native/x64
 add_dependencies(arcade_checks RapidGBA)
 add_test(NAME arcade_library COMMAND arcade_checks)
 set_tests_properties(arcade_library PROPERTIES TIMEOUT 30)
+
+target_compile_definitions(RapidGBA PRIVATE SODA_ARCADE)
+set_property(SOURCE src/gba_window.cpp APPEND PROPERTY OBJECT_DEPENDS "${ui}/pixel_frame.hpp")
+
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ui}/release-key.txt")
+file(READ "${ui}/release-key.txt" key)
+string(STRIP "${key}" key)
+string(REGEX REPLACE "(..)" "0x\\1," key "${key}")
+file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/release_key.hpp" CONTENT "#define SODA_PUBLIC_KEY {${key}}\n")
+foreach(target RapidGBA arcade_checks)
+  target_link_libraries(${target} PRIVATE bcrypt archive_static)
+  target_include_directories(${target} PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+endforeach()
+set_property(SOURCE arcade/host.cpp tests/arcade.cpp APPEND PROPERTY OBJECT_DEPENDS "${ui}/core_package.hpp;${ui}/release-key.txt")
+
+target_sources(RapidGBA PRIVATE arcade/retro_player.cpp)
+target_link_libraries(RapidGBA PRIVATE opengl32 winmm xinput9_1_0)

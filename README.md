@@ -1,6 +1,6 @@
 # SodaBox · 汽水盒子
 
-汽水盒子是桌面和移动工具集，另有 Windows 和 Android 两版汽水游戏厅，涵盖 GBA、NDS、PSP、PS2、NES、SFC、PSX 和 PS3。仓库提供 Windows 和 Android 共四个应用的源码、资源与构建入口。游戏需自行提供。游戏厅默认内置 GBA。PC 端可绑定外部模拟器 EXE，安卓端通过独立 APK 安装核心，详见[分开构建与增量发布](android-gba/README.md#分开构建与增量发布)。
+汽水盒子是桌面和移动工具集，另有 Windows 和 Android 两版汽水游戏厅，涵盖 GBA、NDS、PSP、PS2、NES、SFC、PSX 和 PS3。仓库提供 Windows 和 Android 共四个应用的源码、资源与构建入口。游戏需自行提供。游戏厅默认内置 GBA。PC 端按需安装自行编译的 .sodacore 签名包，安卓端通过独立 APK 安装核心，详见[分开构建与增量发布](android-gba/README.md#分开构建与增量发布)。
 
 | 目录 | 应用 | 在对应目录运行 |
 | --- | --- | --- |
@@ -48,6 +48,6 @@ Windows 上的构建脚本统一使用系统 `%TEMP%` 存放一次性文件和�
 
 ## Windows 汽水游戏厅
 
-运行 `.\win-cpp\build.cmd arcade E:\Soda`。旧入口 `gba` 仍有效。首次构建需要从 NuGet 获取固定版本并验证 SHA-256 的 WebView2 SDK，运行需要 WebView2 Runtime。C++23 宿主与大厅界面位于 `win-cpp/arcade`，封面、像素字体和目录来自安卓资源，资源由 RC 编入 EXE，外部模拟器无需跟随主程序重新打包。
+运行 `.\win-cpp\build.cmd arcade E:\Soda`。旧入口 `gba` 仍有效。首次构建需要从 NuGet 获取固定版本并验证 SHA-256 的 WebView2 SDK，运行需要 WebView2 Runtime。C++23 宿主与大厅界面位于 `win-cpp/arcade`，封面、像素字体和目录来自安卓资源，资源由 RC 编入 EXE，独立核心无需跟随主程序重新打包。
 
-用 `.\win-cpp\build.cmd arcade-test E:\Soda` 验证目录扫描、外部进程参数和内置 GBA 测试程序。另可执行 `汽水游戏厅.exe --check-ui` 逐页检查渲染并将六张预览保存在系统临时目录的 SodaArcade-check-进程号下。详见 [PC 游戏厅说明](win-cpp/RapidGBA.md)。
+用 `.\win-cpp\build.cmd arcade-test E:\Soda` 验证目录扫描、核心安装和内置 GBA 测试程序。另可执行 `汽水游戏厅.exe --check-ui` 逐页检查渲染并将八张预览保存在系统临时目录的 SodaArcade-check-进程号下。详见 [PC 游戏厅说明](win-cpp/RapidGBA.md)。

@@ -1,0 +1,51 @@
+{
+  "NES": {
+    "folder": "nes",
+    "repo": "https://github.com/libretro/libretro-fceumm",
+    "commit": "2423a0bf4649611a8218561b4e51b8518a6aecb7",
+    "dll": "nes/fceumm_libretro.dll",
+    "license": "Copying"
+  },
+  "NDS": {
+    "folder": "nds",
+    "repo": "https://github.com/libretro/melonds",
+    "commit": "e67278ed388452bce6d41b54180d26065fd65e21",
+    "dll": "nds/melonds_libretro.dll",
+    "license": "LICENSE"
+  },
+  "SFC": {
+    "folder": "bsnes",
+    "repo": "https://github.com/libretro/bsnes",
+    "commit": "63ee22f7af8f5d1ada295c2c98fd7bf261fa62a7",
+    "dll": "bsnes/bsnes_libretro.dll",
+    "license": "LICENSE.txt"
+  },
+  "PSX": {
+    "folder": "psx",
+    "repo": "https://github.com/libretro/pcsx_rearmed",
+    "commit": "e18c57469424764a191275868fa292da5899cb42",
+    "dll": "psx/pcsx_rearmed_libretro.dll",
+    "license": "COPYING"
+  },
+  "PSP": {
+    "folder": "psp",
+    "repo": "https://github.com/hrydgard/ppsspp",
+    "commit": "29f0a23d470b160606fe0c25f0f663baa3b8d226",
+    "dll": "build-psp/ppsspp_libretro.dll",
+    "license": "LICENSE.TXT"
+  },
+  "PS2": {
+    "folder": "ps2",
+    "repo": "https://github.com/jpd002/Play-",
+    "commit": "fcca0c4ad8dc6cbc4f182194a067247a9c564f7c",
+    "dll": "build-ps2/Source/ui_libretro/play_libretro.dll",
+    "license": "License.txt"
+  },
+  "PS3": {
+    "folder": "ps3",
+    "repo": "https://github.com/WizzardSK/rpcs3-libretro",
+    "commit": "3d09ebbe8ed758b1488a7df453f8921ebcf437d6",
+    "dll": "build-ps3/bin/rpcs3_libretro.dll",
+    "license": "LICENSE"
+  }
+}

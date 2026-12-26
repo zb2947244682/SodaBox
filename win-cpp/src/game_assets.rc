@@ -1,3 +1,5 @@
 111 RCDATA "../docs/gba-filters.txt"
+#ifndef SODA_ARCADE
 102 RCDATA "gba-shell.png"
 103 RCDATA "gba-scene.png"
+#endif

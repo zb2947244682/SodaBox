@@ -104,10 +104,12 @@ ID2D1Brush* Canvas::color(UINT c, float a) {
     return brush.Get();
 }
 void Canvas::fill(R r, UINT c, float rad, float a) {
-    t->FillRoundedRectangle(RoundedRect(r, rad, rad), color(c, a));
+    if (arcadeFont()) t->FillRectangle(r, color(c, a));
+    else t->FillRoundedRectangle(RoundedRect(r, rad, rad), color(c, a));
 }
 void Canvas::stroke(R r, UINT c, float rad, float thick) {
-    t->DrawRoundedRectangle(RoundedRect(r, rad, rad), color(c), thick);
+    if (arcadeFont()) t->DrawRectangle(r, color(c), thick);
+    else t->DrawRoundedRectangle(RoundedRect(r, rad, rad), color(c), thick);
 }
 void Canvas::line(P a, P b, UINT c, float thick) {
     t->DrawLine(a, b, color(c), thick);

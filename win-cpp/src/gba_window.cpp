@@ -1,5 +1,7 @@
 #include "gba_audio.hpp"
+#include <wincodec.h>
 #include "gba.h"
+#include "../arcade/pixel_frame.hpp"
 #include "cheats.h"
 #include "gamepad.h"
 #include "game_ink.h"
@@ -1298,7 +1300,7 @@ struct Player final : ToolWindow {
             int selected = popupMenu(
                 h,
                 {{12, L"显示滤镜 · " + wstring(filters[int(config.filter)]), Icon::Palette, L"F3"},
-                 {13, L"掌机外壳", Icon::Monitor, L"F2", config.shell}},
+                 {13, L"像素掌机", Icon::Monitor, L"F2", config.shell}},
                 L"画面设置");
             if (selected)
                 action(selected);
@@ -1406,7 +1408,7 @@ struct Player final : ToolWindow {
                     shellImage.reset();
                     shellTexture.Reset();
                 }
-                notice(config.shell ? L"掌机外壳  ·  F2 切换" : L"纯画面  ·  F2 切换");
+                notice(config.shell ? L"像素掌机  ·  F2 切换" : L"纯画面  ·  F2 切换");
                 break;
             }
             case 8: {
@@ -1840,7 +1842,7 @@ struct Player final : ToolWindow {
         if (!savingMovie)
             buttons.emplace_back(19, r);
         bool active = recordingJob && !savingMovie;
-        g.fill(r, active ? (hot == 19 ? 0xb32239 : 0xcb3048) : (hot == 19 ? pal.hover : pal.soft), 8);
+        g.fill(r, active ? (hot == 19 ? 0xb32239 : 0xcb3048) : (hot == 19 ? pal.hover : pal.soft), standalone ? 0 : 8);
         g.fill(box(r.left + 13, r.top + 13, 10, 10), active ? 0xffffff : 0xe24a56, active ? 2.f : 5.f);
         g.text(label, box(r.left + 26, r.top, width(r) - 32, 36), active ? 0xffffff : pal.ink, 13, true,
                true);
@@ -1907,11 +1909,17 @@ struct Player final : ToolWindow {
         auto dest = display.screen;
         ink.area = dest;
         const Scene scene{viewport, dest, dpi};
-        if (full && display.shell)
+        if (standalone && display.shell) {
+            pixels::sky(g, viewport, dpi, isDark());
+            std::array<R,10> keys;
+            for(int i=0;i<10;++i) keys[i]=display.control(i);
+            pixels::handheld(g, display.body, dest, keys, pal, dpi,
+                session ? session->keys.load() | session->rapid.load() : 0, hot);
+        } else if (full && display.shell)
             drawScene(g, scene);
         else
-            g.fill(viewport, 0x101422, full ? 0.f : 10.f);
-        if (display.shell && !full) {
+            g.fill(viewport, 0x101422, full || standalone ? 0.f : 10.f);
+        if (display.shell && !full && !standalone) {
             if (!shellImage)
                 shellImage = loadArt(102, 1923, 818);
             if (!shellTexture)
@@ -1933,10 +1941,10 @@ struct Player final : ToolWindow {
         if (display.shell) {
             if (frame && !paused)
                 for (int i = 0; i < 10; i++) {
-                    R keyBox = full ? scene.control(i) : display.control(i);
+                    R keyBox = full && !standalone ? scene.control(i) : display.control(i);
                     buttons.emplace_back(100 + i, keyBox);
                     bool pressed = session && ((session->keys.load() | session->rapid.load()) & (1u << i));
-                    if (pressed || hot == 100 + i)
+                    if (!standalone && (pressed || hot == 100 + i))
                         g.fill(keyBox, pressed ? 0x19153b : 0xffffff, height(keyBox) * .4f,
                                pressed ? .38f : .16f);
                 }
@@ -2045,7 +2053,8 @@ struct Player final : ToolWindow {
                     text = macroStatus;
                 float span = std::min(w - 20, 48.f + float(text.size()) * 15.f);
                 auto badge = box((w - span) / 2, v - 37, span, 32);
-                g.fill(badge, 0, 8, .65f);
+                g.fill(badge, 0x102d38);
+                if(standalone)g.stroke(badge,pal.accent,0,2);
                 g.text(text, badge, error && !status.empty() ? 0xff9999 : 0xffffff, 14, true, true);
             }
             return;
@@ -2100,6 +2109,32 @@ struct Player final : ToolWindow {
 } player;
 } // namespace
 } // namespace gba
+void previewHandheld(const fs::path& folder) {
+    ComPtr<IWICImagingFactory> wic;
+    check(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)));
+    ComPtr<ID2D1Factory> factory;
+    check(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, factory.GetAddressOf()));
+    for (bool full : {false, true}) {
+        gba::Player preview;
+        preview.full = full;
+        preview.config.shell = true;
+        preview.w = 1120;
+        preview.v = 720;
+        preview.setTheme();
+        Pixels pixels(1120, 720);
+        ComPtr<IWICBitmap> bmp;
+        check(wic->CreateBitmap(pixels.w, pixels.h, GUID_WICPixelFormat32bppPBGRA, WICBitmapCacheOnLoad, &bmp));
+        ComPtr<ID2D1RenderTarget> target;
+        check(factory->CreateWicBitmapRenderTarget(bmp.Get(), RenderTargetProperties(), &target));
+        Canvas canvas(target.Get());
+        target->BeginDraw();
+        target->Clear(ColorF(preview.pal.bg));
+        preview.paint(canvas);
+        check(target->EndDraw());
+        check(bmp->CopyPixels(nullptr, pixels.w * 4, UINT(pixels.data.size()), pixels.data.data()));
+        saveFile(folder / (full ? L"immersive.png" : L"handheld.png"), png(pixels));
+    }
+}
 HWND gba::playerWindow() {
     return player.h;
 }

@@ -60,23 +60,23 @@ private val deck =
         KeyBox("切换槽位", 49.25f, 6f, 11.5f, 11.5f),
     )
 
-// Centers are percentages of the lower half. Sizes use the shorter side of that half.
+// Landscape positions follow the window, independent of the game viewport.
 private val compactDeck = listOf(
-    KeyBox("方向",9f,54f,30f,30f,240),
+    KeyBox("方向",11f,54f,34f,34f,240),
     KeyBox("L",9f,9f,28f,12f,512),
     KeyBox("R",91f,9f,28f,12f,256),
-    buttonA.copy(x=94.5f,y=44f,w=15f,h=15f),
-    buttonB.copy(x=87.5f,y=61f,w=15f,h=15f),
+    buttonA.copy(x=93f,y=48f,w=17f,h=17f),
+    buttonB.copy(x=83f,y=58f,w=17f,h=17f),
     KeyBox("Select",9f,83f,23f,10f,4),
     KeyBox("Start",91f,80f,23f,10f,8),
-    KeyBox("A连发",94.5f,25f,11f,12f,1024),
-    KeyBox("B连发",87.5f,25f,11f,12f,2048),
+    KeyBox("A连发",93f,26f,14f,14f,1024),
+    KeyBox("B连发",83f,36f,14f,14f,2048),
     KeyBox("菜单",9f,94f,18f,10f),
     KeyBox("快存",32f,7f,16f,11.5f),
     KeyBox("快读",68f,7f,16f,11.5f),
     KeyBox("切换槽位",50f,7f,11.5f,11.5f),
-    KeyBox("滤镜",15f,7f,14f,11.5f),
-    KeyBox("录制",85f,7f,14f,11.5f),
+    KeyBox("滤镜",23f,7f,14f,11.5f),
+    KeyBox("录制",77f,7f,14f,11.5f),
     KeyBox("横竖屏",9f,26f,13f,12f),
     KeyBox("倍速",91f,93f,18f,10f),
 )
@@ -192,7 +192,11 @@ internal fun GameDeck(
         val hinge = if (folding) hingeY(constraints.maxWidth, constraints.maxHeight) else 0f
         val deckTop = max(hinge, dockBottom)
         val density = androidx.compose.ui.platform.LocalDensity.current
-        val natural = if (folding) min(width, height - deckTop) / 100 else min(width / 200, height / 100)
+        // Anchor portrait controls to the bottom, reserving space only for the macro dock.
+        val reach = minOf(width, height * .65f, 520f * density.density)
+        val ratio = (height - deckTop) / (height - hinge)
+        val padTop = height - min(reach, height - dockBottom) / ratio
+        val natural = if (folding) min(reach, height - dockBottom) / 100 else min(width / 200, height / 100)
         // Keep the thumb reach comparable to a phone on large displays.
         val base = min(natural, 5.2f * density.density)
         val showTimer = recording && !edit
@@ -227,52 +231,11 @@ internal fun GameDeck(
             if (!edit && (hideKeys || id in hidden)) return@forEach
             if (idle && !edit && id != "菜单" && id != "滤镜" && id != "录制") return@forEach
             val scale = keySize(id) * base / 100
-            // Preserve the 3:2 display. Fit the standard controls into narrow side rails
-            // when possible, without shrinking touch targets on squarer tablets.
-            val rail = lcd.left.toFloat()
-            val side = compact && !folding && rail >= 24 * base
-            val w = if(side && b.mask !in 1..2) min(b.w,rail/base - 4)*scale else b.w * scale
-            val h = if(side && b.mask == 240) w else b.h * scale
-            // Use the side rails when they can fit a full key. Never move a custom binding.
-            val gap = base * 1.25f
-            val home = b.x * width / 100 - w / 2
-            // LCD controls are anchored inside the LCD instead of the side rails.
-            val onScreen = !folding && when(id) {
-                "切换槽位", "快存", "快读" -> true
-                "滤镜", "录制" -> compact
-                "Select", "Start" -> !compact
-                else -> false
-            }
-            val defaultY = when {
-                folding -> (hinge + (height - hinge) * b.y / 100) * 100 / height
-                onScreen -> (lcd.top + lcd.height * b.y / 100) * 100 / height
-                else -> b.y
-            }
-            val defaultX =
-                when {
-                    folding -> home
-                    onScreen -> lcd.left + lcd.width * b.x / 100 - w / 2
-                    side && b.mask == 1024 -> width-rail*.25f-w/2
-                    side && b.mask == 2048 -> width-rail*.75f-w/2
-                    compact && b.mask >= 1024 -> home
-                    side && b.mask == 1 -> width-w-1.5f*base
-                    side && b.mask == 2 -> lcd.right+1.5f*base
-                    side && b.x < 50 -> (rail-w)/2
-                    side -> width-(rail+w)/2
-                    compact && lcd.left >= w + 2*gap && b.x < 50 -> min(home,lcd.left-w-gap)
-                    compact && lcd.left >= w + 2*gap -> max(home,lcd.right+gap)
-                    b.mask in 1..2 || b.mask >= 1024 -> home
-                    lcd.left < w + 2 * gap -> home
-                    b.x < 50 -> min(home, lcd.left - w - gap)
-                    else -> max(home, lcd.right + gap)
-                }
-            val x =
-                (read(id + "x", (defaultX + w / 2) * 100 / width) * width / 100 - w / 2).coerceIn(
-                    0f,
-                    width - w,
-                )
+            val w = b.w * scale
+            val h = b.h * scale
+            val defaultY = if (folding) (padTop + (height - padTop) * b.y / 100) * 100 / height else b.y
+            val x = (read(id + "x", b.x) * width / 100 - w / 2).coerceIn(0f, width - w)
             // Saved positions always refer to the full lower shell, even when editing with the dock open.
-            val ratio = (height - deckTop) / (height - hinge)
             val savedY = read(id + "y", defaultY) * height / 100
             val center = if (deckTop > hinge) deckTop + (savedY - hinge) * ratio else savedY
             val floorY = if (deckTop > hinge) deckTop else 0f
@@ -283,7 +246,7 @@ internal fun GameDeck(
             val overlap = x + w > lcd.left && x < lcd.right && y + h > lcd.top && y < lcd.bottom
             val defaultTransparency = when {
                 flat -> if (overlap) 55f else 30f
-                onScreen -> if(compact) 52f else 75f
+                !folding && overlap && b.mask == 0 -> if (compact) 52f else 75f
                 overlap -> 50f
                 else -> 0f
             }

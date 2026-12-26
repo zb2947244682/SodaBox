@@ -79,8 +79,14 @@ class HomeActivity : ComponentActivity() {
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
         if (!hasFocus) clearPad?.invoke()
-        if (hasFocus && showBoot) androidx.core.view.WindowCompat.getInsetsController(window,window.decorView)
-            .hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        if (hasFocus) enterFullscreen()
+    }
+
+    private fun enterFullscreen() {
+        androidx.core.view.WindowCompat.getInsetsController(window, window.decorView).apply {
+            systemBarsBehavior = androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+        }
     }
 
     internal var gameInput: ((android.view.KeyEvent) -> Boolean)? = null
@@ -132,6 +138,8 @@ class HomeActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        androidx.core.view.WindowCompat.setDecorFitsSystemWindows(window, false)
+        enterFullscreen()
         television = nativeTv || getSharedPreferences("library", 0).getBoolean("tvLayout", false)
         if (television) {
             requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE

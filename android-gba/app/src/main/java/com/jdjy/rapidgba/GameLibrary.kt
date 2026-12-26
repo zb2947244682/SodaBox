@@ -675,7 +675,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     }
     Column(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().imePadding(),
         horizontalAlignment=Alignment.CenterHorizontally) {
-        Box(Modifier.widthIn(max=850.dp).fillMaxWidth()){ MintHeader(tab){showPlatform=true} }
+        Box(Modifier.fillMaxWidth()){ MintHeader(tab){showPlatform=true} }
         if(!settingsPage && !lobbyPage) {
             MintShelf(tab,games,last,ready,pending,error.ifEmpty{message},
                 if(incoming!=null)externalMessage else "", consume,
@@ -688,11 +688,11 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                     catalogLink=address
                     if(!ready)choose(startDownload=true)else downloadDialog=true
                 },refresh={generation++},manage={selected=it},launch=launch,navigate={tab=it}),
-                Modifier.widthIn(max=850.dp).fillMaxWidth().weight(1f))
+                Modifier.fillMaxWidth().weight(1f))
         } else {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(if (settingsPage) 420.dp else 320.dp),
-                modifier = Modifier.widthIn(max = if (settingsPage) 1080.dp else 1360.dp).fillMaxWidth().weight(1f),
+                modifier = Modifier.fillMaxWidth().weight(1f),
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
                 state = if (lobbyPage) lobbyList else settingsList,
                 contentPadding = PaddingValues(16.dp),
@@ -867,7 +867,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 }
             }
         }
-        Box(Modifier.widthIn(max=850.dp).fillMaxWidth()){
+        Box(Modifier.fillMaxWidth()){
             MintNav(tab){tab=it;settingGroup=0}
         }
     }

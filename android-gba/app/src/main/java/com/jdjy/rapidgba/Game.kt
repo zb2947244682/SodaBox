@@ -1527,14 +1527,8 @@ private fun GameViewport(portrait: Boolean?) {
     DisposableEffect(Unit) {
         val previous = activity.requestedOrientation
         val win = activity.window
-        val bars = WindowCompat.getInsetsController(win, win.decorView)
-        val behavior = bars.systemBarsBehavior
-        bars.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        bars.hide(WindowInsetsCompat.Type.systemBars())
         win.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         onDispose {
-            bars.show(WindowInsetsCompat.Type.systemBars())
-            bars.systemBarsBehavior = behavior
             win.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             activity.requestedOrientation = previous
         }

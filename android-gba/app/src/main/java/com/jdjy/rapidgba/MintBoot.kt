@@ -306,26 +306,12 @@ internal fun MintBoot(finish:()->Unit) {
     val dark=palette.dark
     val scene=remember(index,dark){bootImage(index,dark).asImageBitmap()}
     val progress=remember { mutableFloatStateOf(0f) }
-    val window=androidx.activity.compose.LocalActivity.current?.window
     LaunchedEffect(Unit) {
         val start=withFrameNanos { it }
         while(progress.floatValue<1f) {
             progress.floatValue=withFrameNanos { ((it-start)/1800000000f).coerceIn(0f,1f) }
         }
         finish()
-    }
-    DisposableEffect(window) {
-        val bars=window?.let { androidx.core.view.WindowCompat.getInsetsController(it,it.decorView) }
-        val types=androidx.core.view.WindowInsetsCompat.Type.systemBars()
-        val previous=bars?.systemBarsBehavior
-        bars?.systemBarsBehavior=androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-        bars?.hide(types)
-        onDispose {
-            if(window?.attributes?.flags?.and(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)==0) {
-                if(previous!=null) bars?.systemBarsBehavior=previous
-                bars?.show(types)
-            }
-        }
     }
     BoxWithConstraints(Modifier.fillMaxSize().background(palette.canvas).pointerInput(Unit) {
         awaitPointerEventScope { while(true) awaitPointerEvent().changes.forEach { it.consume() } }

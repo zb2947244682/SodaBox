@@ -88,7 +88,7 @@ internal fun TvSendPicker(games: List<Cartridge>, cancel: () -> Unit, send: (Sen
 }
 
 @Composable
-internal fun TvPause(immersive: Boolean, slot: Int, change: (Int) -> Unit, toggle: () -> Unit, pulse: (Int) -> Unit, run: (Int) -> Unit) {
+internal fun TvPause(immersive: Boolean, slot: Int, mapping: () -> Unit, change: (Int) -> Unit, toggle: () -> Unit, pulse: (Int) -> Unit, run: (Int) -> Unit) {
     Box(Modifier.fillMaxSize().background(palette.canvas.copy(.96f)), contentAlignment = Alignment.Center) {
         Column(Modifier.width(380.dp).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -99,7 +99,7 @@ internal fun TvPause(immersive: Boolean, slot: Int, change: (Int) -> Unit, toggl
             TvButton("快速保存到槽位 $slot") { run(1) }
             TvButton("读取槽位 $slot") { run(2) }
             TvButton("返回游戏库") { run(7) }
-            Label("手柄 X 快存，Y 快读。简易遥控器可在下方补按一次。", 14, sub)
+            TvButton("手柄映射",click=mapping)
             for ((name, bit) in listOf("Start" to 8, "Select" to 4, "B" to 2, "L" to 512, "R" to 256)) {
                 TvButton("按下 $name") { pulse(bit) }
             }

@@ -59,6 +59,7 @@ fun ConsoleTheme(
     val overlay = com.jdjy.overlay.rememberOverlay()
     val options = remember(overlay) { DeckOptions(context.applicationContext,overlay) }
     CompositionLocalProvider(LocalIdentity provides identity,
+        com.jdjy.controller.ControllerFont provides mintFont,
         androidx.compose.ui.platform.LocalConfiguration provides config, LocalDeckOptions provides options, LocalAppearance provides mode, LocalSetAppearance provides change,
         LocalMint provides colors, LocalGameColors provides remember(colors) {
             with(colors) {

@@ -264,6 +264,7 @@ internal fun DsGame(
         if (!s.busy && s.ready) show(if (s.menu.isEmpty()) "菜单" else "")
     }
     val track=tools.macros.track
+    com.jdjy.controller.WatchPads(s.controls)
     val dock=s.menu.isEmpty() && (track.capturing || track.items.any{it.visible} || track.playing>=0)
     BoxWithConstraints(Modifier.fillMaxSize().background(skin?.shell ?: Color(0xff182439)).displayCutoutPadding().padding(bottom=if(dock)48.dp else 0.dp).onSizeChanged { viewport = it }) {
         val g = remember(constraints,mode,positions,buttonScale,zoom) { DsGeometry(constraints.maxWidth.toFloat(),constraints.maxHeight.toFloat(),mode,positions,buttonScale,zoom) }
@@ -372,7 +373,10 @@ internal fun DsGame(
             track.stop();show("菜单");tools.tool="按键宏"
         }
     }
-    if (s.menu.isNotEmpty() && s.menu!="布局") ConsoleDialog(onDismissRequest = { show("") }, scrollContent = false) {
+    if (s.menu=="映射") com.jdjy.controller.MappingDialog(s.controls,{show("菜单")}) {
+        show("菜单")
+        tools.tool="按键宏"
+    } else if (s.menu.isNotEmpty() && s.menu!="布局") ConsoleDialog(onDismissRequest = { show("") }, scrollContent = false) {
         ConsolePanel {
             if(tools.tool.isNotEmpty()) {
                 Box(Modifier.weight(1f,fill=false)) {
@@ -381,7 +385,6 @@ internal fun DsGame(
             } else key(s.menu) {
                 com.jdjy.feedback.GameGrid(Modifier.weight(1f, fill=false).verticalScroll(rememberScrollState())) {
             when (s.menu) {
-                "映射" -> DsMapping(s.controls){show("菜单")}
                 "录制" -> {
                     Label("录制与分享",18,ink,true)
                     if (s.recording) MenuAction("停止录制",true) { s.request(DsAction.STOP) }

@@ -10,17 +10,16 @@ import java.io.File
 class NdsStandaloneTest {
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     @Test fun inputProfiles() {
-        val controls=DsControls(ctx)
-        val saved=controls.profiles
-        check(controls.reset(0)[0]==KeyEvent.KEYCODE_BUTTON_A)
-        check(controls.reset(1)[0]==KeyEvent.KEYCODE_Z)
+        val id = "pad:test."+java.util.UUID.randomUUID()
+        val controls = com.jdjy.controller.Controller(ctx,com.jdjy.controller.PadLayout.NDS,MacroTrack())
+        val saved = controls.bindings("keyboard")
+        check(controls.defaults(id)[KeyEvent.KEYCODE_BUTTON_A]=="A")
+        check(controls.defaults("keyboard")[KeyEvent.KEYCODE_Z]=="A")
         try {
-            val remap=controls.reset(0).toMutableList()
-            java.util.Collections.swap(remap,0,10)
-            controls.save(0,remap)
-            val restored=DsControls(ctx)
-            check(restored.profiles[0]==remap && restored.profiles[1]==saved[1])
-        } finally { controls.save(0,saved[0]) }
+            controls.bind(id,KeyEvent.KEYCODE_BUTTON_A,"X")
+            val restored = com.jdjy.controller.Controller(ctx,com.jdjy.controller.PadLayout.NDS,MacroTrack())
+            check(restored.bindings(id)[KeyEvent.KEYCODE_BUTTON_A]=="X" && restored.bindings("keyboard")==saved)
+        } finally { ctx.getSharedPreferences("input.nds",0).edit().remove(id).apply() }
         val m=MacroTrack()
         m.capture()
         m.sample(3072)

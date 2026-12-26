@@ -361,6 +361,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         ready = false
     }
     val tools = remember(session) { GbaTools(ctx) }
+    val pad = remember(tools) { com.jdjy.controller.Controller(ctx,com.jdjy.controller.PadLayout.GBA,tools.macros.track) }
     var capture by remember(session) { mutableStateOf<Boolean?>(null) }
     LaunchedEffect(session) {
         menuPage = 0
@@ -758,17 +759,18 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                             video?.resume()
                             val multiplier = if (heldSpeed) maxOf(speed, 2) else speed
                             val touch = keys.get()
-                            val mask = if (phase++ % 4 < 2) touch ushr 10 else 0
+                            val physical = hardware.get()
+                            val mask = if (phase++ % 4 < 2) (touch ushr 10) or ((physical ushr 16) and 3) else 0
                             val foreground = lifecycle.currentStateFlow.value.isAtLeast(Lifecycle.State.RESUMED)
                             if (!foreground || pause) {
                                 keys.set(0)
                                 hardware.set(0)
                             }
-                            val input = (touch and 1023) or hardware.get() or mask or remotePulse.get()
+                            val input = (touch and 1023) or (physical and 1023) or mask or remotePulse.get()
                             val buttons = if (pause || !foreground || sharing || choosingAudio) {
                                 tools.macros.track.stop()
                                 0
-                            } else if (link == null) tools.macros.track.sample(input) else input
+                            } else if (link == null) tools.macros.track.sample(input or pad.sequences.sample()) else input
                             val n = if (link != null) link.frame(buttons, frame, pcm) else
                                 Engine.frame(h, buttons, multiplier, frame, pcm)
                             if (link == null && tools.rewind && foreground)
@@ -991,13 +993,18 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             prefs.edit().putBoolean("portrait", portrait).apply()
         }
         val controlsEnabled = !deckOptions.opened && !choosingAudio && prompt == null && !sharing
-        if (controlsEnabled && !configure && !editing && tools.tool.isEmpty()) {
-            GameKeys(activity, hardware, pause, false) { key, down ->
+        if (controlsEnabled && !pause && !configure && !editing && tools.tool.isEmpty()) {
+            GameKeys(activity, hardware, pad, connection==null) { key, down ->
                 if (connection != null && key != "菜单") return@GameKeys
                 if (key == "倍速") heldSpeed = down
                 if (down)
                     when (key) {
                         "菜单" -> toggleMenu()
+                        "切换槽位" -> {
+                            slot = com.jdjy.feedback.nextSlot(slot)
+                            prefs.edit().putInt("gbaActiveSlot",slot).apply()
+                            msg = "即时存档 · 槽位 $slot"
+                        }
                         "锁定" -> speed = if (speed == 1) 2 else 1
                         "快存" -> command.set(1)
                         "快读" -> command.set(2)
@@ -1084,8 +1091,12 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             }
         }
         val pulseScope = rememberCoroutineScope()
-        if (tv && pause) {
-            TvPause(immersive, slot, { slot = it; prefs.edit().putInt("gbaActiveSlot", it).apply() }, {
+        if (configure && pause) com.jdjy.controller.MappingDialog(pad, { configure=false }) {
+            configure=false
+            tools.tool="按键宏"
+        }
+        if (tv && pause && !configure && tools.tool.isEmpty()) {
+            TvPause(immersive, slot, { configure = true }, { slot = it; prefs.edit().putInt("gbaActiveSlot", it).apply() }, {
                 immersive = !immersive
                 prefs.edit().putBoolean("tvImmersive", immersive).apply()
                 pause = false
@@ -1100,7 +1111,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                 if (cmd != 7) pause = false
             }
         }
-        if (!tv && pause && !editing) {
+        if (!tv && pause && !editing && !configure) {
             val connected = connection != null
             val pages = when {
                 connection?.online == true -> listOf("游戏", "房间成员")
@@ -1195,9 +1206,6 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                             }
                         }
                         ConsoleAction("返回菜单") { choosingFilter = false }
-                    } else if (configure) {
-                        ConsoleAction("完成映射", true) { configure = false }
-                        GameKeys(activity, hardware, true, true) { _, _ -> }
                     } else if (connected && page == 1) {
                         connection?.takeIf { it.host && it.online }?.let {
                             Label("房间 " + it.roomNumber + if (it.password.isEmpty()) " · 开放" else " · 密码 " + it.password, 16, ink, true)

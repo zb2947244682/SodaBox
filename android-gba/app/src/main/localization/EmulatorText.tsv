@@ -1271,3 +1271,31 @@ ZIP 中没有即时存档文件	No save states found in ZIP	ZIP に中断デー�
 还没有游戏。打开「设置 → 扫描游戏」，查找手机里的 NDS 和 ZIP。	No games yet. Open Settings → Scan for games to find NDS and ZIP files.	ゲームがありません。設定 → ゲーム検索で NDS と ZIP を探します。
 未找到游戏库外的 NDS 或 ZIP 文件。	No NDS or ZIP files found outside the library.	ライブラリ外に NDS や ZIP がありません。
 查找 NDS 和 ZIP，自动跳过游戏目录。扫描只列出文件，选中后才会导入。	Find NDS and ZIP files outside the library. Only selected files will be imported.	ゲームフォルダ以外の NDS と ZIP を探し、選んだファイルのみ取り込みます。
+游戏键	Game	ゲーム
+快捷操作	Shortcuts	ショートカット
+组合键	Combos	コンボ
+请按下要绑定的键，或推动一个摇杆方向。	Press a button or move a stick in one direction.	割り当てるボタンを押すかスティックを一方向に倒してください。
+确认改绑	Reassign	割り当て変更
+确认恢复当前设备默认映射	Reset this device to defaults	この機器の設定を初期化
+未检测到手柄，连接后可单独设置。	Connect a controller to set its bindings.	コントローラーを接続すると個別に設定できます。
+宏随游戏保存，可绑定已录制的宏。	Macros are saved per game. Bind a recording below.	マクロはゲームごとに保存されます。
+录制与管理宏	Record or edit macros	マクロの記録と編集
+新建组合键	New combo	コンボを追加
+点操作添加按键，点已绑定的按键解除。更改自动保存。	Select an action to add a binding. Tap a bound key to remove it. Changes save automatically.	操作を選んで追加し、割り当て済みのキーを押すと解除します。変更は自動保存されます。
+同一步内同时按下，步骤依次执行。空步骤表示松开等待。	Buttons in one step press together. Steps run in order. Leave a step empty to wait.	同じステップのボタンは同時に押されます。空のステップで待機します。
+组合键名称	Combo name	コンボ名
+单次执行	Play once	一度だけ実行
+按住最后一步	Hold last step	最後の入力を維持
+按住	Hold	長押し
+帧	frames	フレーム
+插入下一步	Insert step	次のステップ
+删除此步	Remove step	ステップを削除
+请输入不重复的名称	Enter a unique name	別の名前を入力してください
+请选择按键，按住模式的最后一步不能为空	Select buttons. Hold mode needs a nonempty last step.	最後に押すボタンを選択してください
+保存组合键	Save combo	コンボを保存
+确认删除并解除绑定	Delete and unbind	削除して割り当てを解除
+删除组合键	Delete combo	コンボを削除
+A 连发	Turbo A	A 連射
+B 连发	Turbo B	B 連射
+左摇杆	Left stick	左スティック
+右摇杆	Right stick	右スティック

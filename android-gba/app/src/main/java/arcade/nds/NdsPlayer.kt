@@ -88,7 +88,7 @@ class NdsPlayer : ComponentActivity() {
         Toast.makeText(this, com.jdjy.feedback.uiText(text), Toast.LENGTH_LONG).show()
 
     override fun onPause() {
-        running?.apply { foreground = false; releaseInput() }
+        running?.apply { foreground = false; controls.clear(); releaseInput() }
         super.onPause()
     }
 
@@ -108,7 +108,7 @@ class NdsPlayer : ComponentActivity() {
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val s = running
         if (s != null && s.menu.isEmpty() && s.foreground && event.action != KeyEvent.ACTION_MULTIPLE &&
-            s.controls.input(s,s.controls.profile(event),event.keyCode,event.action == KeyEvent.ACTION_DOWN,event.deviceId))
+            s.controls.key(event))
             return true
         return super.dispatchKeyEvent(event)
     }
@@ -116,7 +116,7 @@ class NdsPlayer : ComponentActivity() {
     override fun onGenericMotionEvent(event: MotionEvent): Boolean {
         val s = running
         if (s != null && s.menu.isEmpty() && s.foreground && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
-            s.controls.motion(s,event)
+            s.controls.motion(event)
             return true
         }
         return super.onGenericMotionEvent(event)

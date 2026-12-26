@@ -45,7 +45,7 @@ internal class DsSession(private val activity: Activity, val game: Cartridge) {
     val keys = AtomicInteger()
     val tools = com.jdjy.feedback.GbaTools(activity,nds=true)
     val feedback = com.jdjy.feedback.GbaFeedback(activity)
-    val controls = DsControls(activity)
+    val controls = dsControls(activity)
     val hardware = AtomicInteger()
     @Synchronized fun hardwareInput(value:Int) {
         pendingKeys = pendingKeys or (value and 4095 and hardware.get().inv())
@@ -275,7 +275,7 @@ internal class DsSession(private val activity: Activity, val game: Cartridge) {
                 synchronized(this@DsSession) {
                     val pad = hardware.get()
                     val repeat = pad ushr 16 and 3
-                    pressed = tools.macros.track.sample((keys.get() or (pad and 4095) or pendingKeys or repeat) and (if(count and 2==0)-1 else (rapid or repeat).inv()))
+                    pressed = tools.macros.track.sample((keys.get() or (pad and 4095) or pendingKeys or repeat or controls.sequences.sample()) and (if(count and 2==0)-1 else (rapid or repeat).inv()))
                     stylus = if (pendingTouch >= 0) pendingTouch else touch.get()
                     pendingKeys = 0
                     pendingTouch = -1

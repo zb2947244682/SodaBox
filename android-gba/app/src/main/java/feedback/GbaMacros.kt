@@ -7,9 +7,11 @@ import org.json.JSONObject
 
 internal data class KeyMacro(val name: String, val keys: List<Int>, val loop: Boolean = false,
     val visible: Boolean = true, val x: Float = .5f, val y: Float = .42f,
-    val wideX: Float = .5f, val wideY: Float = .12f)
+    val wideX: Float = .5f, val wideY: Float = .12f, val uid: String = java.util.UUID.randomUUID().toString())
 
 internal class MacroTrack {
+    var scope = ""
+        internal set
     private val recording = ArrayList<Int>()
     var capturing by mutableStateOf(false)
         private set
@@ -69,6 +71,7 @@ internal class Macros(private val prefs: SharedPreferences) {
 
     fun load(id: String) {
         key = "macro-$id"
+        track.scope = id
         val rows = JSONArray(prefs.getString(key, "[]"))
         track.replace((0 until minOf(rows.length(), 12)).map { i ->
             val row = rows.getJSONObject(i)
@@ -76,7 +79,8 @@ internal class Macros(private val prefs: SharedPreferences) {
             require(frames.length() in 1..1800)
             KeyMacro(row.getString("name"), List(frames.length()) { frames.getInt(it) and 4095 },
                 row.getBoolean("loop"), row.getBoolean("visible"), row.getDouble("x").toFloat(),
-                row.getDouble("y").toFloat(), row.getDouble("wideX").toFloat(), row.getDouble("wideY").toFloat())
+                row.getDouble("y").toFloat(), row.getDouble("wideX").toFloat(), row.getDouble("wideY").toFloat(),
+                row.optString("uid", "$id.$i"))
         })
     }
 
@@ -84,7 +88,7 @@ internal class Macros(private val prefs: SharedPreferences) {
         require(next.size <= 12)
         val rows = JSONArray()
         next.forEach {
-            rows.put(JSONObject().put("name", it.name).put("keys", JSONArray(it.keys))
+            rows.put(JSONObject().put("uid", it.uid).put("name", it.name).put("keys", JSONArray(it.keys))
                 .put("loop", it.loop).put("visible", it.visible)
                 .put("x", it.x.toDouble()).put("y", it.y.toDouble())
                 .put("wideX", it.wideX.toDouble()).put("wideY", it.wideY.toDouble()))

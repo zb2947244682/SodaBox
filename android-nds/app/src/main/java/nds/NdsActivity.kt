@@ -94,7 +94,7 @@ class NdsActivity : ComponentActivity() {
     }
 
     override fun onPause() {
-        running?.apply { foreground = false; releaseInput() }
+        running?.apply { foreground = false; controls.clear(); releaseInput() }
         if(running?.ready==true)dsPrefs.edit().putBoolean("interrupted",true).apply()
         updates.pause()
         super.onPause()
@@ -110,14 +110,14 @@ class NdsActivity : ComponentActivity() {
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
         val s=running
         if(s!=null && s.menu.isEmpty() && s.foreground && event.action!=KeyEvent.ACTION_MULTIPLE &&
-            s.controls.input(s,s.controls.profile(event),event.keyCode,event.action==KeyEvent.ACTION_DOWN,event.deviceId)) return true
+            s.controls.key(event)) return true
         return super.dispatchKeyEvent(event)
     }
 
     override fun onGenericMotionEvent(event:android.view.MotionEvent):Boolean {
         val s=running
         if(s!=null && s.menu.isEmpty() && s.foreground && event.isFromSource(android.view.InputDevice.SOURCE_JOYSTICK)){
-            s.controls.motion(s,event)
+            s.controls.motion(event)
             return true
         }
         return super.onGenericMotionEvent(event)

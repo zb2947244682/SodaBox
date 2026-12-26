@@ -22,7 +22,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('core', 'gba')][string]$App,
-    [ValidateSet('nds','psp','ps2','nes','psx','sfc','ps3')][string]$Plugin,
+    [ValidateSet('psp','ps3')][string]$Plugin,
     [string]$OutputDir = 'E:\Soda',
     [string]$SigningDir = 'E:\FOL\signing\android'
 )

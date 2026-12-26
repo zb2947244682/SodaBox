@@ -54,7 +54,7 @@ private suspend fun catalog():Map<String,CoreRelease> {
     fetch("cores.json",65536) { data,n,_ -> bytes.write(data,0,n) }
     val json=JSONObject(bytes.toString("UTF-8"))
     return buildMap {
-        for(p in platforms.filterIsInstance<LocalPlatform>()) {
+        for(p in platforms.filterIsInstance<LocalPlatform>().filter { it.id in CorePlugin.optional }) {
             val item=json.optJSONObject(p.id) ?: continue
             val release=CoreRelease(item.getLong("code"),item.getString("version"),
                 item.getLong("bytes"),item.getString("sha256"))
@@ -69,7 +69,7 @@ private suspend fun catalog():Map<String,CoreRelease> {
 // The catalog supplies display metadata only. Trust the installed host's signing identity.
 @Suppress("DEPRECATION")
 private suspend fun downloadCore(ctx:Context,id:String,release:CoreRelease,progress:(Int)->Unit):File {
-    require(platforms.filterIsInstance<LocalPlatform>().any { it.id==id })
+    require(id in CorePlugin.optional)
     val dir=File(ctx.cacheDir,"received-apks").apply { mkdirs() }
     val temp=File.createTempFile("plugin-", ".apk",dir)
     try {
@@ -156,7 +156,7 @@ internal fun CoreManager(first:String?=null,close:()->Unit) {
                     Column(Modifier.weight(1f)) {
                         Label(id.uppercase()+" · "+p.core,16,ink,true)
                         if(p==PS3) Label("实验性",13,sub)
-                        val version=local?.let { "v"+it.version } ?: mintText("未安装核心")
+                        val version=if(id !in CorePlugin.optional) mintText("内置") else local?.let { "v"+it.version } ?: mintText("未安装核心")
                         Label(reason ?: if(update && remote!=null) version+" → v"+remote.version+
                             " · %.1f MB".format(remote.size/1048576.0) else version,13,sub)
                     }

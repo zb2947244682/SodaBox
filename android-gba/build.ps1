@@ -3,8 +3,8 @@
     # 统一输出目录。Release 会签名后发布到此处，Debug 只构建。
     [string]$OutputDir='E:\Soda',
     [ValidateSet('Auto','App','Cores')][string]$Target='Auto',
-    [ValidateSet('nds','psp','ps2','nes','psx','sfc','ps3')]
-    [string[]]$Core=@('nds','psp','ps2','nes','psx','sfc','ps3'),
+    [ValidateSet('psp','ps3')]
+    [string[]]$Core=@('psp','ps3'),
     [switch]$ForceCores
 )
 $ErrorActionPreference='Stop'
@@ -14,10 +14,6 @@ function Get-CoreFingerprint([string]$Id) {
     $inputs = @('build.gradle.kts','settings.gradle.kts','gradle.properties','gradle',
         'plugins/build.gradle.kts','plugins/src/main',"plugins/src/$Id","plugins/src/$Variant")
     if ($Variant -eq 'Release') { $inputs += '../tools/publish-apk.ps1' }
-    if ($Id -eq 'nds') {
-        $inputs += @('ndscore/build.gradle.kts','ndscore/src',
-            '../android-core/app/src/main/cpp/filters.c','../android-core/app/src/main/cpp/window_yuv.c')
-    }
     $lines = foreach ($path in $inputs) {
         if (Test-Path -LiteralPath $path) {
             foreach ($file in (Get-ChildItem -LiteralPath $path -File -Recurse -Force | Sort-Object FullName)) {

@@ -292,8 +292,12 @@ struct Player final : ToolWindow {
         auto root = dataDir() / L"Arcade";
         if (test)
             root = fs::temp_directory_path() / (L"SodaTest-" + to_wstring(GetCurrentProcessId()));
-        auto module = test ? modules::install(id, modules::read(modules::bundled(id)), root / "core")
-                           : modules::current(id);
+        fs::path module;
+        if (!modules::optionalCore(id))
+            module = modules::install(id, modules::embedded(id), root / "Embedded" / id);
+        else
+            module = test ? modules::install(id, modules::read(modules::bundled(id)), root / "core")
+                          : modules::current(id);
         auto sys = id == L"PSP" ? module.parent_path() : root / "System" / id;
         auto saves = root / "Save" / id;
         fs::create_directories(sys);

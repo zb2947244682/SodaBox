@@ -188,6 +188,7 @@ struct Arcade {
     void state() {
         wstring data = L"state\t" + shelf.root.wstring() + L"\t" + LITEBOX_VERSION_WIDE;
         for (auto& [id, code] : modules::ids) {
+            if (!modules::optionalCore(id)) continue;
             auto file=modules::current(id);
             if(!file.empty()) data+=L"\n+"+id+L"\t"+file.parent_path().filename().wstring();
         }
@@ -198,7 +199,7 @@ struct Arcade {
     bool installing{};
     std::jthread installer;
     void install(const wstring& id,fs::path source,fs::path playAfter={}) {
-        need(modules::ids.contains(id));
+        need(modules::optionalCore(id));
         if(installing){send(L"error\t请等待当前核心安装完成");return;}
         installing=true;
         send(L"progress\t"+id+L"\t0");
@@ -280,7 +281,7 @@ struct Arcade {
         } else {
             need(formats.contains(id));
             if (op == L"play") {
-                if(id!=L"GBA" && modules::current(id).empty()){
+                if(modules::optionalCore(id) && modules::current(id).empty()){
                     need(shelf.games.contains({id,value}));
                     auto package=modules::bundled(id);
                     install(id,fs::exists(package)?package:fs::path{},value);
@@ -291,6 +292,7 @@ struct Arcade {
                     send(L"played\t" + value);
                 return;
             } else if (op == L"core") {
+                need(modules::optionalCore(id));
                 auto p=pick(window,false,L"*.sodacore");
                 if(!p.empty())install(id,p);
                 return;

@@ -12,14 +12,22 @@ internal class CorePlugin private constructor(
     val id:String, private val apk:String, val version:String, val code:Long, private val revision:String
 ) {
     companion object {
+        val optional = setOf("psp","ps3")
         fun installed(ctx:Context,id:String):CorePlugin? = try {
             val pm=ctx.packageManager
+            if(id !in optional) {
+                require(id in setOf("nds","nes","ps2","psx","sfc"))
+                val host=pm.getPackageInfo(ctx.packageName,0)
+                CorePlugin(id,ctx.applicationInfo.sourceDir,host.versionName.orEmpty(),host.longVersionCode,
+                    "host-"+host.longVersionCode+"-"+host.lastUpdateTime)
+            } else {
             val pkg="com.jdjy.arcade.core.$id"
             val info=pm.getPackageInfo(pkg,PackageManager.GET_META_DATA)
             val app=requireNotNull(info.applicationInfo)
             check(app.enabled && pm.checkSignatures(ctx.packageName,pkg)==PackageManager.SIGNATURE_MATCH)
             check(app.metaData?.getInt("com.jdjy.arcade.CORE_API")==1)
             CorePlugin(id,app.sourceDir,info.versionName.orEmpty(),info.longVersionCode,"${info.longVersionCode}-${info.lastUpdateTime}")
+            }
         } catch(_:PackageManager.NameNotFoundException) { null }
           catch(_:IllegalStateException) { null }
     }

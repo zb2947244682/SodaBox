@@ -15,6 +15,17 @@ inline constexpr size_t limit = 384u << 20;
 inline const std::map<wstring, wstring> ids{{L"NES", L"nes"}, {L"NDS", L"nds"}, {L"SFC", L"sfc"},
                                             {L"PSX", L"psx"}, {L"PSP", L"psp"}, {L"PS2", L"ps2"},
                                             {L"PS3", L"ps3"}};
+inline bool optionalCore(const wstring& id) { return id == L"PSP" || id == L"PS3"; }
+inline Bytes embedded(const wstring& id, HMODULE exe = nullptr) {
+    need(!optionalCore(id));
+    auto name = ids.at(id) + L"_sodacore";
+    auto resource = FindResourceW(exe, name.c_str(), RT_RCDATA);
+    need(resource != nullptr);
+    auto size = SizeofResource(exe, resource);
+    auto bytes = static_cast<const BYTE*>(LockResource(LoadResource(exe, resource)));
+    need(bytes && size > 96 && size <= limit);
+    return Bytes(bytes, bytes + size);
+}
 inline fs::path folder(const wstring& id) {
     return dataDir() / L"Arcade" / L"Cores" / ids.at(id);
 }
@@ -39,6 +50,7 @@ inline fs::path current(const wstring& id) {
     return fs::is_regular_file(path) ? path : fs::path{};
 }
 inline void remove(const wstring& id) {
+    need(optionalCore(id));
     auto dir = folder(id);
     if (!fs::exists(dir))
         return;
@@ -120,6 +132,8 @@ inline fs::path install(const wstring& id, Bytes data, fs::path base = {}) {
     archive_read_support_format_zip(packed);
     need(archive_read_open_memory(packed, signedPart.data(), signedPart.size()) == ARCHIVE_OK);
     auto dir = base / tag;
+    if (!optionalCore(id) && fs::is_regular_file(dir / "core.dll"))
+        return dir / "core.dll";
     fs::create_directories(base);
     auto stage =
         base / (L"stage-" + to_wstring(GetCurrentProcessId()) + L"-" + to_wstring(GetTickCount64()));
@@ -173,7 +187,7 @@ inline fs::path install(const wstring& id, Bytes data, fs::path base = {}) {
     return dir / "core.dll";
 }
 inline void launch(const wstring& id, const fs::path& rom) {
-    need(ids.contains(id) && !current(id).empty() && !rom.empty());
+    need(ids.contains(id) && (!optionalCore(id) || !current(id).empty()) && !rom.empty());
     auto exe = executable();
     wstring cmd = L"\"" + exe.wstring() + L"\" --run-core " + id + L" \"" + rom.wstring() + L"\" " +
                   to_wstring(theme);

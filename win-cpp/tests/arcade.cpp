@@ -42,10 +42,15 @@ int wmain(int argc, wchar_t** argv) {
             blocked = true;
         }
         need(blocked);
-        if(argc==2){
+        auto exe = fs::absolute(argv[0]).parent_path() / L"RapidGBA.exe";
+        {
+            auto app=LoadLibraryExW(exe.c_str(),nullptr,LOAD_LIBRARY_AS_DATAFILE);
+            need(app!=nullptr);
+            Finally release{[&]{FreeLibrary(app);}};
             for(auto& [id,code]:modules::ids){
-                auto pack=fs::path(argv[1])/(code+L".sodacore");
-                auto bytes=modules::read(pack);
+                if(modules::optionalCore(id) && argc!=2) continue;
+                auto bytes=modules::optionalCore(id)?modules::read(fs::path(argv[1])/(code+L".sodacore")):
+                    modules::embedded(id,app);
                 auto dll=modules::install(id,bytes,dir/id);
                 need(fs::is_regular_file(dll));
                 bytes[bytes.size()/2]^=1;
@@ -56,7 +61,6 @@ int wmain(int argc, wchar_t** argv) {
             }
         }
         std::cout<<"Library filters and persistence OK"<<std::endl;
-        auto exe = fs::absolute(argv[0]).parent_path() / L"RapidGBA.exe";
         auto cmd = L"\"" + exe.wstring() + L"\" \"" + file.wstring() + L"\"";
         STARTUPINFO startup{};
         startup.cb = sizeof(startup);

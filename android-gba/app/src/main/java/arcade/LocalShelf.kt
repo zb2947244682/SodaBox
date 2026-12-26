@@ -115,7 +115,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                             PixelText("汽水游戏厅-"+platform.id.uppercase()+"核心.apk",14,accent,literal=true)
                             MintButton("核心管理",fill=mint) { manage=true }
                         }
-                    } else PixelText(platform.core+" · v"+plugin?.version,13,accent)
+                    } else PixelText(platform.core+" · "+(if(platform.id in CorePlugin.optional) "v"+plugin?.version else mintText("内置")),13,accent)
                     if(platform==PS3) Label("实验性支持，需要 Vulkan。请在 PS3 目录放入官方 PS3UPDAT.PUP，首次加载可能需要数分钟。",14,sub)
                     if(platform==PSX) Label("多轨游戏请将 CUE 和所有 BIN 放在同一目录，再打开 CUE。",14,sub)
                     val folder = tree

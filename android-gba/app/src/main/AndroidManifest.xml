@@ -1,11 +1,8 @@
 <manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- NDS is loaded only on supported 64-bit devices running API 33+. -->
+    <uses-sdk tools:overrideLibrary="com.jdjy.ndscore"/>
     <queries>
-        <package android:name="com.jdjy.arcade.core.nds"/>
         <package android:name="com.jdjy.arcade.core.psp"/>
-        <package android:name="com.jdjy.arcade.core.ps2"/>
-        <package android:name="com.jdjy.arcade.core.nes"/>
-        <package android:name="com.jdjy.arcade.core.psx"/>
-        <package android:name="com.jdjy.arcade.core.sfc"/>
         <package android:name="com.jdjy.arcade.core.ps3"/>
     </queries>
     <uses-feature android:name="android.software.leanback" android:required="false"/>

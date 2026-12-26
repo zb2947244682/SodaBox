@@ -28,6 +28,15 @@ val prepareNdsRuntime = tasks.register<Sync>("prepareNdsRuntime") {
     exclude("shared/LocalSendDialog.kt")
     into(layout.buildDirectory.dir("generated/arcade/nds"))
 }
+val builtInAssets = listOf("ps2","nes","psx","sfc")
+val prepareBuiltinCores = tasks.register<Sync>("prepareBuiltinCores") {
+    for (id in builtInAssets) {
+        from(rootProject.file("plugins/src/$id/assets")) {
+            eachFile { if (path.startsWith("licenses/")) path = "licenses/$id/" + path.removePrefix("licenses/") }
+        }
+    }
+    into(layout.buildDirectory.dir("generated/arcade/builtin"))
+}
 if (packaging) {
     val digest = MessageDigest.getInstance("SHA-256")
     val inputs = rootProject.fileTree(".") {
@@ -36,6 +45,8 @@ if (packaging) {
             "vendor/zui/**")
     }.files.toMutableSet()
 
+    inputs.addAll(rootProject.fileTree("ndscore") { include("src/**","build.gradle.kts") }.files)
+    for (id in builtInAssets) inputs.addAll(rootProject.fileTree("plugins/src/$id/assets").files)
     inputs.addAll(runtimeSupport.files)
     inputs.addAll(rootProject.fileTree("../android-core/app/src/main/cpp") { include("filters.c","window_yuv.c") }.files)
     val root = rootProject.projectDir
@@ -65,11 +76,12 @@ if (packaging) {
     }
 }
 
-tasks.named("preBuild") { dependsOn(prepareNdsRuntime) }
+tasks.named("preBuild") { dependsOn(prepareNdsRuntime,prepareBuiltinCores) }
 android {
     sourceSets.getByName("main").kotlin.srcDir(layout.buildDirectory.dir("generated/arcade/nds").get().asFile)
     sourceSets.getByName("main").assets.srcDir("src/main/localization")
     sourceSets.getByName("main").assets.srcDir("src/main/receiptAssets")
+    sourceSets.getByName("main").assets.srcDir(layout.buildDirectory.dir("generated/arcade/builtin").get().asFile)
     namespace = "com.jdjy.rapidgba"
     compileSdk = 37
     ndkVersion = "28.2.13676358"
@@ -92,6 +104,7 @@ android {
     }
 }
 dependencies {
+    implementation(project(":ndscore"))
     implementation(files("libs/libretrodroid-0.13.2.aar"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.service)

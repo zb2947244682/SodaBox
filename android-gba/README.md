@@ -4,15 +4,15 @@
 
 ## 分开构建与增量发布
 
-在本目录使用 PowerShell。默认 Auto 构建主包并检查所有插件，主包只内置 GBA。主包与核心分别签名，按需分发。
+在本目录使用 PowerShell。默认 Auto 构建主包并检查 PSP 和 PS3 插件，主包内置 GBA、NDS、PS2、NES、PSX、SFC。主包与核心分别签名，按需分发。
 
 | 需求 | 命令 |
 | --- | --- |
 | 日常发布，自动补齐缺失或变化的核心 | `.\build.ps1 -Variant Release` |
 | 只打主包，完全跳过插件 | `.\build.ps1 -Variant Release -Target App` |
 | 只检查和发布核心 | `.\build.ps1 -Variant Release -Target Cores` |
-| 仅检查指定核心 | `.\build.ps1 -Variant Release -Target Cores -Core nes,sfc` |
-| 强制重新生成指定插件的发布包 | `.\build.ps1 -Variant Release -Target Cores -Core nds -ForceCores` |
+| 仅检查指定核心 | `.\build.ps1 -Variant Release -Target Cores -Core psp,ps3` |
+| 强制重新生成指定插件的发布包 | `.\build.ps1 -Variant Release -Target Cores -Core psp -ForceCores` |
 
 首次构建或清除 build/core-cache 后会重新检查并建立缓存。脚本按构建类型和平台分别记录源文件、共用构建配置及 APK 的 SHA-256。命中缓存时跳过对应的 Gradle 任务与签名，已发布 APK 的修改时间保持不变。更换本机工具链或签名环境后使用 `-ForceCores` 刷新。发布新版核心时更新 对应的 `plugins/src/<平台>/version.properties` 中的 code 和 name，其他平台版本不变。仅构建插件不会推进主程序版本号。
 
@@ -26,7 +26,7 @@ Release 的插件在输出目录的「游戏厅核心」子目录。Debug 直接
 
 ## 核心安装
 
-主包只内置 GBA。从「我的 → 核心管理」或平台选择菜单中可检查更新、下载安装插件。下载期间保持面板打开，首次安装按系统提示授权。也可手动安装输出目录下的「游戏厅核心」APK，旧版升级用户也需要安装对应插件。请使用同一签名的主包和插件，调试版与发布版不能混用。插件没有桌面入口，返回游戏厅后自动识别，可在系统应用管理中卸载。NDS 需要 Android 13 或更高版本。
+主包内置 GBA、NDS、PS2、NES、PSX、SFC，随应用升级。旧版对应的独立插件会被忽略，可自行卸载，游戏与存档目录保持不变。仅 PSP 和 PS3 需要从「我的 → 核心管理」安装或更新。也可手动安装相同签名的插件 APK。插件没有桌面入口。NDS 需要 Android 13 或更高版本。
 
 NES 使用 FCEUmm（NES、UNF、UNIF），SFC 使用 bsnes（SFC、SMC），PSX 使用 PCSX ReARMed。多文件光盘建议使用统一根目录，保留 CUE 引用的轨道文件。PS3 的 RPCS3 插件仅供实验，需要 Vulkan 和自备的系统固件 `/EGAME/PS3/PS3UPDAT.PUP`，尚未验证实机游戏兼容性。安装包不提供游戏和固件。
 
@@ -40,7 +40,7 @@ NES 使用 FCEUmm（NES、UNF、UNIF），SFC 使用 bsnes（SFC、SMC），PSX 
 
 ## PSP 和 PS2
 
-两者需要 64 位 ARM 或 x86 和 OpenGL ES 3，核心分别由对应插件提供。使用自备游戏，放在对应目录第一层，然后点扫描。PSP 使用 PPSSPP，支持 ISO、CSO、PBP、CHD、ELF。PS2 使用 Play!，支持 ISO、CHD、CSO、ISZ、ELF。共享后缀从文件管理器打开时，先选择平台。能识别镜像格式不代表每款游戏都兼容。
+两者需要 64 位 ARM 或 x86 和 OpenGL ES 3，PSP 使用独立插件，PS2 随主包提供。使用自备游戏，放在对应目录第一层，然后点扫描。PSP 使用 PPSSPP，支持 ISO、CSO、PBP、CHD、ELF。PS2 使用 Play!，支持 ISO、CHD、CSO、ISZ、ELF。共享后缀从文件管理器打开时，先选择平台。能识别镜像格式不代表每款游戏都兼容。
 
 使用统一根目录时直接读取文件，存档位于对应平台的 Saves 下。单独授权目录的镜像会临时复制到应用缓存，存档位于应用私有目录，卸载前注意备份。导入同名游戏会中止，不覆盖旧文件。按返回键打开菜单，可切换槽位、快存快读、隐藏触控、录制按键宏或设置手柄映射。即时存档空间占用较大，建议优先使用游戏内存档。PS2 对性能和驱动要求较高。
 

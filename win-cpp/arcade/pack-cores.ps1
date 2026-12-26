@@ -2,14 +2,14 @@
 param([string]$Output='E:\Soda', [string[]]$Platforms=@('NES','NDS','SFC','PSX','PSP','PS2','PS3'))
 $ErrorActionPreference='Stop'
 $root=Join-Path $PSScriptRoot '../build/cores'
-$dest=Join-Path $Output '游戏厅核心/win64'
-New-Item -ItemType Directory -Path $dest -Force |Out-Null
 $public=(Get-Content "$PSScriptRoot/release-key.txt" -Raw).Trim()
 $key=[Security.Cryptography.CngKey]::Open('SodaBox.Windows.Arcade.Release')
 $signer=[Security.Cryptography.ECDsaCng]::new($key)
 if([Convert]::ToHexString($key.Export([Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)) -cne $public){throw '签名密钥不匹配'}
 $defs=Get-Content "$PSScriptRoot/sources.json" -Raw|ConvertFrom-Json -AsHashtable
 foreach($id in $Platforms) {
+    $dest=if($id -in 'PSP','PS3'){Join-Path $Output '游戏厅核心/win64'}else{Join-Path $PSScriptRoot 'embedded'}
+    New-Item -ItemType Directory -Path $dest -Force |Out-Null
     $item=$defs[$id]
     if(!$item){throw "未知平台 $id"}
     $src="$root/$($item.folder)"

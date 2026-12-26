@@ -11,7 +11,7 @@ android {
     }
     flavorDimensions += "system"
     productFlavors {
-        for (id in listOf("nds","psp","ps2","nes","psx","sfc","ps3")) {
+        for (id in listOf("psp","ps3")) {
             create(id) {
                 dimension = "system"
                 val version = Properties().apply {
@@ -21,10 +21,7 @@ android {
                 versionName = version.getProperty("name")
                 applicationId = "com.jdjy.arcade.core.$id"
                 manifestPlaceholders["coreLabel"] = "汽水游戏厅 · "+id.uppercase()+" 核心"
-                if (id=="nds") minSdk = 33
             }
         }
     }
 }
-
-dependencies { add("ndsImplementation", project(":ndscore")) }

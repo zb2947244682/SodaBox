@@ -42,6 +42,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
     var busy by remember { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     var conflict by remember { mutableStateOf<Pair<String,CompletableDeferred<Boolean>>?>(null) }
+    val layout = rememberCardLayout()
     val grid = rememberLazyGridState()
     val folderPicker = rememberLauncherForActivityResult(OpenDocumentTree()) { uri ->
         if (uri != null) {
@@ -103,7 +104,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
             }
             MintButton(platform.id.uppercase()+" ▾") { if(!busy) choosing=true }
         }
-        LazyVerticalGrid(GridCells.Adaptive(if(tv) 208.dp else 145.dp),state=grid,
+        LazyVerticalGrid(if(layout.single) GridCells.Fixed(1) else GridCells.Adaptive(if(tv) 208.dp else 145.dp),state=grid,
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item(span={ GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
@@ -134,6 +135,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                             Box(Modifier.weight(1f)) {
                                 com.zui.compose.ZuiInput(query,{query=it},Modifier.fillMaxWidth(),placeholder=mintText("搜游戏"))
                             }
+                            LayoutButton(layout)
                             MintButton("扫描游戏",icon="find") { if (!busy) { message=""; refresh++ } }
                         }
                     }
@@ -158,7 +160,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
             items(shown,key={it.uri.toString()}) { game ->
                 val title = game.name.substringBeforeLast('.')
                 var focused by remember { mutableStateOf(false) }
-                Column(Modifier.onFocusChanged { focused=it.isFocused }.mintClick(if(focused) butter else panel) {
+                GameCardFrame(Modifier.onFocusChanged { focused=it.isFocused }.mintClick(if(focused) butter else panel) {
                     if(!busy && CorePlugin.installed(context,platform.id)==null) {
                         plugin=null
                         scope.launch { grid.scrollToItem(0) }
@@ -167,12 +169,13 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                         prefs.edit().putString("last",last).apply()
                         context.startActivity(platform.launch(context,requireNotNull(tree),game))
                     }
-                }) {
+                }, platform.id.uppercase(),layout.single,{
                     CartridgeCover(remember(game.name){mintCover(game.name,title)},Modifier.fillMaxWidth())
-                    PixelText("本地导入",12,sub,Modifier.padding(start=9.dp,top=6.dp))
-                    PixelText(title,16,if(focused) deep else ink,Modifier.padding(9.dp),true,2,true)
+                }) {
+                    CardTag("本地导入")
+                    PixelText(title,16,if(focused) deep else ink,Modifier,true,2,true)
                     PixelText(if(plugin==null) "未安装核心" else if(game.uri.toString()==last)"继续游戏" else "启动",14,if(focused) deep else accent,
-                        Modifier.padding(start=9.dp,bottom=10.dp))
+                        Modifier)
                 }
             }
         }

@@ -119,29 +119,37 @@ private fun ShelfSearch(query:String,change:(String)->Unit){
 }
 
 @Composable
-private fun GameHeading(name:String,more:String="",action:()->Unit={}){
+private fun GameHeading(layout:CardLayout,name:String,more:String="",action:()->Unit={}){
     Row(Modifier.fillMaxWidth().heightIn(min=36.dp),verticalAlignment=Alignment.CenterVertically){
         PixelText(name,17,ink,Modifier.weight(1f),true)
         if(more.isNotEmpty()) Box(Modifier.mintClick(action=action).padding(7.dp)){
             PixelText(mintText(more)+" ›",14,accent)
         }
+        LayoutButton(layout)
     }
 }
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GameCard(game:MintGame, favorite:Boolean, open:()->Unit, manage:()->Unit) {
-    Column(Modifier.fillMaxWidth().mintClick(panel,longPress=manage,longLabel="游戏管理",action=open)){
+private fun GameCard(game:MintGame, single:Boolean, favorite:Boolean, open:()->Unit, manage:()->Unit) {
+    GameCardFrame(Modifier.mintClick(panel,longPress=manage,longLabel="游戏管理",action=open),"GBA",single,{
         CartridgeCover(game.art,Modifier.fillMaxWidth())
-        Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
-            PixelText(game.title,16,ink,strong=true,lines=2,literal=true)
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                PixelText(if(!game.valid)"文件大小异常" else if(game.local!=null)game.category+" · "+game.size
-                    else game.category+" · "+game.size,13,sub,Modifier.weight(1f))
-                if(favorite) MintIcon("star",palette.highlight,16)
-                MintIcon(if(game.local!=null)"play" else "down",accent,16)
-            }
+    }) {
+        PixelText(game.title,16,ink,strong=true,lines=2,literal=true)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { CardTag(game.category) }
+            if(favorite) MintIcon("star",palette.highlight,16)
+            MintIcon(if(game.local!=null)"play" else "down",accent,16)
         }
+        PixelText(if(!game.valid)"文件大小异常" else game.size,13,sub)
+    }
+}
+
+@Composable
+private fun SearchRow(query:String, layout:CardLayout, change:(String)->Unit) {
+    Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.weight(1f)) { ShelfSearch(query,change) }
+        LayoutButton(layout)
     }
 }
 
@@ -151,6 +159,7 @@ internal fun MintShelf(
     message:String,external:String,cancelExternal:()->Unit,actions:ShelfActions,modifier:Modifier
 ) {
     val ctx=LocalContext.current
+    val layout=rememberCardLayout()
     val prefs=remember(ctx){ctx.getSharedPreferences("mintShelf",Context.MODE_PRIVATE)}
     var favorites by remember { mutableStateOf(prefs.getStringSet("stars",emptySet()).orEmpty().toSet()) }
     var catalog by remember { mutableStateOf(listOf(farm)) }
@@ -231,7 +240,7 @@ internal fun MintShelf(
             MenuAction("返回"){choosing=false}
         }
     }
-    if(stack.isEmpty()) LazyVerticalGrid(GridCells.Adaptive(144.dp),modifier, state=list,
+    if(stack.isEmpty()) LazyVerticalGrid(if(layout.single) GridCells.Fixed(1) else GridCells.Adaptive(144.dp),modifier, state=list,
         contentPadding=PaddingValues(start=15.dp,end=15.dp,top=4.dp,bottom=20.dp),
         horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         if(external.isNotEmpty())item(span={GridItemSpan(maxLineSpan)}){ConsolePanel{
@@ -248,9 +257,9 @@ internal fun MintShelf(
                         actions.launch(recent.local!!.uri)
                     }
                 }
-                item(span={GridItemSpan(maxLineSpan)}) { GameHeading("精选推荐","全部游戏"){filter="";actions.navigate(1)} }
+                item(span={GridItemSpan(maxLineSpan)}) { GameHeading(layout,"精选推荐","全部游戏"){filter="";actions.navigate(1)} }
             } else {
-                item(span={GridItemSpan(maxLineSpan)}) { ShelfSearch(query){query=it} }
+                item(span={GridItemSpan(maxLineSpan)}) { SearchRow(query,layout){query=it} }
                 item(span={GridItemSpan(maxLineSpan)}) {
                     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
                         val select=com.jdjy.arcade.LocalSelectPlatform.current
@@ -273,9 +282,9 @@ internal fun MintShelf(
                     }
                 }
             }
-            items(results,key={it.id}){game -> StoreCard(game){push(game.id)} }
+            items(results,key={it.id}){game -> StoreCard(game,layout.single){push(game.id)} }
         } else {
-            item(span={GridItemSpan(maxLineSpan)}){ShelfSearch(query){query=it}}
+            item(span={GridItemSpan(maxLineSpan)}){SearchRow(query,layout){query=it}}
             if(tab==2)item(span={GridItemSpan(maxLineSpan)}){
                 Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
@@ -307,7 +316,7 @@ internal fun MintShelf(
             }
         }
         if(tab==2)items(shown,key={it.key}){game ->
-            GameCard(game,favorite(game),{ push(game.key) },{
+            GameCard(game,layout.single,favorite(game),{ push(game.key) },{
                 if(game.local!=null)actions.manage(game.local) else push(game.key)
             })
         }

@@ -116,16 +116,16 @@ internal fun SystemTiles(select:(String)->Unit) {
 }
 
 @Composable
-internal fun StoreCard(game:Entry,open:()->Unit) {
-    Column(Modifier.fillMaxWidth().mintClick(panel,action=open)) {
+internal fun StoreCard(game:Entry,single:Boolean=false,open:()->Unit) {
+    GameCardFrame(Modifier.mintClick(panel,action=open),game.system,single,{
         ArcadeImage("game"+game.art,Modifier.fillMaxWidth().aspectRatio(1.5f))
-        Column(Modifier.padding(9.dp)) {
-            PixelText(game.title,15,ink,Modifier.heightIn(min=42.dp),true,2,literal=true)
-            Row(verticalAlignment=Alignment.CenterVertically) {
-                PixelText(game.system+" · "+game.genre,12,sub,Modifier.weight(1f))
-                MintIcon("star",accent,13)
-                PixelText(game.score.toString(),12,accent,strong=true)
-            }
+    }) {
+        PixelText(game.title,15,ink,if(single) Modifier else Modifier.heightIn(min=42.dp),true,2,literal=true)
+        if(single) PixelText(game.story,13,sub,lines=2,literal=true)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            Box(Modifier.weight(1f)) { CardTag(game.genre) }
+            MintIcon("star",accent,13)
+            PixelText(game.score.toString(),12,accent,strong=true)
         }
     }
 }

@@ -1,4 +1,4 @@
-#include "cheats.h"
+#include "game_panel.hpp"
 #include <fstream>
 #include <format>
 namespace cheats {
@@ -122,37 +122,69 @@ bool Channel::shortcut(UINT key, HANDLE signal) {
     }
     return true;
 }
-struct MacroPanel {
-    Channel& channel;
+struct MacroPanel final : GamePanel {
     Macros data;
-    HWND h{};
-    int selected() { return int(SendDlgItemMessage(h, 201, LB_GETCURSEL, 0, 0)); }
-    void select() {
-        int i = selected();
-        bool fresh = !data.draft.empty();
-        SetDlgItemText(h, 202, fresh ? L"新宏" : i < 0 ? L"" : data.slots[i].name.c_str());
-        CheckDlgButton(h, 203, !fresh && i >= 0 && data.slots[i].loop ? BST_CHECKED : BST_UNCHECKED);
-        for (int id : {204, 206, 207})
-            EnableWindow(GetDlgItem(h, id), i >= 0);
-        if (fresh) {
-            EnableWindow(GetDlgItem(h, 201), FALSE);
-            EnableWindow(GetDlgItem(h, 206), TRUE);
-            SetDlgItemText(h, 206, L"保存新宏");
-            SetDlgItemText(h, 208, L"放弃本次录制");
-            auto note = std::format(L"已录制 {} 帧，请命名并保存。关闭窗口会暂存到本次游戏结束。",
-                                    data.draft.size());
-            SetDlgItemText(h, 209, note.c_str());
-        }
+    wstring game;
+    int current = -1;
+    bool loop{};
+    using GamePanel::GamePanel;
+    void select(int i) {
+        current = i;
+        loop = i >= 0 && data.slots[i].loop;
+        if (edit)
+            SetWindowText(edit, i < 0 ? L"新宏" : data.slots[i].name.c_str());
     }
-    void command(int id) {
-        int i = selected();
-        if (id == IDCANCEL) {
-            EndDialog(h, 0);
+    void paint(Canvas& g) override {
+        heading(g, Icon::Keyboard, L"按键宏", game);
+        bool draft = !data.draft.empty();
+        list(g, 74, int(data.slots.size()), current, L"我的宏", L"暂无按键宏", [&](int i) {
+            return std::format(L"{}   {}   {}", keys[i], data.slots[i].name,
+                               i == data.playing ? L"播放中" : L"");
+        });
+        float x = split + 34, len = w - x - 38;
+        if (!draft && current < 0) {
+            g.glyph(Icon::Keyboard, box(x, 116, len, 54), pal.accent, 42);
+            g.text(L"录制第一组按键", box(x, 176, len, 36), pal.ink, 18, true, true);
+            g.text(L"记录组合键和间隔，支持单次或循环播放。", box(x, 215, len, 36), pal.sub, 13, false,
+                   true);
+            button(g, 208, box(x + (len - 144) / 2, 270, 144, 40), Icon::Keyboard, false, L"录制新宏",
+                   true);
             return;
         }
+        auto frames = draft ? data.draft.size() : data.slots[current].frames.size();
+        g.text(draft ? L"保存本次录制" : L"宏设置", box(x, 90, len - 122, 34), pal.ink, 16, true);
+        button(g, 208, box(w - 154, 90, 116, 34), draft ? Icon::Trash : Icon::Keyboard, true,
+               draft ? L"放弃录制" : L"录制新宏");
+        nameField(g, box(x, 140, len, 38), draft ? L"新宏" : data.slots[current].name, 32);
+        g.text(std::format(L"{} 帧   ·   约 {:.1f} 秒", frames, frames / 59.7), box(x, 185, len, 32),
+               pal.sub, 13);
+        g.text(L"播放方式", box(x, 228, 88, 36), pal.ink, 14, true);
+        button(g, 210, box(x + 90, 228, 92, 36), 0, !loop, L"单次");
+        button(g, 211, box(x + 188, 228, 92, 36), 0, loop, L"循环");
+        if (!draft) {
+            g.text(std::format(L"快捷键   Ctrl + {}     再按一次停止", keys[current]), box(x, 276, len, 36),
+                   pal.sub, 13);
+            button(g, 207, box(x, v - 114, 40, 38), Icon::Trash);
+            button(g, 204, box(w - 273, v - 114, 104, 38), Icon::Launch, true,
+                   current == data.playing ? L"停止播放" : L"播放");
+        }
+        button(g, 206, box(w - 161, v - 114, 123, 38), Icon::Save, false, draft ? L"保存新宏" : L"保存设置",
+               true);
+    }
+    void command(int id) override {
+        if (id >= 1000) {
+            if (data.draft.empty())
+                select(id - 1000);
+            return;
+        }
+        if (id == 210 || id == 211) {
+            loop = id == 211;
+            return;
+        }
+        int i = current;
         if (id == 208) {
             if (!data.draft.empty()) {
-                if (MessageBox(h, L"放弃本次录制？", L"按键宏", MB_YESNO) != IDYES)
+                if (!confirm(h, L"放弃本次录制？", L"放弃"))
                     return;
                 channel.request([](Engine& e) { e.macros.draft.clear(); });
             } else {
@@ -169,16 +201,15 @@ struct MacroPanel {
         } else if (id == 206 || id == 207) {
             auto next = data.slots;
             if (id == 207) {
-                if (i < 0 ||
-                    MessageBox(h, L"删除此宏？后续宏的快捷键会依次前移。", L"按键宏", MB_YESNO) != IDYES)
+                if (i < 0 || !confirm(h, L"删除此宏？后续宏的快捷键会依次前移。", L"删除"))
                     return;
                 next.erase(next.begin() + i);
             } else {
                 wchar_t name[33]{};
-                GetDlgItemText(h, 202, name, 33);
+                GetWindowText(edit, name, 33);
                 if (wstring(name).find_first_not_of(L" \t") == wstring::npos)
                     throw L"请输入名称。";
-                bool loop = IsDlgButtonChecked(h, 203) == BST_CHECKED;
+
                 if (!data.draft.empty())
                     next.push_back({name, data.draft, loop});
                 else if (i >= 0) {
@@ -190,44 +221,7 @@ struct MacroPanel {
             channel.request([&](Engine& e) { e.macros.save(std::move(next)); });
         } else
             return;
-        EndDialog(h, 1);
-    }
-    static INT_PTR CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
-        auto self = (MacroPanel*)GetWindowLongPtr(h, DWLP_USER);
-        try {
-            if (m == WM_INITDIALOG) {
-                self = (MacroPanel*)lp;
-                self->h = h;
-                SetWindowLongPtr(h, DWLP_USER, lp);
-                SendDlgItemMessage(h, 202, EM_SETLIMITTEXT, 32, 0);
-                int index = 0;
-                for (auto& macro : self->data.slots) {
-                    auto label = std::format(L"{}   {} · {:.1f}s {}", keys[index++], macro.name,
-                                             macro.frames.size() / 59.7, macro.loop ? L"循环" : L"单次");
-                    SendDlgItemMessage(h, 201, LB_ADDSTRING, 0, LPARAM(label.c_str()));
-                }
-                auto playing = self->data.playing;
-                if (self->data.draft.empty())
-                    SendDlgItemMessage(h, 201, LB_SETCURSEL, playing >= 0 ? playing : 0, 0);
-                if (playing >= 0)
-                    SetDlgItemText(h, 204, L"播放 / 停止");
-                self->select();
-                return TRUE;
-            }
-            if (m != WM_COMMAND || !self)
-                return FALSE;
-            if (LOWORD(wp) == 201 && HIWORD(wp) == LBN_SELCHANGE)
-                self->select();
-            else if (HIWORD(wp) == BN_CLICKED)
-                self->command(LOWORD(wp));
-            else
-                return FALSE;
-        } catch (const wchar_t* why) {
-            MessageBox(h, why, L"按键宏", MB_ICONWARNING);
-        } catch (...) {
-            MessageBox(h, L"无法保存宏，请检查存档目录权限。", L"按键宏", MB_ICONWARNING);
-        }
-        return TRUE;
+        end(1);
     }
 };
 void macroDialog(HWND owner, Channel& channel) {
@@ -237,8 +231,14 @@ void macroDialog(HWND owner, Channel& channel) {
             throw L"宏文件损坏，请备份并移走存档目录中的 .cheats.macros 文件。";
         e.macros.finish();
         panel.data = e.macros;
+        panel.game = e.file.stem().stem().wstring();
     });
-    need(DialogBoxParam(GetModuleHandle(nullptr), MAKEINTRESOURCE(731), owner, MacroPanel::proc,
-                        LPARAM(&panel)) != -1);
+    panel.note = L"录制时按 Ctrl+M 结束并命名，每个游戏最多 12 个宏，每次约 30 秒。";
+    if (!panel.data.draft.empty())
+        panel.note = L"关闭面板会暂存本次录制，退出游戏前请保存。";
+    else if (!panel.data.slots.empty())
+        panel.select(std::max(0, panel.data.playing));
+    panel.offset = std::max(0, panel.current - 5);
+    panel.run(owner, L"按键宏", 700, 432);
 }
 } // namespace cheats

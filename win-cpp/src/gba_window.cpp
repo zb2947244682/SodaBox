@@ -1279,6 +1279,20 @@ struct Player final : ToolWindow {
             return;
         if (busy || modal)
             return;
+        if (id == 42) {
+            int selected = popupMenu(
+                h,
+                {{12, L"显示滤镜 · " + wstring(filters[int(config.filter)]), Icon::Palette, L"F3"},
+                 {13, L"掌机外壳", Icon::Monitor, L"F2", config.shell}},
+                L"画面设置");
+            if (selected)
+                action(selected);
+            return;
+        }
+        if ((id == 40 || id == 41) && !frame) {
+            notice(L"请先打开游戏");
+            return;
+        }
         if (!frame && id >= 7 && id <= 11)
             return;
         if (id == 17 || id == 18) {
@@ -1382,7 +1396,11 @@ struct Player final : ToolWindow {
                 break;
             }
             case 8: {
-                vector<Option> options;
+                constexpr int saveNow = slots + 1, loadNow = slots + 2;
+                vector<Option> options{
+                    {saveNow, L"保存到槽位 " + to_wstring(slot), Icon::Save, L"Shift+F6"},
+                    {loadNow, L"读取槽位 " + to_wstring(slot), Icon::History, L"F6"},
+                    {0, L""}};
                 for (int n = 1; n <= slots; n++) {
                     auto path =
                         folder / (fs::path(title).stem().wstring() + L".slot-" + to_wstring(n) + L".state");
@@ -1390,7 +1408,9 @@ struct Player final : ToolWindow {
                                        fs::exists(path) ? L"有存档" : L"空", slot == n});
                 }
                 int choice = popupMenu(h, options, L"即时存档 · 再次保存覆盖当前槽位");
-                if (choice)
+                if (choice == saveNow || choice == loadNow)
+                    request(choice == saveNow ? Op::Snapshot : Op::Restore);
+                else if (choice > 0 && choice <= slots)
                     slot = choice;
                 break;
             }
@@ -1464,30 +1484,25 @@ struct Player final : ToolWindow {
                     session->codes.show(h, session->wake, id == 41);
                 break;
             case 10: {
-                vector<Option> options{{13, L"金手指", Icon::Grid, L"Ctrl+G"},
-                                       {14, L"按键宏", Icon::Keyboard, L"Ctrl+M"},
+                vector<Option> options{{7, L"发送当前游戏", Icon::Monitor},
+                                       {6, L"分享 ZIP（含 ROM）", Icon::Document},
+                                       {9, L"发送 APK", Icon::Document},
+                                       {8, L"从链接下载", Icon::Download},
+                                       {0, L""},
                                        {1, L"导出 .sav", Icon::Save},
                                        {2, L"导入 .sav 并重启游戏", Icon::Open},
                                        {3, L"导出当前进度 .state", Icon::Save},
                                        {4, L"读取 .state（含录像起点）", Icon::History},
-                                       {5, L"打开存档文件夹", Icon::Folder},
-                                       {8, L"从链接下载", Icon::Download},
-                                       {7, frame ? L"发送当前游戏" : L"发送 ROM", Icon::Document},
-                                       {9, L"发送 APK", Icon::Document},
-                                       {6, L"分享 ZIP（含 ROM）", Icon::Document}};
+                                       {5, L"打开存档文件夹", Icon::Folder}};
                 auto romFile = folder.parent_path() / title;
                 if (frame && hasDownloadSource(root, romFile))
                     options.push_back({10, L"从原始URL更新", Icon::Download});
                 if (frame) {
-                    options.push_back({11, L"清除截图", Icon::Document});
+                    options.push_back({0, L""});
+                    options.push_back({11, L"清除截图", Icon::Trash});
                     options.push_back({12, L"清空全部截图（本目录）", Icon::Folder});
                 }
                 int cmd = popupMenu(h, options, L"存档与分享");
-                if (cmd == 13 || cmd == 14) {
-                    if (!room && session)
-                        session->codes.show(h, session->wake, cmd == 14);
-                    break;
-                }
                 if (cmd == 11 || cmd == 12) {
                     cleanShots(cmd == 12);
                     break;
@@ -1772,11 +1787,15 @@ struct Player final : ToolWindow {
         case 7:
             return L"保存并覆盖当前槽位 · Shift+F6";
         case 8:
-            return L"选择即时存档槽位";
+            return L"存档 Shift+F6 · 读档 F6 · 选择槽位";
         case 9:
             return L"读取当前槽位 · F6";
         case 10:
-            return L"金手指 Ctrl+G、按键宏 Ctrl+M、存档与分享";
+            return L"存档管理、发送游戏、分享 ZIP 和下载";
+        case 40:
+            return L"金手指与数值搜索 · Ctrl+G";
+        case 41:
+            return L"录制与播放按键宏 · Ctrl+M";
         case 11:
             return L"复位 · Shift+~，未保存的进度会丢失";
         case 12:
@@ -1820,47 +1839,50 @@ struct Player final : ToolWindow {
                    : standalone                             ? L"汽水GBA模拟器"
                                                             : L"GBA 模拟器");
             if (frame)
-                captureButton(g, box(w - 535, 11, 124, 36));
+                captureButton(g, box(w - 400, 11, 124, 36));
             if (recordingJob && !savingMovie)
-                inkTools(g, w - 826, 11);
+                inkTools(g, w - 691, 11);
             else {
                 button(g, 88, box(184, 10, 86, 38), Icon::Info, false, L"关于");
                 if (w >= (frame ? 902 : 770))
                     supportButton(*this, g, 89, box(276, 10, 84, 38));
-                if (w > (frame ? 976 : 844))
+                if (w > (frame ? 850 : 720))
                     g.text(title.empty() ? L"mGBA  0.10.5" : title,
-                           box(366, 0, w - (frame ? 908 : 774), 58), pal.sub, 13, false, true);
+                           box(366, 0, w - (frame ? 773 : 641), 58), pal.sub, 13, false, true);
             }
-            button(g, 12, box(w - 403, 11, 146, 36), Icon::Palette, true, filters[int(config.filter)]);
-            button(g, 13, box(w - 251, 11, 104, 36), Icon::Monitor, config.shell, L"掌机外壳");
+            button(g, 42, box(w - 268, 11, 121, 36), Icon::Palette, false, L"画面设置");
             button(g, 14, box(w - 134, 10, 38, 38), IsZoomed(h) ? Icon::Restore : Icon::Maximize);
             if (room)
                 button(g, 31, box(18, 68, 128, 38), 0, false, L"退出房间");
             else
                 button(g, 1, box(18, 68, 128, 38), Icon::Open, false, L"打开游戏", true);
-            button(g, 5, box(156, 68, 126, 38), Icon::Keyboard, false, L"按键映射");
-            if (room)
-                g.text(L"1× 原速", box(289, 68, 96, 38), pal.sub, 14, true, true);
-            else if (!frame && w < 790)
-                button(g, 25, box(289, 68, 96, 38), 0, false, L"发送 ROM");
-            else
-                button(g, 3, box(289, 68, 96, 38), 0, speed() > 1, to_wstring(speed()) + L" 倍速");
-            button(g, 4, box(392, 68, 102, 38), 0, config.mute, config.mute ? L"已静音" : L"声音开");
-            if (room && room->online)
-                button(g, 28, box(503, 68, std::min(195.f, w - 650), 38), Icon::Grid,
-                       roomView.invitations > 0,
-                       roomView.invitations ? std::format(L"邀请 {} · 成员", roomView.invitations)
-                       : roomView.streaming ? L"直播中 · 成员"
-                                            : L"房间成员");
-            if (frame && !room)
-                button(g, 2, box(503, 68, 110, 38), 0, paused, paused ? L"继续游戏" : L"暂停游戏");
-            if (!room && !frame && w >= 790)
-                button(g, 25, box(503, 68, 136, 38), Icon::Document, false, L"发送 ROM");
-            if (!room && frame && w >= 990)
-                button(g, 25, box(w - 371, 68, 110, 38), 0, false, L"发送当前游戏");
-            if (!room && frame && w >= 870)
-                button(g, 24, box(w - 254, 68, 106, 38), Icon::Document, false, L"分享 ZIP");
-            button(g, 6, box(w - 141, 68, 123, 38), Icon::Fit, false, L"沉浸 F11");
+            if (room) {
+                button(g, 5, box(156, 68, 116, 38), Icon::Keyboard, false, L"按键映射");
+                g.text(L"1× 原速", box(279, 68, 86, 38), pal.sub, 14, true, true);
+                button(g, 4, box(370, 68, 94, 38), 0, config.mute, config.mute ? L"已静音" : L"声音开");
+                if (room->online)
+                    button(g, 28, box(470, 68, std::min(195.f, w - 615), 38), Icon::Grid,
+                           roomView.invitations > 0,
+                           roomView.invitations > 0 ? std::format(L"邀请 {} · 成员", roomView.invitations)
+                           : roomView.streaming     ? L"直播中 · 成员"
+                                                    : L"房间成员");
+            } else {
+                const float unit = std::min(108.f, (w - 178) / 7);
+                auto control = [&](int n) { return box(152 + n * unit, 68, unit - 3, 38); };
+                if (frame)
+                    button(g, 2, control(0), 0, paused, paused ? L"继续游戏" : L"暂停游戏");
+                else
+                    button(g, 25, control(0), Icon::Document, false, L"发送 ROM");
+                button(g, 3, control(1), 0, speed() > 1, to_wstring(speed()) + L" 倍速");
+                button(g, 4, control(2), 0, config.mute, config.mute ? L"已静音" : L"声音开");
+                float x = w - 18 - unit * 4;
+                g.line({x - 8, 76}, {x - 8, 98}, pal.line);
+                button(g, 40, box(x, 68, unit - 3, 38), Icon::Star, false, L"金手指");
+                button(g, 41, box(x + unit, 68, unit - 3, 38), Icon::Keyboard, false, L"按键宏");
+                button(g, 5, box(x + 2 * unit, 68, unit - 3, 38), 0, false, L"按键映射");
+            }
+            float fit = room ? 123.f : std::min(108.f, (w - 178) / 7);
+            button(g, 6, box(w - fit - 18, 68, fit, 38), Icon::Fit, false, L"沉浸 F11");
         }
         auto viewport = full ? box(0, 0, w, v) : box(18, 116, w - 36, v - 217);
 
@@ -2016,11 +2038,11 @@ struct Player final : ToolWindow {
                 roomView.code.empty() ? roomView.status : roomView.code + L"     " + roomView.status;
             g.text(info, box(20, v - 90, w - 40, 38), pal.sub, 14, false, true);
         } else if (frame) {
-            button(g, 7, box(18, v - 90, 180, 39), Icon::Save, false, L"存档 Shift+F6");
-            button(g, 8, box(200, v - 90, 102, 39), Icon::Grid, true, L"槽位 " + to_wstring(slot));
-            button(g, 9, box(307, v - 90, 136, 39), Icon::History, false, L"读取存档 F6");
-            button(g, 10, box(w - 338, v - 90, 164, 39), Icon::Document, false, L"存档与分享");
-            button(g, 11, box(w - 172, v - 90, 154, 39), Icon::Refresh, false, L"复位 Shift+~");
+            button(g, 8, box(18, v - 90, 170, 39), Icon::Save, true,
+                   L"即时存档 · 槽位 " + to_wstring(slot));
+            button(g, 10, box(196, v - 90, 132, 39), Icon::More, false, L"存档与分享");
+            button(g, 28, box(w - 270, v - 90, 132, 39), Icon::Monitor, false, L"联机与直播");
+            button(g, 11, box(w - 130, v - 90, 112, 39), Icon::Refresh, false, L"复位");
         } else {
             g.text(speedHint + L"     Shift+F6 存档     F6 读档     F11 全屏     Pause 暂停",
                    box(20, v - 90, w - 40, 38), pal.sub, 14, false, true);
@@ -2048,8 +2070,10 @@ struct Player final : ToolWindow {
         if (room) {
             linkX = w - 172;
             g.text(L"后台运行 · 已开启", box(linkX, v - 45, 154, 34), pal.accent, 13, true, true);
-        } else
+        } else if (!frame)
             button(g, 28, box(linkX, v - 45, 126, 34), Icon::Monitor, false, L"联机与直播");
+        else
+            linkX = w - (standalone ? 18.f : 154.f);
         if (!room && !standalone)
             button(g, 27, box(w - 150, v - 45, 132, 34), runInBackground ? Icon::Check : 0, runInBackground,
                    runInBackground ? L"后台运行 · 开" : L"后台运行 · 关");

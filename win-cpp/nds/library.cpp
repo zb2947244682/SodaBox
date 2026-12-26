@@ -450,32 +450,37 @@ struct Library final : ToolWindow {
         header(g, Icon::Grid, brand);
         button(g, 88, box(206, 10, 86, 38), Icon::Info, false, L"关于");
         supportButton(*this, g, 89, box(298, 10, 84, 38));
-        if (w > 965)
-            g.text(game ? playing.filename().wstring() : L"游戏库", box(395, 0, w - 810, 58), pal.sub, 13,
+        if (w > 830)
+            g.text(game ? playing.filename().wstring() : L"游戏库", box(395, 0, w - 690, 58), pal.sub, 13,
                    false, true);
-        button(g, 18, box(w - 402, 10, 124, 38), Icon::Document, false, L"发送 APK");
-        button(g, 20, box(w - 272, 10, 124, 38), Icon::Monitor, false, L"发送 ROM");
+        button(g, 52, box(w - 268, 10, 118, 38), Icon::Document, false, L"发送文件");
         button(g, 14, box(w - 134, 10, 38, 38), IsZoomed(h) ? Icon::Restore : Icon::Maximize);
+        float unit = std::min(108.f, (w - 178) / 7);
+        auto control = [&](int n) { return box(152 + n * unit, 68, unit - 3, 38); };
+        float x = w - 18 - unit * 4;
+        auto tool = [&](int n) { return box(x + n * unit, 68, unit - 3, 38); };
         if (!game) {
             button(g, 1, box(18, 68, 128, 38), Icon::Open, false, L"添加游戏", true);
-            button(g, 3, box(155, 68, 130, 38), Icon::Download, false, L"从链接下载");
-            button(g, 4, box(294, 68, 116, 38), Icon::Folder, false, L"本地 ZIP");
-            button(g, 5, box(419, 68, 126, 38), Icon::Monitor, false, L"手机传输");
-            button(g, 6, box(554, 68, 126, 38), Icon::Grid, false, L"加入观战");
-            button(g, 7, box(w - 134, 68, 116, 38), Icon::More, false, L"更多");
+            button(g, 53, control(0), Icon::Download, false, L"导入");
+            button(g, 6, control(1), Icon::Grid, false, L"加入观战");
+            button(g, 7, tool(3), Icon::More, false, L"更多");
             paintLibrary(g);
         } else {
-            button(g, 8, box(18, 68, 130, 38), Icon::Prev, false, L"返回游戏库", true);
-            button(g, 9, box(156, 68, 113, 38), 0, game->paused, game->paused ? L"继续游戏" : L"暂停游戏");
-            button(g, 10, box(275, 68, 90, 38), 0, game->speed > 1,
-                   to_wstring(game->speed.load()) + L" 倍速");
-            button(g, 11, box(371, 68, 92, 38), 0, game->mute, game->mute ? L"已静音" : L"声音开");
-            button(g, 12, box(469, 68, 119, 38), Icon::Save, false,
-                   game->recording ? L"● 录制中" : L"游戏菜单");
-            button(g, 13, box(594, 68, 108, 38), Icon::Keyboard, false, L"按键映射");
-            button(g, 15, box(w - 121, 68, 104, 38), Icon::Monitor, false, L"沉浸 F11");
+            button(g, 8, box(18, 68, 128, 38), Icon::Prev, false, L"返回游戏库", true);
+            button(g, 9, control(0), 0, game->paused, game->paused ? L"继续游戏" : L"暂停游戏");
+            button(g, 10, control(1), 0, game->speed > 1, to_wstring(game->speed.load()) + L" 倍速");
+            button(g, 11, control(2), 0, game->mute, game->mute ? L"已静音" : L"声音开");
+            button(g, 12, tool(2), Icon::More, false, game->recording ? L"录制中" : L"游戏菜单");
+            button(g, 15, tool(3), Icon::Fit, false, L"沉浸 F11");
             paintGame(g, box(18, 118, w - 36, v - 177));
         }
+        g.line({x - 8, 76}, {x - 8, 98}, pal.line);
+        if (!remote || !game) {
+            button(g, 50, tool(0), Icon::Star, false, L"金手指");
+            button(g, 51, tool(1), Icon::Keyboard, false, L"按键宏");
+        }
+        if (!game || remote)
+            button(g, 13, tool(game ? 1 : 2), 0, false, L"按键映射");
         auto active = job ? job : game;
         wstring line = status;
         if (active) {
@@ -691,8 +696,6 @@ struct Library final : ToolWindow {
                     {{37, L"存档槽位 · " + to_wstring(game->slot.load()), Icon::Grid},
                      {30, L"即时存档", Icon::Save, L"F2"},
                      {31, L"读取存档", Icon::History, L"F4"},
-                     {50, L"金手指", Icon::Grid, L"Ctrl+G"},
-                     {51, L"按键宏", Icon::Keyboard, L"Ctrl+M"},
                      {32, L"保存截图", Icon::Capture},
                      {49, game->hosting ? L"管理局域网会话" : L"局域网观战", Icon::Grid},
                      {48, game->recording ? L"录像与标记 · 录制中" : L"录像与分享", Icon::Capture},
@@ -814,8 +817,23 @@ struct Library final : ToolWindow {
             if (game)
                 game->load = game->slot.load();
             break;
+        case 52:
+            action(popupMenu(h, {{18, L"发送 APK", Icon::Document}, {20, L"发送 ROM", Icon::Monitor}},
+                             L"发送文件"));
+            break;
+        case 53:
+            action(popupMenu(h,
+                             {{3, L"从链接下载", Icon::Download},
+                              {4, L"本地 ZIP", Icon::Folder},
+                              {5, L"手机传输", Icon::Monitor}},
+                             L"导入游戏"));
+            break;
         case 50:
         case 51:
+            if (!game) {
+                showNotice(L"请先打开游戏", false);
+                break;
+            }
             if (auto active = game; active && !remote) {
                 bool prior = active->paused.exchange(true);
                 Finally restore{[&] { active->paused = prior; }};

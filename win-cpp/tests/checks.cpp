@@ -360,8 +360,6 @@ static void run() {
                                LOAD_LIBRARY_AS_DATAFILE | LOAD_LIBRARY_AS_IMAGE_RESOURCE);
     expect(rapid != nullptr);
     Finally closeRapid{[&] { FreeLibrary(rapid); }};
-    for (int id : {730, 731})
-        expect(FindResource(rapid, MAKEINTRESOURCE(id), RT_DIALOG) != nullptr);
     expect(FindResource(rapid, MAKEINTRESOURCE(101), RT_GROUP_ICON) != nullptr);
     for (int id : {102, 103, 111})
         expect(FindResource(module, MAKEINTRESOURCE(id), RT_RCDATA) == nullptr);
@@ -1142,9 +1140,84 @@ static void run() {
         std::cout << "Scheduler read unavailable" << std::endl;
     }
 }
-int main() {
+static int panelStep;
+static bool panelPassed;
+static void CALLBACK testGamePanel(HWND, UINT, UINT_PTR id, DWORD) {
+    if (!activePanel)
+        return;
+    auto win = reinterpret_cast<Window*>(GetWindowLongPtr(activePanel, GWLP_USERDATA));
     try {
-        run();
+        need(win && win->pal.bg == (theme == 2 ? night : ::day).bg);
+        auto visible = [&](int key) {
+            for (auto [n, r] : win->buttons)
+                if (n == key)
+                    return r.left >= 0 && r.top >= 0 && r.right <= win->w && r.bottom <= win->v;
+            return false;
+        };
+        need(visible(901) && visible(904));
+        if (panelStep == 0) {
+            need(visible(111) && visible(102) && win->input() == L"样例");
+            need(IsWindowVisible(FindWindowEx(win->h, nullptr, L"EDIT", nullptr)));
+            win->action(11);
+        } else if (panelStep == 1) {
+            need(visible(114) && visible(124) && !IsWindowVisible(win->edit));
+            win->action(115);
+        } else if (panelStep == 2) {
+            need(visible(1000) && visible(903));
+            win->action(1000);
+            win->action(10);
+        } else if (panelStep == 3) {
+            need(IsWindowVisible(win->edit) && win->input() == L"样例");
+            panelPassed = true;
+        } else {
+            need(visible(208) && visible(210) && visible(211) && win->input() == L"组合键");
+            win->action(211);
+            panelPassed = true;
+        }
+        ++panelStep;
+        if (!panelPassed)
+            return;
+    } catch (...) {
+        panelPassed = false;
+    }
+    KillTimer(nullptr, id);
+    PostMessage(activePanel, WM_CLOSE, 0, 0);
+}
+static void checkGamePanels() {
+    Apartment com;
+    registerUI();
+    cheats::Channel channel;
+    cheats::Engine engine;
+    Bytes memory(0x400000);
+    engine.file = L"示例游戏.cheats.txt";
+    engine.ram = memory;
+    engine.groups = {{L"样例", L"02000000:FF", false}};
+    engine.macros.slots = {{L"组合键", {1, 2, 3}, false}};
+    std::jthread worker([&](std::stop_token stop) {
+        while (!stop.stop_requested()) {
+            channel.service(engine);
+            Sleep(1);
+        }
+    });
+    for (int style : {2, 1}) {
+        theme = style;
+        for (bool macros : {false, true}) {
+            panelStep = macros ? 4 : 0;
+            panelPassed = false;
+            auto timer = SetTimer(nullptr, 0, 160, testGamePanel);
+            need(timer != 0);
+            channel.show(nullptr, nullptr, macros);
+            KillTimer(nullptr, timer);
+            expect(panelPassed);
+        }
+    }
+}
+int main(int argc, char** argv) {
+    try {
+        if (argc == 2 && std::string(argv[1]) == "--game-panels")
+            checkGamePanels();
+        else
+            run();
         std::cout << tests << " checks passed" << std::endl;
         return 0;
     } catch (std::exception& e) {

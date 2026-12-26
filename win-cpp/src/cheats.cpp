@@ -1,4 +1,4 @@
-#include "cheats.h"
+#include "game_panel.hpp"
 #include <mgba/core/core.h>
 #include <format>
 #include <fstream>
@@ -269,24 +269,76 @@ void Channel::service(Engine& e) {
     done.notify_one();
 }
 
-struct Editor {
-    Channel& channel;
+struct Editor final : GamePanel {
     Search& search;
-    HWND h{};
-    bool gba{};
+    bool gba{}, finding{};
     vector<Group> groups;
     fs::path file;
-    LRESULT msg(int id, UINT m, WPARAM a = 0, LPARAM b = 0) { return SendDlgItemMessage(h, id, m, a, b); }
-    void set(int id, const wstring& s) { SetDlgItemText(h, id, s.c_str()); }
-    wstring get(int id) {
-        wstring s(GetWindowTextLength(GetDlgItem(h, id)) + 1, 0);
-        s.resize(GetDlgItemText(h, id, s.data(), int(s.size())));
+    int current = -1, resultIndex = -1;
+    unsigned bits;
+    HWND code{}, targetValue{}, newValue{};
+    std::unique_ptr<Window> targetField, newField;
+    HFONT font{};
+    HBRUSH brush{};
+    float fontDpi{};
+    WNDPROC previous{};
+    Editor(Channel& c, Search& s) : GamePanel(c), search(s), bits(s.width) {
+        note = L"请先备份存档。停用不会撤销已经写入的数据。";
+    }
+    ~Editor() {
+        if (code)
+            DestroyWindow(code);
+        if (font)
+            DeleteObject(font);
+        if (brush)
+            DeleteObject(brush);
+    }
+    static LRESULT CALLBACK codeProc(HWND hwnd, UINT m, WPARAM a, LPARAM b) {
+        auto self = reinterpret_cast<Editor*>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+        if (m == WM_KEYDOWN) {
+            if (a == VK_ESCAPE) {
+                self->hide();
+                return 0;
+            }
+            if (a == VK_TAB) {
+                SetFocus(self->edit);
+                return 0;
+            }
+            if (a == 'A' && (GetKeyState(VK_CONTROL) & 0x8000)) {
+                SendMessage(hwnd, EM_SETSEL, 0, -1);
+                return 0;
+            }
+        }
+        return CallWindowProc(self->previous, hwnd, m, a, b);
+    }
+    bool key(UINT k) override {
+        if (k == VK_TAB) {
+            SetFocus(finding ? (GetFocus() == targetValue ? newValue : targetValue) : code);
+            return true;
+        }
+        return GamePanel::key(k);
+    }
+    LRESULT event(UINT m, WPARAM a, LPARAM b) override {
+        if (m == WM_CTLCOLOREDIT && HWND(b) == code) {
+            auto dc = HDC(a);
+            SetTextColor(dc, RGB(pal.ink >> 16, pal.ink >> 8, pal.ink));
+            SetBkColor(dc, RGB(pal.panel >> 16, pal.panel >> 8, pal.panel));
+            if (!brush)
+                brush = CreateSolidBrush(GetBkColor(dc));
+            return LRESULT(brush);
+        }
+        if (m == WM_COMMAND && HWND(b) == code)
+            redraw();
+        return GamePanel::event(m, a, b);
+    }
+    wstring get(HWND control) {
+        wstring s(GetWindowTextLength(control) + 1, 0);
+        s.resize(GetWindowText(control, s.data(), int(s.size())));
         return s;
     }
-    int selected() { return int(msg(101, LB_GETCURSEL)); }
-    void load() {
-        int i = selected();
-        set(105, i < 0 ? L"" : groups[i].name);
+    void load(int i) {
+        current = i;
+        SetWindowText(edit, i < 0 ? L"" : groups[i].name.c_str());
         wstring body;
         if (i >= 0)
             for (auto c : groups[i].code) {
@@ -294,17 +346,95 @@ struct Editor {
                     body += '\r';
                 body += c;
             }
-        set(107, body);
-        for (int id : {103, 104})
-            EnableWindow(GetDlgItem(h, id), i >= 0);
-        set(103, i >= 0 && groups[i].on ? L"停用" : L"启用");
+        SetWindowText(code, body.c_str());
     }
-    void list(int index) {
-        msg(101, LB_RESETCONTENT);
-        for (auto& g : groups)
-            msg(101, LB_ADDSTRING, 0, LPARAM(((g.on ? L"●  " : L"○  ") + g.name).c_str()));
-        msg(101, LB_SETCURSEL, index);
-        load();
+    void multiline(Canvas& g, R r) {
+        bool first = !code;
+        if (first) {
+            code = CreateWindowEx(0, L"EDIT", L"",
+                                  WS_CHILD | ES_MULTILINE | ES_WANTRETURN | ES_AUTOVSCROLL | ES_NOHIDESEL,
+                                  0, 0, 0, 0, h, nullptr, GetModuleHandle(nullptr), nullptr);
+            need(code != nullptr);
+            SetWindowLongPtr(code, GWLP_USERDATA, LONG_PTR(this));
+            previous = (WNDPROC)SetWindowLongPtr(code, GWLP_WNDPROC, LONG_PTR(codeProc));
+            SendMessage(code, EM_SETLIMITTEXT, 8192, 0);
+            load(groups.empty() ? -1 : 0);
+        }
+        if (fontDpi != dpi) {
+            fontDpi = dpi;
+            auto old = font;
+            font = CreateFont(-lround(16 * dpi), 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+                              OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, CLEARTYPE_QUALITY, FIXED_PITCH,
+                              L"Consolas");
+            SendMessage(code, WM_SETFONT, WPARAM(font), TRUE);
+            if (old)
+                DeleteObject(old);
+        }
+        SetWindowPos(code, nullptr, lround((r.left + 11) * dpi), lround((r.top + 9) * dpi),
+                     lround((width(r) - 22) * dpi), lround((height(r) - 18) * dpi),
+                     SWP_NOACTIVATE | SWP_NOZORDER | SWP_SHOWWINDOW);
+        outline(g, r, code);
+    }
+    void paint(Canvas& g) override {
+        heading(g, Icon::Star, L"金手指", file.stem().stem().wstring());
+        button(g, 10, box(18, 69, 112, 36), Icon::Document, !finding, L"我的代码");
+        button(g, 11, box(136, 69, 112, 36), Icon::Search, finding, L"搜索数值");
+        if (finding) {
+            list(g, 116, int(search.offsets.size()), resultIndex, L"地址  /  上次值",
+                 search.last.empty() ? L"搜索结果将显示在这里" : L"没有匹配的地址", [&](int i) {
+                     auto off = search.offsets[i];
+                     return std::format(L"{:08X}    {}", address(off),
+                                        number(search.last, off, search.width));
+                 });
+            float x = split + 34, len = w - x - 38;
+            g.text(L"数值位数", box(x, 132, 85, 34), pal.ink, 14, true);
+            for (int j = 0; j < 3; j++)
+                button(g, 20 + j, box(x + 90 + j * 78.f, 132, 72, 34), 0, bits == (1u << j),
+                       to_wstring(8 << j) + L" 位");
+            g.text(L"当前值（十进制）", box(x, 175, len, 26), pal.sub, 13);
+            auto fieldBox = [&](std::unique_ptr<Window>& child, HWND& handle, float y) {
+                placeField(child, handle, box(x + 10, y + 4, len - 244, 30), 15);
+                SendMessage(handle, EM_SETLIMITTEXT, 10, 0);
+                outline(g, box(x, y, len - 224, 38), handle);
+            };
+            fieldBox(targetField, targetValue, 205);
+            button(g, 114, box(x + len - 212, 205, 100, 38), Icon::Search, false, L"新搜索", true);
+            button(g, 115, box(x + len - 106, 205, 106, 38), 0, true, L"未知初值");
+            g.text(L"返回游戏让数值变化，再按上次结果筛选", box(x, 255, len, 30), pal.sub, 13);
+            const wchar_t* modes[] = {L"等于输入值", L"增加", L"减少", L"变化", L"不变"};
+            float step = (len - 36) / 5;
+            for (int j = 0; j < 5; j++)
+                button(g, 116 + j, box(x + step * j + (j ? 40 : 0), 290, step + (j ? -5 : 35), 35), 0, true,
+                       modes[j]);
+            g.line({x, 345}, {x + len, 345}, pal.line);
+            g.text(resultIndex < 0 ? L"选择左侧地址，再输入新值"
+                                   : std::format(L"新值 · {:08X}", address(search.offsets[resultIndex])),
+                   box(x, 357, len, 30), pal.ink, 14, true);
+            fieldBox(newField, newValue, 397);
+            button(g, 123, box(x + len - 212, 397, 98, 38), 0, true, L"修改一次");
+            button(g, 124, box(x + len - 108, 397, 108, 38), Icon::Lock, false, L"保存并锁定", true);
+            return;
+        }
+        button(g, 108, box(w - 313, 69, 84, 36), Icon::Open, false, L"导入");
+        button(g, 109, box(w - 225, 69, 84, 36), Icon::Save, false, L"导出");
+        button(g, 102, box(w - 126, 69, 108, 36), Icon::Edit, false, L"新建代码", true);
+        list(g, 116, int(groups.size()), current, L"代码组", L"暂无代码\n在右侧填写或从文件导入",
+             [&](int i) { return (groups[i].on ? L"●  " : L"○  ") + groups[i].name; });
+        float x = split + 34, len = w - x - 38;
+        g.text(L"名称", box(x, 128, len - 140, 30), pal.ink, 14, true);
+        if (current >= 0) {
+            button(g, 103, box(w - 174, 128, 88, 30), groups[current].on ? Icon::Check : Icon::Power,
+                   groups[current].on, groups[current].on ? L"已启用" : L"已停用");
+            button(g, 104, box(w - 76, 128, 38, 30), Icon::Trash);
+        }
+        nameField(g, box(x, 165, len, 38), L"", 64);
+        g.text(L"代码", box(x, 211, 50, 32), pal.ink, 14, true);
+        g.text(gba ? L"每行一条 · 地址:值、CodeBreaker、GameShark"
+                   : L"每行一条 · 地址:值、Action Replay 0/1/2 型",
+               box(x + 48, 211, len - 48, 32), pal.sub, 12);
+        multiline(g, box(x, 246, len, v - 384));
+        button(g, 110, box(w - 267, v - 119, 96, 38), Icon::Save, true, L"保存");
+        button(g, 111, box(w - 161, v - 119, 123, 38), Icon::Check, false, L"保存并启用", true);
     }
     void commit(vector<Group> next, int index) {
         for (size_t i = 0; i < next.size(); i++)
@@ -316,24 +446,15 @@ struct Editor {
             e.apply();
         });
         groups = std::move(next);
-        list(index);
-        set(126, L"已保存。停用不会撤销已写入的数据。");
+        load(index);
+        offset = std::max(0, index - rows + 1);
+        setNote(L"已保存。停用不会撤销已写入的数据。");
     }
-    unsigned address(unsigned offset) {
-        return gba && offset >= 0x40000 ? 0x03000000 + offset - 0x40000 : 0x02000000 + offset;
+    unsigned address(unsigned pos) {
+        return gba && pos >= 0x40000 ? 0x03000000 + pos - 0x40000 : 0x02000000 + pos;
     }
-    void results() {
-        msg(125, LB_RESETCONTENT);
-        if (search.last.empty())
-            return;
-        set(121, std::format(L"共 {} 项，显示前 200 项。继续游戏后可再次筛选。", search.offsets.size()));
-        for (size_t i = 0; i < std::min<size_t>(200, search.offsets.size()); i++) {
-            unsigned off = search.offsets[i];
-            auto line = std::format(L"{:08X}    {}", address(off), number(search.last, off, search.width));
-            msg(125, LB_ADDSTRING, 0, LPARAM(line.c_str()));
-        }
-    }
-    unsigned value(int id, unsigned width) {
+    void setNote(wstring text) { note = std::move(text); }
+    unsigned value(HWND id, unsigned width) {
         auto s = get(id);
         require(!s.empty() && s.size() <= 10 && s.find_first_not_of(L"0123456789") == wstring::npos,
                 L"请输入十进制非负整数。");
@@ -355,7 +476,7 @@ struct Editor {
             require(!groups.empty(), L"还没有代码。");
             if (GetSaveFileName(&d)) {
                 saveFile(path, encode(groups));
-                set(126, L"已导出全部代码。");
+                setNote(L"已导出全部代码。");
             }
         } else if (GetOpenFileName(&d)) {
             auto next = groups;
@@ -365,19 +486,36 @@ struct Editor {
             int added = int(next.size() - groups.size());
             if (added)
                 commit(std::move(next), int(groups.size()));
-            set(126, std::format(L"已导入 {} 组，重复项已跳过。新代码默认关闭。", added));
+            setNote(std::format(L"已导入 {} 组，重复项已跳过。新代码默认关闭。", added));
         }
     }
-    void action(int id) {
-        int i = selected();
-        if (id == IDCANCEL) {
-            EndDialog(h, 0);
+    void command(int id) override {
+        if (id == 10 || id == 11) {
+            finding = id == 11;
+            SetFocus(h);
+            for (HWND child : {edit, code, targetValue, newValue})
+                if (child)
+                    ShowWindow(child, SW_HIDE);
+            offset = std::max(0, (finding ? resultIndex : current) - rows + 1);
+            note = finding ? L"仅搜索工作内存。新搜索会替换上次结果。"
+                           : L"请先备份存档。停用不会撤销已经写入的数据。";
             return;
         }
+        if (id >= 1000) {
+            if (finding)
+                resultIndex = id - 1000;
+            else
+                load(id - 1000);
+            return;
+        }
+        if (id >= 20 && id <= 22) {
+            bits = 1u << (id - 20);
+            return;
+        }
+        int i = current;
         if (id == 102) {
-            msg(101, LB_SETCURSEL, WPARAM(-1));
-            load();
-            SetFocus(GetDlgItem(h, 105));
+            load(-1);
+            SetFocus(edit);
             return;
         }
         if (id == 108 || id == 109) {
@@ -385,24 +523,26 @@ struct Editor {
             return;
         }
         if (id >= 114 && id <= 120) {
-            unsigned width = 1u << msg(112, CB_GETCURSEL);
+            unsigned width = bits;
             require(id <= 115 || width == search.width, L"修改位数后请重新搜索。");
-            unsigned n = (id == 114 || id == 116) ? value(113, width) : 0;
+            unsigned n = (id == 114 || id == 116) ? value(targetValue, width) : 0;
             Bytes bytes;
             channel.request([&](Engine& e) { bytes = e.snapshot(); });
             search.width = width;
             search.filter(std::move(bytes), id - 114, n);
-            results();
+            resultIndex = -1;
+            offset = 0;
+            note = std::format(L"找到 {} 项。滚轮或翻页按钮可浏览结果。", search.offsets.size());
             return;
         }
         auto next = groups;
         if (id == 123 || id == 124) {
-            int index = int(msg(125, LB_GETCURSEL));
+            int index = resultIndex;
             require(index >= 0, L"请先选中一条搜索结果。");
-            auto off = search.offsets.at(index), n = value(122, search.width);
+            auto off = search.offsets.at(index), n = value(newValue, search.width);
             if (id == 123) {
                 channel.request([&](Engine& e) { e.poke({off, search.width, n}); });
-                set(126, L"已修改一次。已锁定的地址将继续使用锁定值。");
+                setNote(L"已修改一次。已锁定的地址将继续使用锁定值。");
                 return;
             }
             auto addr = address(off);
@@ -410,7 +550,7 @@ struct Editor {
             next.push_back({std::format(L"锁定 {:08X}", addr),
                             std::format(L"{:08X}:{:0{}X}", addr, n, search.width * 2), true});
         } else if (id == 110 || id == 111) {
-            auto g = normalize({get(105), get(107), id == 111 || (i >= 0 && groups[i].on)});
+            auto g = normalize({get(edit), get(code), id == 111 || (i >= 0 && groups[i].on)});
             if (i < 0) {
                 i = int(next.size());
                 next.push_back(g);
@@ -419,47 +559,13 @@ struct Editor {
         } else if (id == 103 && i >= 0)
             next[i].on = !next[i].on;
         else if (id == 104 && i >= 0) {
-            if (MessageBox(h, L"删除选中的代码组？", L"金手指", MB_YESNO | MB_ICONQUESTION) != IDYES)
+            if (!confirm(h, L"删除选中的代码组？", L"删除"))
                 return;
             next.erase(next.begin() + i);
             i = -1;
         } else
             return;
         commit(std::move(next), i);
-    }
-    static INT_PTR CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
-        auto self = (Editor*)GetWindowLongPtr(h, DWLP_USER);
-        try {
-            if (m == WM_INITDIALOG) {
-                self = (Editor*)lp;
-                self->h = h;
-                SetWindowLongPtr(h, DWLP_USER, lp);
-                SetWindowText(h, (L"金手指 · " + self->file.stem().stem().wstring()).c_str());
-                self->set(106, self->gba ? L"每行一条 · 地址:值、CodeBreaker、GameShark"
-                                         : L"每行一条 · 地址:值、Action Replay 0/1/2 型");
-                for (auto s : {L"8 位", L"16 位", L"32 位"})
-                    self->msg(112, CB_ADDSTRING, 0, LPARAM(s));
-                self->msg(112, CB_SETCURSEL, self->search.width / 2);
-                self->msg(105, EM_SETLIMITTEXT, 64);
-                self->msg(107, EM_SETLIMITTEXT, 8192);
-                self->list(self->groups.empty() ? -1 : 0);
-                self->results();
-                return TRUE;
-            }
-            if (m != WM_COMMAND || !self)
-                return FALSE;
-            if (LOWORD(wp) == 101 && HIWORD(wp) == LBN_SELCHANGE)
-                self->load();
-            else if (HIWORD(wp) == BN_CLICKED)
-                self->action(LOWORD(wp));
-            else
-                return FALSE;
-        } catch (const wchar_t* why) {
-            MessageBox(h, why, L"金手指", MB_ICONWARNING);
-        } catch (...) {
-            MessageBox(h, L"操作失败，请检查文件内容和目录权限。", L"金手指", MB_ICONWARNING);
-        }
-        return TRUE;
     }
 };
 void macroDialog(HWND, Channel&);
@@ -482,12 +588,12 @@ void Channel::show(HWND owner, HANDLE signal, bool macros) {
                 searchFile = e.file;
             }
         });
-        need(DialogBoxParam(GetModuleHandle(nullptr), MAKEINTRESOURCE(730), owner, Editor::proc,
-                            LPARAM(&editor)) != -1);
+        editor.bits = search.width;
+        editor.run(owner, L"金手指", 806, 550);
     } catch (const wchar_t* why) {
-        MessageBox(owner, why, L"金手指", MB_ICONWARNING);
+        confirm(owner, why, L"知道了", true);
     } catch (...) {
-        MessageBox(owner, L"无法打开金手指。", L"金手指", MB_ICONWARNING);
+        confirm(owner, L"无法打开游戏工具。", L"知道了", true);
     }
 }
 } // namespace cheats

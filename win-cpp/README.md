@@ -2,7 +2,7 @@
 
 在本目录分别运行 `.\build.cmd core`（盒子）、`.\build.cmd gba`。产物同步到 `E:\Soda`，可用 `-DSODA_OUTPUT_DIR` 改写。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
 
-Windows 11 x64 原生托盘工具箱，版本号见 [release.h](release.h)。打开文件、选择文件夹和另存为统一使用 Windows 原生对话框。应用窗口和菜单由 Direct2D 和 DirectWrite 自绘，文本编辑器使用系统 RichEdit 与 WebView2，使用系统 WIC 编解码和静态 SQLite。仓库提供源码。按[构建说明](docs/BUILD.md)分别构建两个应用。分发盒子时请同时携带 `SodaArchive.dll` 和 `7-Zip-License.txt`。加密 ZIP、7z、RAR 和 RAR5 的解压使用配套动态库。
+Windows 11 x64 原生托盘工具箱，版本号见 [release.h](release.h)。打开文件、选择文件夹和另存为统一使用 Windows 原生对话框。应用窗口和菜单由 Direct2D 和 DirectWrite 自绘，文本编辑器使用系统 RichEdit 与 WebView2，使用系统 WIC 编解码和静态 SQLite。仓库提供源码。按[构建说明](docs/BUILD.md)分别构建两个应用。只需分发汽水盒子.exe。加密 ZIP、7z、RAR 和 RAR5 的解压组件及许可文本已内嵌。
 
 ## 远程协助
 
@@ -225,7 +225,7 @@ F9 在鼠标所在屏幕居中打开历史，再按 F9 收起并尝试恢复原�
 
 ### 加密压缩包
 
-构建在 compression/seven.cmake 中固定 [7-Zip 26.06](https://github.com/ip7z/7zip/releases/tag/26.06) 源码头文件和 Windows x64 包的 SHA-256。按原样发布其动态库及授权说明。仅在需要时加载通过散列验证的同目录 SodaArchive.dll。通过 ICryptoGetTextPassword 在进程内提供用户输入的密码，不写到日志、配置或命令行。路径检查与临时目录提交规则和常规解压一致。
+构建在 compression/seven.cmake 中固定 [7-Zip 26.06](https://github.com/ip7z/7zip/releases/tag/26.06) 源码头文件和 Windows x64 包的 SHA-256。EXE 的 RCDATA 资源 SODA_ARCHIVE 和 SODA_LICENSE 分别包含原版动态库和许可文本。需要时将动态库写入唯一临时文件，验证 SHA-256 后加载，操作结束后卸载并删除。通过 ICryptoGetTextPassword 在进程内提供用户输入的密码，不写到日志、配置或命令行。路径检查与临时目录提交规则和常规解压一致。
 
 ## 安装包扫码互传
 

@@ -7,14 +7,34 @@
 
 namespace pack {
 namespace {
-// The reader is a sibling library. Pin it before loading it in the elevated process.
-HMODULE loadReader() {
-    wchar_t exe[32768]{};
-    need(GetModuleFileNameW(nullptr, exe, 32768));
-    auto path = fs::path(exe).parent_path() / L"SodaArchive.dll";
+// Use a unique file per operation so concurrent readers can unload independently.
+fs::path extractReader() {
+    auto resource = FindResourceW(nullptr, L"SODA_ARCHIVE", RT_RCDATA);
+    need(resource != nullptr);
+    auto size = SizeofResource(nullptr, resource);
+    auto bytes = LockResource(LoadResource(nullptr, resource));
+    need(bytes && size && size < 16777216);
+    GUID id{};
+    wchar_t name[40]{};
+    need(SUCCEEDED(CoCreateGuid(&id)) && StringFromGUID2(id, name, 40));
+    auto path = fs::temp_directory_path() / (wstring(L"SodaArchive-") + name + L".dll");
+    auto output = CreateFileW(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_TEMPORARY, nullptr);
+    if (output == INVALID_HANDLE_VALUE)
+        throw L"无法在临时目录创建解压组件";
+    DWORD written{};
+    bool ok = WriteFile(output, bytes, size, &written, nullptr) && written == size;
+    if (!CloseHandle(output) || !ok) {
+        DeleteFileW(path.c_str());
+        throw L"写入临时解压组件失败";
+    }
+    return path;
+}
+
+// Keep the verified file open without write/delete sharing until the loader maps it.
+HMODULE loadReader(const fs::path& path) {
     auto file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
     if (file == INVALID_HANDLE_VALUE)
-        throw L"请将配套的 SodaArchive.dll 放在汽水盒子旁";
+        throw L"无法读取临时解压组件";
     Finally close{[&] { CloseHandle(file); }};
     LARGE_INTEGER size{};
     need(GetFileSizeEx(file, &size) && size.QuadPart > 0 && size.QuadPart < 16777216);
@@ -161,7 +181,9 @@ struct Value : PROPVARIANT {
 vector<Item> lockedRead(const fs::path& file, const fs::path& base, const Progress& update,
                         const vector<int>& selected, const wstring& password, void (*validate)(const fs::path&)) {
     Session s(file, base, update, password);
-    auto module = loadReader();
+    auto reader = extractReader();
+    Finally removeReader{[&] { DeleteFileW(reader.c_str()); }};
+    auto module = loadReader(reader);
     Finally free{[&] { FreeLibrary(module); }};
     using Factory = HRESULT(WINAPI*)(const GUID*, const GUID*, void**);
     auto create = reinterpret_cast<Factory>(GetProcAddress(module, "CreateObject"));

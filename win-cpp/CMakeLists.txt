@@ -91,6 +91,13 @@ target_sources(core PRIVATE src/locked.cpp src/pack.cpp src/pack_shell.cpp src/p
 add_executable(pack_checks tests/pack.cpp)
 target_link_libraries(pack_checks PRIVATE core archive_static)
 add_test(NAME compression COMMAND pack_checks)
+set(archive_rc "${CMAKE_CURRENT_BINARY_DIR}/archive_reader.rc")
+configure_file(compression/reader.rc.in "${archive_rc}" @ONLY)
+set_source_files_properties("${archive_rc}" PROPERTIES OBJECT_DEPENDS
+    "${CMAKE_BINARY_DIR}/SodaArchive.dll;${CMAKE_BINARY_DIR}/7-Zip-License.txt")
+foreach(app SodaBox pack_checks window_checks tray_probe checks)
+ target_sources(${app} PRIVATE "${archive_rc}")
+endforeach()
 target_sources(core PRIVATE src/menus.cpp src/menu_window.cpp)
 target_sources(core PRIVATE src/modern_menus.cpp)
 add_executable(ArchiveMenu WIN32 shell/command.cpp)

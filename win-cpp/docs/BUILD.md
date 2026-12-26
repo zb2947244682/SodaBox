@@ -25,7 +25,7 @@ Windows 汽水盒子每次通过 `build.cmd core` 打包（含增量打包）时
 
 - SQLite 3.50.4 来自 [SQLite 官方 amalgamation](https://www.sqlite.org/2025/sqlite-amalgamation-3500400.zip)，原 ZIP SHA-256 为 `1D3049DD0F830A025A53105FC79FD2AB9431AEA99E137809D064D8EE8356B032`。third_party 下保留公共领域的 sqlite3.c 和 sqlite3.h。构建无需联网。禁用动态扩展加载，C 文件以 /O1 编译。
 - 应用使用 /MT，C++23，Release /O2。app.rc 引入自制的多尺寸应用 ICO 和版本信息。操作图标在 src/icons.cpp 中以路径定义，随代码编入 EXE。输入法接口使用 IMM32。无需安装图标字体、下载素材或链接 COMDLG32、COMCTL32。app.manifest 提供 PerMonitorV2、长路径和系统兼容性声明。链接器生成并合并 UAC 声明。
-- Windows 分发汽水盒子.exe、汽水GBA模拟器.exe 及各自同名的 .md 说明。`E:\Soda` 中的两个应用已按此布置，检查工具和托盘探针只留在 build，不复制。盒子目录还需包含 `SodaArchive.dll` 和 `7-Zip-License.txt`，用于加密压缩包支持及许可说明。两者只保留在 build，完整分发时需手动复制。运行时使用 Windows API、字体和 WIC 编解码器。远程协助页面与 Markdown 预览还需系统 WebView2 运行环境。此技术验证版没有签名或安装器。重新链接可能改变文件散列。
+- Windows 分发汽水盒子.exe、汽水GBA模拟器.exe 及各自同名的 .md 说明。`E:\Soda` 中的两个应用已按此布置，检查工具和托盘探针只留在 build，不复制。盒子可单文件分发。构建目录中的 SodaArchive.dll 和 7-Zip-License.txt 已嵌入 EXE。运行时使用 Windows API、字体和 WIC 编解码器。远程协助页面与 Markdown 预览还需系统 WebView2 运行环境。此技术验证版没有签名或安装器。重新链接可能改变文件散列。
 - 运行测试需要交互式 Windows 会话。隔离桌面、私有窗口站或系统托盘不可用时检查 CTest 的 Skipped 项。未在交互会话验证的构建不可宣称已覆盖这些场景。
 
 ### 下载与批量复制模块

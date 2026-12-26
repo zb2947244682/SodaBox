@@ -169,6 +169,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                     }
                 }) {
                     CartridgeCover(remember(game.name){mintCover(game.name,title)},Modifier.fillMaxWidth())
+                    PixelText("本地导入",12,sub,Modifier.padding(start=9.dp,top=6.dp))
                     PixelText(title,16,if(focused) deep else ink,Modifier.padding(9.dp),true,2,true)
                     PixelText(if(plugin==null) "未安装核心" else if(game.uri.toString()==last)"继续游戏" else "启动",14,if(focused) deep else accent,
                         Modifier.padding(start=9.dp,bottom=10.dp))

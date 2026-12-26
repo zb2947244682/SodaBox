@@ -16,7 +16,7 @@ class GameScanTest {
         val dir=File(ctx.cacheDir,id).apply { mkdirs() }
         try {
             val png=dir.resolve("mask.png")
-            png.outputStream().use { bootImage(1,false).compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
+            png.outputStream().use { android.graphics.Bitmap.createBitmap(192,112,android.graphics.Bitmap.Config.ARGB_8888).compress(android.graphics.Bitmap.CompressFormat.PNG,100,it) }
             check(com.jdjy.overlay.loadLayer(png,false).image.width==192)
             val archive=dir.resolve("overlay.zip")
             fun pack(rect:String) {
@@ -74,14 +74,15 @@ class GameScanTest {
         check(matchesGame(game.copy(file="宝可梦 绿宝石.gba"),"口袋妖怪"))
     }
 
-    @Test fun mintPostcards() {
-        val frames = (0..9).map { bootImage(it,false) }
-        check(frames.all { it.width == 192 && it.height == 112 })
-        frames.forEachIndexed { i,image ->
-            check(frames.take(i).none { image.sameAs(it) })
-            check(image.sameAs(bootImage(i,false)))
-            check(bootImage(i,true).width == 192)
-        }
+    @Test fun arcadeCatalogAndProfile() {
+        val all=storeEntries(ctx,true)
+        check(systems.all { id -> all.count{it.system==id}>=10 })
+        check(all.zipWithNext().all { (a,b)->a.score>=b.score })
+        val art=ctx.assets.list("arcade")!!.toSet()
+        check(all.all { "game${it.art}.webp" in art })
+        check((0..15).all { "avatar$it.webp" in art } && "poster.webp" in art)
+        check(player(ctx)==player(ctx))
+        repeat(1000){ check(randomPlayerName().length in 1..6) }
     }
 
     @Test fun maximumAspectZoom() {

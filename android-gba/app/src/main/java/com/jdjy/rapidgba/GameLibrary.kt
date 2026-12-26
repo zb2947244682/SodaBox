@@ -446,6 +446,9 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             val result = withContext(Dispatchers.IO) {
                 importLibraryFile(ctx, folder, uri, ::allowOverwrite, ::chooseReset)
             }
+            if(result.endsWith(".gba",true)) {
+                ctx.gameSources().edit().remove(originKey("GBA",folder,result)).apply()
+            }
             tab=2
             if (result.startsWith("已导入")) result else "已导入 $result"
         }
@@ -689,7 +692,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 download={address->
                     catalogLink=address
                     if(!ready)choose(startDownload=true)else downloadDialog=true
-                },refresh={generation++},manage={selected=it},launch=launch,navigate={tab=it}),
+                },update={cart,source->updateName=cart.name;link=source;downloadDialog=true},refresh={generation++},manage={selected=it},launch=launch,navigate={tab=it}),
                 Modifier.fillMaxWidth().weight(1f))
         } else {
             LazyVerticalGrid(
@@ -747,14 +750,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 } else if (settingsPage) {
                     item(span={GridItemSpan(maxLineSpan)}) {
                         ConsolePanel {
-                            Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(12.dp)){
-                                MintIcon("pet",side=48)
-                                Column(Modifier.weight(1f)){
-                                    Label("汽水玩家",19,ink,true)
-                                    Label("本机档案 · GBA",14,sub)
-                                }
-                                ConsoleAction("关于"){about=true}
-                            }
+                            PlayerPanel { about=true }
                             AppearanceSelector()
                             IdentitySelector()
                             if(settingGroup==0){

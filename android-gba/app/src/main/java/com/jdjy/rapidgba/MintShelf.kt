@@ -1,6 +1,7 @@
 package com.jdjy.rapidgba
 
 import android.content.Context
+import com.jdjy.download.*
 import android.net.Uri
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -80,7 +81,7 @@ private fun readMintCatalog():List<MintGame>{
 internal class ShelfActions(
     val folder:()->Unit, val scan:()->Unit, val pick:()->Unit, val receive:()->Unit,
     val download:(String?)->Unit, val refresh:()->Unit, val manage:(Cartridge)->Unit,
-    val launch:(Uri)->Unit, val navigate:(Int)->Unit
+    val update:(Cartridge,String)->Unit, val launch:(Uri)->Unit, val navigate:(Int)->Unit
 )
 
 @Composable
@@ -135,7 +136,7 @@ private fun GameCard(game:MintGame, favorite:Boolean, open:()->Unit, manage:()->
         Column(Modifier.padding(10.dp),verticalArrangement=Arrangement.spacedBy(4.dp)){
             PixelText(game.title,16,ink,strong=true,lines=2,literal=true)
             Row(verticalAlignment=Alignment.CenterVertically) {
-                PixelText(if(!game.valid)"文件大小异常" else if(game.local!=null)game.size
+                PixelText(if(!game.valid)"文件大小异常" else if(game.local!=null)game.category+" · "+game.size
                     else game.category+" · "+game.size,13,sub,Modifier.weight(1f))
                 if(favorite) MintIcon("star",palette.highlight,16)
                 MintIcon(if(game.local!=null)"play" else "down",accent,16)
@@ -153,14 +154,13 @@ internal fun MintShelf(
     val prefs=remember(ctx){ctx.getSharedPreferences("mintShelf",Context.MODE_PRIVATE)}
     var favorites by remember { mutableStateOf(prefs.getStringSet("stars",emptySet()).orEmpty().toSet()) }
     var catalog by remember { mutableStateOf(listOf(farm)) }
-    var offline by remember {mutableStateOf(false)}
+
     var revision by remember {mutableIntStateOf(0)}
     LaunchedEffect(revision) {
         try {
             catalog=withContext(Dispatchers.IO){readMintCatalog()}
-            offline=false
         } catch(e:CancellationException){throw e}
-        catch(_:Exception){offline=true}
+        catch(_:Exception){ /* Offline fallback keeps existing links. */ }
     }
     var query by rememberSaveable(tab){mutableStateOf("")}
     var onlyStars by rememberSaveable(tab){mutableStateOf(false)}
@@ -174,26 +174,46 @@ internal fun MintShelf(
         aliases.registerOnSharedPreferenceChangeListener(listener)
         onDispose { aliases.unregisterOnSharedPreferenceChangeListener(listener) }
     }
-    val local=remember(games,catalog,aliasRevision){
+    val origin=ctx.gameSources()
+    DisposableEffect(origin) {
+        val listener=android.content.SharedPreferences.OnSharedPreferenceChangeListener { _,_ -> aliasRevision++ }
+        origin.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { origin.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+    val tree=ctx.getSharedPreferences("library",0).getString("tree",null)?.let(Uri::parse)
+    fun source(name:String)=origin.getString(originKey("GBA",tree,name),null)
+    var entries by remember { mutableStateOf(emptyList<Entry>()) }
+    var selected by remember(tab) { mutableStateOf<Entry?>(null) }
+    var filter by rememberSaveable { mutableStateOf("") }
+    var kind by rememberSaveable { mutableIntStateOf(0) }
+    var likes by remember { mutableStateOf(prefs.getStringSet("likes",emptySet()).orEmpty().toSet()) }
+    LaunchedEffect(revision) {
+        if(entries.isEmpty()) entries=withContext(Dispatchers.IO) { storeEntries(ctx,true) }
+        try { entries=withContext(Dispatchers.IO) { storeEntries(ctx,false) } }
+        catch(e:CancellationException){throw e}
+        catch(_:Exception){ /* Keep bundled entries available offline. */ }
+    }
+    val results=entries.filter { e -> tab==0 || ((filter.isEmpty() || e.system==filter) &&
+        (e.title+" "+e.genre+" "+e.system).contains(query.trim().replace("口袋妖怪","宝可梦"),true) && (!onlyStars || e.id in likes)) }
+    val local=remember(games,catalog,aliasRevision,tree,revision){
         val byName=catalog.associateBy{it.file}
         games.map { cart ->
             val remote=byName[cart.name]
             val title=aliases.getString(cart.uri.toString(),null)?:cart.name.dropLast(4)
             MintGame(cart.name,title,
-                mintCover(cart.name,title,remote?.art),cart,remote?.url,cart.bytes,remote?.category?:"本地")
+                mintCover(cart.name,title,remote?.art),cart,source(cart.name),cart.bytes,if(source(cart.name)!=null)"已下载" else "本地导入")
         }
     }
     val remote=catalog.filter { c -> local.none{it.file.equals(c.file,true)} }
     val all=local+remote
     val recent=local.firstOrNull{it.valid && it.local?.uri.toString()==last}
-    val hero=recent?:local.firstOrNull{it.valid}?:remote.firstOrNull()?:farm
     fun favorite(item:MintGame)=item.file in favorites
     val shown=when(tab){
-        0 -> all.filter { it.key!=hero.key }.take(4)
-        2 -> local
-        else -> all
+        0 -> emptyList()
+        2 -> local.filter { kind==0 || (kind==1)==(it.url!=null) }
+        else -> if(filter.isEmpty() || filter=="GBA") remote else emptyList()
     }.filter { (!onlyStars || favorite(it)) && matchesGame(it,query) }
-    LaunchedEffect(query,onlyStars){list.scrollToItem(0)}
+    LaunchedEffect(query,onlyStars,filter,kind){list.scrollToItem(0)}
     LazyVerticalGrid(GridCells.Adaptive(144.dp),modifier, state=list,
         contentPadding=PaddingValues(start=15.dp,end=15.dp,top=4.dp,bottom=20.dp),
         horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
@@ -202,83 +222,57 @@ internal fun MintShelf(
             MintButton("取消打开",action=cancelExternal)
         }}
         if(message.isNotBlank())item(span={GridItemSpan(maxLineSpan)}){Label(message,14,palette.highlight)}
-        if(tab==0){
-            item(span={GridItemSpan(maxLineSpan)}){
-                Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                    MintIcon("clock",side=18)
-                    PixelText(if(recent!=null)"继续游戏" else if(hero.local!=null)"我的卡带" else "推荐卡带",17,ink,Modifier.weight(1f),true)
-                    MintButton("搜游戏",icon="find"){actions.navigate(1)}
+        if(tab==0 || tab==1){
+            if(tab==0){
+                item(span={GridItemSpan(maxLineSpan)}) { Spotlight(entries){selected=it} }
+                item(span={GridItemSpan(maxLineSpan)}) { SystemTiles { filter=it; actions.navigate(1) } }
+                if(recent!=null)item(span={GridItemSpan(maxLineSpan)}) {
+                    MintButton(mintText("继续游戏")+" · "+recent.title,Modifier.fillMaxWidth(),"play",mint) {
+                        actions.launch(recent.local!!.uri)
+                    }
                 }
-            }
-            item(span={GridItemSpan(maxLineSpan)}){
-                BoxWithConstraints(Modifier.fillMaxWidth()){
-                    val wide = maxWidth >= 560.dp
-                    val cover: @Composable (Modifier) -> Unit = { frame ->
-                        Box(frame.mintClick{details=hero}) {
-                            CartridgeCover(hero.art, Modifier.fillMaxWidth())
-                            PixelText(if(hero.local==null)"GBA  ·  在线" else "GBA  ·  本地",13,Color.White,
-                                Modifier.padding(10.dp).background(Color(0xe51a243b)).padding(horizontal=9.dp,vertical=5.dp))
-                        }
-                    }
-                    val info: @Composable (Modifier) -> Unit = { frame ->
-                        Column(frame.mintClick{details=hero},verticalArrangement=Arrangement.spacedBy(4.dp)){
-                            PixelText(hero.title,if(wide) 24 else 18,ink,strong=true,lines=2,literal=true)
-                            PixelText(if(recent!=null)"上次游玩 · "+hero.size else hero.category+" · "+hero.size,14,sub)
-                        }
-                    }
-                    val play: @Composable (Modifier) -> Unit = { frame ->
-                        MintButton(if(hero.local==null)"详情" else if(recent!=null)"继续" else "启动",
-                            frame,if(hero.local==null)"down" else "play",mint){
-                            if(hero.local!=null)actions.launch(hero.local.uri) else details=hero
-                        }
-                    }
-                    val links: @Composable () -> Unit = {
-                        Row(horizontalArrangement=Arrangement.spacedBy(10.dp)){
-                            MintButton("我的卡带",Modifier.weight(1f),"lib"){actions.navigate(2)}
-                            MintButton("联机中心",Modifier.weight(1f),"net",butter){actions.navigate(3)}
-                        }
-                    }
-                    if(wide) {
-                        val artWidth = minOf(maxWidth * .44f, 440.dp)
-                        Row(Modifier.fillMaxWidth().plate(),verticalAlignment=Alignment.CenterVertically) {
-                            cover(Modifier.width(artWidth))
-                            Column(Modifier.weight(1f).padding(18.dp),verticalArrangement=Arrangement.spacedBy(14.dp)){
-                                info(Modifier.fillMaxWidth())
-                                play(Modifier.fillMaxWidth())
-                                links()
+                item(span={GridItemSpan(maxLineSpan)}) { GameHeading("精选推荐","全部游戏"){filter="";actions.navigate(1)} }
+            } else {
+                item(span={GridItemSpan(maxLineSpan)}) { ShelfSearch(query){query=it} }
+                item(span={GridItemSpan(maxLineSpan)}) {
+                    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+                        for(row in systems.chunked(4)) Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                            for(id in row) MintButton(id,Modifier.weight(1f),fill=if(filter==id)mint else panel) {
+                                filter=if(filter==id)"" else id
                             }
                         }
-                    } else {
-                        Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
-                            Column(Modifier.fillMaxWidth().plate()) {
-                                cover(Modifier.fillMaxWidth())
-                                Row(Modifier.fillMaxWidth().padding(12.dp),verticalAlignment=Alignment.CenterVertically,
-                                    horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                                    info(Modifier.weight(1f))
-                                    play(Modifier)
-                                }
-                            }
-                            links()
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            MintButton("全部",Modifier.weight(1f),fill=if(filter.isEmpty())mint else panel){filter="";onlyStars=false;query=""}
+                            MintButton("点赞",Modifier.weight(1f),fill=if(onlyStars)butter else panel){onlyStars=!onlyStars}
+                            MintButton("刷新",Modifier.weight(1f)){revision++}
                         }
+                        if(filter.isNotEmpty()){
+                            val select=com.jdjy.arcade.LocalSelectPlatform.current
+                            val system=com.jdjy.arcade.platforms.first { it.id.equals(filter,true) }
+                            MintButton(filter+" · "+mintText("游戏库"),Modifier.fillMaxWidth(),"lib",butter) {
+                                if(filter=="GBA")actions.navigate(2) else select(system)
+                            }
+                        }
+                        if(results.isEmpty() && entries.isNotEmpty()) Label("没有找到匹配的游戏。",14,sub)
+                        else Label(mintText("精选推荐")+" · "+results.size,16,ink,true)
+                    }
+                }
+                if(shown.isNotEmpty() && !onlyStars)item(span={GridItemSpan(maxLineSpan)}){
+                    Row(Modifier.horizontalScroll(rememberScrollState()),horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                        for(game in shown) MintButton(mintText("下载")+" · "+game.title,icon="down"){details=game}
                     }
                 }
             }
-            if(!ready || local.isEmpty())item(span={GridItemSpan(maxLineSpan)}){
-                Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
-                    GameHeading("本地游戏","游戏库"){ actions.navigate(2) }
-                    if(!ready)MintButton("选择已有游戏目录",Modifier.fillMaxWidth(),"plus",mint,actions.folder)
-                    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
-                        MintButton("扫描游戏",Modifier.weight(1f),"find",action=actions.scan)
-                        MintButton("扫码接收",Modifier.weight(1f),"scan",action=actions.receive)
-                    }
-                    Label("可离线使用本地 ROM。首次导入时选择保存目录，已有游戏和存档不必重新下载。",14,sub)
-                }
-            }
-            if(shown.isNotEmpty())item(span={GridItemSpan(maxLineSpan)}){GameHeading("更多游戏","全部游戏"){actions.navigate(1)}}
+            items(results,key={it.id}){game -> StoreCard(game){selected=game} }
         } else {
             item(span={GridItemSpan(maxLineSpan)}){ShelfSearch(query){query=it}}
             if(tab==2)item(span={GridItemSpan(maxLineSpan)}){
                 Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
+                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
+                        listOf("全部","已下载","本地导入").forEachIndexed { index,label ->
+                            MintButton(label,Modifier.weight(1f),fill=if(kind==index)mint else panel){kind=index}
+                        }
+                    }
                     if(!ready)MintButton("选择游戏目录",Modifier.fillMaxWidth(),"lib",mint,actions.folder)
                     Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
                         MintButton("扫描游戏",Modifier.weight(1f),"find",mint,actions.scan)
@@ -298,19 +292,21 @@ internal fun MintShelf(
                         MintButton("收藏",icon="star",fill=if(onlyStars)butter else panel){onlyStars=!onlyStars}
                         MintButton("刷新"){revision++;actions.refresh()}
                     }
-                    if(tab==1){
-                        MintButton("从链接下载",Modifier.fillMaxWidth(),"down"){actions.download(null)}
-                        if(offline)Label("目录服务暂不可用，仍可使用本地游戏和内置链接。",13,sub)
-                    }
                     if(shown.isEmpty()&&!pending)Label(if(onlyStars)"暂无收藏，打开游戏详情可收藏。" else if(query.isNotEmpty())"没有找到匹配的游戏。" else "游戏库还是空的，试试扫描或导入。",14,sub)
                 }
             }
         }
-        items(shown,key={it.key}){game ->
+        if(tab==2)items(shown,key={it.key}){game ->
             GameCard(game,favorite(game),{ details=game },{
                 if(game.local!=null)actions.manage(game.local) else details=game
             })
         }
+    }
+    selected?.let { e ->
+        StoreDetail(e,e.id in likes,{
+            likes=if(e.id in likes) likes-e.id else likes+e.id
+            prefs.edit().putStringSet("likes",likes).apply()
+        }){selected=null}
     }
     details?.let { item ->
         val game=all.firstOrNull{it.key==item.key}?:item
@@ -335,6 +331,9 @@ internal fun MintShelf(
                     MintButton("联机中心",Modifier.weight(1f),"net"){details=null;actions.navigate(3)}
                 }
                 MintButton("模拟器核心 · mGBA",Modifier.fillMaxWidth(),"lib"){core=true}
+                if(game.local!=null && game.url!=null) MintButton("从原始URL更新",Modifier.fillMaxWidth(),"down"){
+                    details=null; actions.update(game.local,game.url)
+                }
                 if(game.local!=null)MintButton("管理游戏、存档与录像",Modifier.fillMaxWidth()){details=null;actions.manage(game.local)}
                 MenuAction("返回"){details=null}
             }

@@ -216,7 +216,7 @@ internal fun MintHeader(tab:Int, platform:()->Unit) {
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(narrow) 5.dp else 9.dp)) {
         if(!narrow) MintIcon("pet",side=33)
         PixelText(listOf("汽水游戏厅","发现游戏","游戏库","联机中心","我的")[tab],if(narrow) 16 else 21,ink,Modifier.weight(1f),true)
-        MintButton("GBA ▾",action=platform)
+        if(tab==2 || tab==3) MintButton("GBA ▾",action=platform)
         Box(Modifier.mintClick(panel){
             change(if(dark) Appearance.LIGHT else Appearance.DARK)
         }.size(43.dp).semantics { contentDescription=if(dark)"浅色模式" else "夜间模式" }, contentAlignment=Alignment.Center) {

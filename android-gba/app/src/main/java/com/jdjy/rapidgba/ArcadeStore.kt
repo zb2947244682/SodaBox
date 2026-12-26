@@ -1,0 +1,213 @@
+package com.jdjy.rapidgba
+
+import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.pager.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.*
+import org.json.JSONArray
+import java.net.HttpURLConnection
+import java.net.URL
+
+private val artwork=android.util.LruCache<String,ImageBitmap>(24)
+@Composable
+internal fun ArcadeImage(key:String,modifier:Modifier) {
+    val ctx=LocalContext.current
+    val image=remember(key) { artwork.get(key) ?: ctx.assets.open("arcade/$key.webp").use {
+        BitmapFactory.decodeStream(it).asImageBitmap().also { bmp -> if(key!="poster") artwork.put(key,bmp) }
+    } }
+    Image(image,null,modifier,contentScale=ContentScale.Crop,filterQuality=FilterQuality.Low)
+}
+
+internal data class Entry(val id:String,val system:String,val title:String,val genre:String,
+    val story:String,val review:String,val score:Int,val downloads:Int,val likes:Int,val art:Int)
+internal val systems=listOf("GBA","NDS","PSP","PS2","NES","PSX","SFC","PS3")
+
+internal fun parseEntries(data:String):List<Entry> {
+    val items=JSONArray(data)
+    require(items.length() in 1..1000)
+    return List(items.length()){ i ->
+        val g=items.getJSONObject(i)
+        fun text(key:String)=g.getString(key).also { require(it.length in 1..240) }
+        Entry(text("id"),text("platform").uppercase(),text("title"),text("genre"),
+            text("story"),text("review"),g.getInt("score"),g.getInt("downloads"),g.getInt("likes"),g.getInt("art"))
+    }.also { list ->
+        require(list.all { it.system in systems && it.art in 0..79 } && list.distinctBy { it.id }.size==list.size)
+    }.sortedByDescending { it.score }
+}
+
+internal fun storeEntries(ctx:Context,offline:Boolean):List<Entry> {
+    if(offline) return parseEntries(ctx.assets.open("arcade/catalog.json").bufferedReader().use { it.readText() })
+    val http=URL("http://8.141.5.105/api/v1/arcade/games").openConnection() as HttpURLConnection
+    return try {
+        http.connectTimeout=5000
+        http.readTimeout=8000
+        http.instanceFollowRedirects=false
+        check(http.responseCode==200)
+        http.inputStream.bufferedReader().use { reader ->
+            val buf=CharArray(8192)
+            parseEntries(buildString {
+                while(true) {
+                    val n=reader.read(buf)
+                    if(n<0) break
+                    require(length+n<=524288)
+                    append(buf,0,n)
+                }
+            })
+        }
+    } finally { http.disconnect() }
+}
+
+@Composable
+internal fun Spotlight(entries:List<Entry>,open:(Entry)->Unit) {
+    val banners=listOf(1,20,65,10,31).mapNotNull { art -> entries.find { it.art==art } }
+    if(banners.isEmpty())return
+    val pager=rememberPagerState { banners.size }
+    LaunchedEffect(pager,banners.size) {
+        while(true) {
+            delay(5500)
+            if(!pager.isScrollInProgress) pager.animateScrollToPage(if(pager.canScrollForward) (pager.currentPage+1)%banners.size else 0)
+        }
+    }
+    BoxWithConstraints {
+        val columns=when { maxWidth>=1080.dp -> 4; maxWidth>=820.dp -> 3; maxWidth>=580.dp -> 2; else -> 1 }
+        HorizontalPager(pager,Modifier.fillMaxWidth(),pageSpacing=12.dp,
+            pageSize=if(columns>1) PageSize.Fixed((maxWidth-12.dp*(columns-1))/columns) else PageSize.Fill) { page ->
+            val e=banners[page]
+            Box(Modifier.fillMaxWidth().aspectRatio(1.5f).mintClick(panel){open(e)}) {
+                ArcadeImage("game"+e.art,Modifier.fillMaxSize())
+                Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent,
+                    .45f to Color.Transparent,1f to Color(0xed0c122d))))
+                Column(Modifier.align(Alignment.BottomStart).padding(14.dp)) {
+                    PixelText(e.system+"  /  "+e.genre,13,Color(0xffffda6a),strong=true)
+                    PixelText(e.title,19,Color.White,strong=true,lines=2,literal=true)
+                }
+                PixelText("${page+1} / ${banners.size}",12,Color.White,
+                    Modifier.align(Alignment.TopEnd).padding(9.dp).background(Color(0x99070a20)).padding(6.dp))
+            }
+        }
+    }
+}
+
+@Composable
+internal fun SystemTiles(select:(String)->Unit) {
+
+    Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
+        repeat(2){ row ->
+            Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                repeat(4){ col ->
+                    val i=row*4+col
+                    Column(Modifier.weight(1f).mintClick(if(i==7) butter else panel){select(if(i==7) "" else systems[i])}
+                        .padding(vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
+                        if(i==7) MintIcon("find",deep,27) else HardwareIcon(i)
+                        PixelText(if(i==7)"更多" else systems[i],15,if(i==7) deep else ink,strong=true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StoreCard(game:Entry,open:()->Unit) {
+    Column(Modifier.fillMaxWidth().mintClick(panel,action=open)) {
+        ArcadeImage("game"+game.art,Modifier.fillMaxWidth().aspectRatio(1.5f))
+        Column(Modifier.padding(9.dp)) {
+            PixelText(game.title,15,ink,Modifier.heightIn(min=42.dp),true,2,literal=true)
+            Row(verticalAlignment=Alignment.CenterVertically) {
+                PixelText(game.system+" · "+game.genre,12,sub,Modifier.weight(1f))
+                MintIcon("star",accent,13)
+                PixelText(game.score.toString(),12,accent,strong=true)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun StoreDetail(game:Entry,liked:Boolean,toggle:()->Unit,close:()->Unit) {
+    androidx.compose.ui.window.Dialog(close,properties=androidx.compose.ui.window.DialogProperties(
+        usePlatformDefaultWidth=false,decorFitsSystemWindows=false)) {
+        Box(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().padding(12.dp),
+            contentAlignment=Alignment.Center) {
+        Column(Modifier.widthIn(max=680.dp).fillMaxWidth().plate(panel).padding(12.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f,fill=false).verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+            Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
+                ArcadeImage("game"+game.art,Modifier.widthIn(max=390.dp).fillMaxWidth().aspectRatio(1.5f))
+            }
+            Label(game.title,21,ink,true,literal=true)
+            Label(game.system+" · "+game.genre+" · "+mintText("推荐")+" "+game.score,15,accent,true)
+            Label(game.story,16,ink,literal=true)
+            Label("小编点评",16,accent,true)
+            Label(game.review,15,sub,literal=true)
+            Label(mintText("演示数据")+"  ·  "+mintText("下载")+" ${game.downloads}  ·  ♥ ${game.likes+if(liked)1 else 0}",13,sub)
+            }
+            MenuRow {
+                MenuTile(if(liked)"已点赞" else "点赞",liked,toggle)
+                MenuTile("返回",false,close)
+            }
+            Box(Modifier.fillMaxWidth().plate(butter).padding(12.dp),contentAlignment=Alignment.Center){
+                PixelText("敬请期待",16,deep,strong=true)
+            }
+        }
+        }
+    }
+}
+
+@Composable
+private fun HardwareIcon(i:Int) {
+    val edge=Color(0xff192b42)
+    val body=listOf(0xffaf91ff,0xffeafbff,0xff657991,0xff4658a0,0xffed6968,0xffc5cfd9,0xffaaa7d4)[i].let { Color(it) }
+    val paper=Color(0xffe9ebe4)
+    val red=Color(0xffff546a)
+    val glass=Color(0xff6cded2)
+    Canvas(Modifier.size(42.dp,27.dp)) {
+        val u=size.width/28f
+        fun block(x:Int,y:Int,w:Int,h:Int,c:Color=edge) {
+            drawRect(c,androidx.compose.ui.geometry.Offset(x*u,y*u),androidx.compose.ui.geometry.Size(w*u,h*u))
+        }
+        fun case(x:Int,y:Int,w:Int,h:Int,c:Color) {
+            block(x+1,y,w-2,h);block(x,y+1,w,h-2);block(x+1,y+1,w-2,h-2,c)
+        }
+        fun pad(x:Int,y:Int){block(x+1,y,2,4);block(x,y+1,4,2)}
+        when(i) {
+            0,2 -> {
+                case(1,3,26,12,body)
+                block(7,4,14,10);block(8,5,12,8,glass);block(9,6,6,1,paper)
+                pad(2,7);block(22,9,2,2,red);block(24,7,2,2,red)
+                if(i==0) block(6,15,16,1)
+                else block(3,12,3,1,paper)
+            }
+            1 -> {
+                case(5,0,18,9,paper);case(4,8,20,10,paper)
+                for(y in listOf(2,10)){ block(10,y-1,8,8);block(11,y,6,6,glass) }
+                pad(5,11);block(19,13,2,2,red);block(21,11,2,2,red)
+            }
+            3 -> {
+                case(2,5,24,10,body);block(1,11,26,3);block(4,7,14,2);block(21,7,3,1,glass)
+                for(x in 4..18 step 2)block(x,12,1,1,body)
+                block(21,12,2,1,red)
+            }
+            4 -> {
+                case(2,3,24,13,paper);block(3,10,22,4,body);block(7,4,14,5);block(8,5,12,2,body)
+                block(7,11,3,2);block(18,11,3,2)
+            }
+            5 -> {
+                case(3,2,22,14,body);case(8,3,12,11,paper)
+                block(5,10,2,2);block(21,10,2,2);block(5,6,2,2,glass)
+                block(12,7,4,3,red)
+            }
+            else -> {
+                case(2,3,24,12,paper);block(8,4,12,10,body);block(9,5,10,2)
+                block(5,8,2,4,body);block(21,8,2,4,body);block(10,11,8,2)
+                block(21,5,2,2,red)
+            }
+        }
+    }
+}

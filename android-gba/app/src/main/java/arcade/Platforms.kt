@@ -53,6 +53,7 @@ internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
 
 @Composable private fun ArcadeContent(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     val host = LocalContext.current as HomeActivity
+    remember(host) { player(host) }
     val prefs = remember { host.getSharedPreferences("arcade", 0) }
     var id by rememberSaveable { mutableStateOf(prefs.getString("platform", null)) }
     val active = platforms.firstOrNull { it.id == id && it.unavailable() == null } ?: GbaPlatform

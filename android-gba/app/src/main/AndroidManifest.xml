@@ -1,4 +1,6 @@
 <manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- The NDS adapter checks SDK and ABI before loading its optional native library. -->
+    <uses-sdk tools:overrideLibrary="com.jdjy.ndscore"/>
     <uses-feature android:name="android.software.leanback" android:required="false"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
@@ -37,6 +39,11 @@
         <provider android:name=".TvDocuments" android:authorities="${applicationId}.tv"
             android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS"
             android:grantUriPermissions="true" />
+        <activity android:name="com.jdjy.arcade.nds.NdsPlayer" android:exported="false"
+            android:process=":nds" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"/>
+        <activity android:name="com.jdjy.litebox.RecordingPlayerActivity" android:exported="false"
+            android:process=":nds" android:theme="@android:style/Theme.Material.NoActionBar"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|uiMode"/>
         <activity android:name=".HomeActivity" android:launchMode="singleTask" android:exported="true"
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|smallestScreenSize">
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
@@ -49,6 +56,8 @@
                 <category android:name="android.intent.category.DEFAULT"/>
                 <data android:scheme="content"/>
                 <data android:scheme="file"/>
+                <data android:mimeType="application/x-nintendo-ds-rom"/>
+                <data android:mimeType="application/x-nds-rom"/>
                 <data android:mimeType="application/x-gba-rom"/>
                 <data android:mimeType="application/x-gba"/>
                 <data android:mimeType="application/x-gameboy-advance-rom"/>
@@ -61,6 +70,18 @@
                 <data android:scheme="content"/>
                 <data android:scheme="file"/>
                 <data android:host="*"/>
+                <data android:pathPattern=".*\\.nds"/>
+                <data android:pathPattern=".*\\.NDS"/>
+                <data android:pathPattern=".*\\.Nds"/>
+                <data android:pathPattern=".*\\..*\\.nds"/>
+                <data android:pathPattern=".*\\..*\\.NDS"/>
+                <data android:pathPattern=".*\\..*\\.Nds"/>
+                <data android:pathPattern=".*\\..*\\..*\\.nds"/>
+                <data android:pathPattern=".*\\..*\\..*\\.NDS"/>
+                <data android:pathPattern=".*\\..*\\..*\\.Nds"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.nds"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.NDS"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.Nds"/>
                 <data android:pathPattern=".*\\.gba"/>
                 <data android:pathPattern=".*\\.GBA"/>
                 <data android:pathPattern=".*\\.Gba"/>

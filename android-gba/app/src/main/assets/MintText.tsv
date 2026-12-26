@@ -90,3 +90,16 @@ CRT 暗角	CRT vignette	ブラウン管
 海盐蓝	Sea Salt	マリンブルー
 关于汽水游戏厅 · v%1	Soda Arcade · v%1	ソーダアーケード · v%1
 手机打开汽水游戏厅，在设置中选择「扫码接收数据」，扫码后选择游戏、存档或 APK。	Use Scan to receive in Soda Arcade on your phone. Select games, saves or APK after scanning.	スマホでソーダアーケードのQR受信を開き、ゲーム・セーブ・APKを選んでください。
+需要 Android 13 或更高版本	Android 13 or later required	Android 13 以降が必要です
+需要 64 位 ARM 或 x86 设备	Requires a 64-bit ARM or x86 device	64 ビット ARM または x86 が必要です
+选择独立的游戏目录，已有游戏和存档可直接使用。	Choose a separate folder to use your existing games and saves.	専用フォルダを選ぶと既存のゲームとセーブを使えます。
+请选择独立目录，避免同名游戏的存档冲突	Use a separate folder to avoid save conflicts.	セーブの競合を防ぐため別のフォルダを選んでください。
+更换目录	Folder	フォルダ変更
+启动	Play	起動
+导入所选文件	Import selected file	選択したファイルを追加
+已有同名数据，确认覆盖？	Replace existing data with the same name?	同名のデータを上書きしますか？
+覆盖	Replace	上書き
+未导入，请检查文件格式、同名文件和目录权限	Import failed. Check the file format, names and folder permissions.	形式、名前、アクセス権を確認してください。
+无法读取目录，请重新授权	Cannot read folder. Grant access again.	フォルダへのアクセスを再許可してください。
+请授予目录读写权限	Allow read and write access to the folder.	フォルダの読み書きを許可してください。
+导入完成	Imported	追加完了

@@ -32,33 +32,64 @@ internal data class DsKey(val title: String, val mask: Int, val rect: Rect)
 
 internal class DsGeometry(val width: Float, val height: Float, val mode: Int, positions: Map<String,Offset> = emptyMap(), scale:Float=1f, zoom:Int=0) {
     val unit = min(width, height / 1.65f)
-    val deck = min(unit * .74f, height * .39f)
+    val sideBySide = width > height && mode != 3
+    val deck = if (sideBySide) height * .36f else min(unit * .74f, height * .39f)
     val space = height - deck
     val hinge = unit * .145f
     val sum = (space - hinge - .063f * unit) / .75f
     val joined = mode == 3
     private val equal = joined || mode == 0
-    val limit = (min(.93f * width, if (equal) sum / 2 else sum - 256f) / 256).toInt().coerceAtLeast(0)
+    private val gap = unit * .05f
+    private val available = width - gap
+    private val landscapeMax = min((space - .10f * unit) / .75f, available * if (equal) .5f else .61f)
+    val limit = ((if (sideBySide) landscapeMax else min(.93f * width, if (equal) sum / 2 else sum - 256f)) / 256).toInt().coerceAtLeast(0)
     val factor = if (zoom < 0) 0 else if (zoom == 0) limit else min(zoom,limit)
-    val big = if (factor > 0) factor * 256f else if (joined) kotlin.math.floor(min(.93f * width, sum * .5f)/4) * 4
+    val big = if (factor > 0) factor * 256f else if (sideBySide) landscapeMax else if (joined) kotlin.math.floor(min(.93f * width, sum * .5f)/4) * 4
               else min(.93f * width, sum * if (mode == 0) .50f else .61f)
-    val small = if (factor > 0 && !equal)
+    val small = if (sideBySide) min(available - big, big * .74f) else if (factor > 0 && !equal)
         min(((sum-big)/256).toInt(), (factor*.74f).roundToInt().coerceAtLeast(1)) * 256f
         else min(sum - big, big * .74f)
     val w1 = if (mode == 2) small else big
     val w2 = if (mode == 1) small else big
     val start = ((space - hinge - (w1 + w2) * .75f) / 2).let { if(joined) it.roundToInt().toFloat() else it }
-    val top = Rect((width-w1)/2, start, (width+w1)/2, start+w1*.75f)
-    val bottom = if(joined) top.translate(0f,top.height) else Rect((width-w2)/2, top.bottom+hinge, (width+w2)/2, space-start)
-    val stripStart = if(joined) bottom.bottom else top.bottom
+    private val left = (width - w1 - gap - w2) / 2
+    private fun landscape(x: Float, w: Float): Rect {
+        val y = (space - unit * .08f - w * .75f) / 2
+        return Rect(x,y,x+w,y+w*.75f)
+    }
+    val top = if (sideBySide) landscape(left,w1) else Rect((width-w1)/2, start, (width+w1)/2, start+w1*.75f)
+    val bottom = if(sideBySide) landscape(left+w1+gap,w2) else if(joined) top.translate(0f,top.height) else Rect((width-w2)/2, top.bottom+hinge, (width+w2)/2, space-start)
+    val stripStart = if(sideBySide) space-.09f*unit else if(joined) bottom.bottom else top.bottom
     val keys = buildList {
         fun key(t: String, mask: Int, x: Float, y: Float, w: Float, h: Float) {
-            val w=w*scale
-            val h=h*scale
+            val w=min(w*scale,width)
+            val h=min(h*scale,deck)
             val at=positions[t]
             val cx = (width*(at?.x ?: x)).coerceIn(w/2,width-w/2)
             val cy = space + (deck*(at?.y ?: y)).coerceIn(h/2,deck-h/2)
             add(DsKey(t,mask,Rect(cx-w/2, cy-h/2, cx+w/2, cy+h/2)))
+        }
+        // Use the full control strip for the two thumb clusters. Leave the touch LCD unobstructed.
+        if (sideBySide) {
+            val pad = min(deck * .84f, width * .23f)
+            val face = pad * .32f
+            val dx = pad * .33f / width
+            val dy = pad * .33f / deck
+            key("方向",240,.13f,.5f,pad,pad)
+            key("X",1024,.87f,.5f-dy,face,face)
+            key("Y",2048,.87f-dx,.5f,face,face)
+            key("B",2,.87f,.5f+dy,face,face)
+            key("A",1,.87f+dx,.5f,face,face)
+            fun row(y: Float, vararg actions: Pair<String,Int>) {
+                val step = .48f / actions.size
+                actions.forEachIndexed { index, (title,mask) ->
+                    key(title,mask,.26f + step*(index+.5f),y,width*step*.87f,deck*.26f)
+                }
+            }
+            row(.18f, "L" to 512,"快存" to 0,"切换槽位" to 0,"快读" to 0,"R" to 256)
+            row(.5f, "Select" to 4,"菜单" to 0,"Start" to 8)
+            row(.82f, "双屏" to 0,"倍速" to 0,"滤镜" to 0,"录制" to 0)
+            return@buildList
         }
         val shoulder = deck*.153f
         key("L",512,.15f,.101f,width*.24f,shoulder)
@@ -154,12 +185,23 @@ private fun DsOpacity(value: Float, change: (Float) -> Unit) {
 }
 
 @OptIn(ExperimentalComposeUiApi::class)
+// The host may supply its own shell and button artwork. Geometry and input stay in the DS runtime.
+internal class DsSkin(
+    val shell: Color,
+    val key: @Composable (String, Int, Int, Boolean, Boolean) -> Unit,
+)
+
 @Composable
-internal fun DsGame(s: DsSession) {
+internal fun DsGame(
+    s: DsSession,
+    defaultZoom: Int = 0,
+    skin: DsSkin? = null,
+    overlay: @Composable (List<IntRect>) -> Unit = {},
+) {
     val context = LocalContext.current
     val prefs = context.dsPrefs
     val density = LocalDensity.current
-    var zoom by remember { mutableIntStateOf(prefs.getInt("screenZoom",0)) }
+    var zoom by remember { mutableIntStateOf(prefs.getInt("screenZoom",defaultZoom)) }
     var viewport by remember { mutableStateOf(IntSize.Zero) }
     var mode by remember { mutableIntStateOf(prefs.getInt("layout",0)) }
     var buttonScale by remember { mutableFloatStateOf(prefs.getFloat("buttonScale",1f)) }
@@ -167,10 +209,12 @@ internal fun DsGame(s: DsSession) {
     var flat by remember { mutableStateOf(prefs.getBoolean("flat",false)) }
     val touches = remember { DsTouches() }
     var moving by remember { mutableStateOf("") }
-    var positions by remember {
+    val screen = LocalConfiguration.current
+    val keyPrefix = if (screen.screenWidthDp > screen.screenHeightDp && mode != 3) "wide.key" else "key"
+    var positions by remember(keyPrefix) {
         mutableStateOf(DsGeometry(720f,1440f,0).keys.mapNotNull { key ->
             val name=key.title
-            if(prefs.contains("key.$name.x")) name to Offset(prefs.getFloat("key.$name.x",.5f),prefs.getFloat("key.$name.y",.5f)) else null
+            if(prefs.contains("$keyPrefix.$name.x")) name to Offset(prefs.getFloat("$keyPrefix.$name.x",.5f),prefs.getFloat("$keyPrefix.$name.y",.5f)) else null
         }.toMap())
     }
     var held by remember { mutableIntStateOf(0) }
@@ -221,7 +265,7 @@ internal fun DsGame(s: DsSession) {
     }
     val track=tools.macros.track
     val dock=s.menu.isEmpty() && (track.capturing || track.items.any{it.visible} || track.playing>=0)
-    BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xff182439)).displayCutoutPadding().padding(bottom=if(dock)48.dp else 0.dp).onSizeChanged { viewport = it }) {
+    BoxWithConstraints(Modifier.fillMaxSize().background(skin?.shell ?: Color(0xff182439)).displayCutoutPadding().padding(bottom=if(dock)48.dp else 0.dp).onSizeChanged { viewport = it }) {
         val g = remember(constraints,mode,positions,buttonScale,zoom) { DsGeometry(constraints.maxWidth.toFloat(),constraints.maxHeight.toFloat(),mode,positions,buttonScale,zoom) }
         fun box(rect: Rect) = Modifier.offset { IntOffset(rect.left.roundToInt(),rect.top.roundToInt()) }
             .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
@@ -233,7 +277,7 @@ internal fun DsGame(s: DsSession) {
                     MotionEvent.ACTION_MOVE -> if(moving.isNotEmpty())
                         positions=positions+(moving to Offset((pt.x/g.width).coerceIn(0f,1f),((pt.y-g.space)/g.deck).coerceIn(0f,1f)))
                     MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL -> {
-                        positions[moving]?.let{prefs.edit().putFloat("key.$moving.x",it.x).putFloat("key.$moving.y",it.y).apply()}
+                        positions[moving]?.let{prefs.edit().putFloat("$keyPrefix.$moving.x",it.x).putFloat("$keyPrefix.$moving.y",it.y).apply()}
                         moving=""
                     }
                 }
@@ -246,15 +290,23 @@ internal fun DsGame(s: DsSession) {
         }) {
             val u = g.unit/100
             val axis = g.stripStart + g.hinge*.742f
-            val body = Brush.linearGradient(listOf(Color(0xffbcd7e5),Color(0xff83a7c2),Color(0xff56779a)))
-            drawRoundRect(body, size = Size(size.width,axis),cornerRadius = CornerRadius(4*u))
-            drawRoundRect(body,Offset(0f,axis),Size(size.width,size.height-axis),CornerRadius(4*u))
-            val steel = Brush.verticalGradient(listOf(Color(0xff203549),Color(0xffc3dcee),Color(0xff658aa6),Color(0xff344b64)),
-                axis-1.8f*u,axis+1.8f*u)
-            for ((left,right) in listOf(0f to .19f,.194f to .806f,.81f to 1f))
-                drawRoundRect(steel,Offset(size.width*left,axis-1.8f*u),Size(size.width*(right-left),3.6f*u),CornerRadius(.7f*u))
-            drawCircle(Color(0xff61ffc2),.62f*u,Offset(size.width*.91f,axis))
-            drawCircle(Color(0xffffde85),.62f*u,Offset(size.width*.938f,axis))
+            if (skin != null) {
+                drawRect(skin.shell)
+                val edge = Color(0xff18393a)
+                val seam = if (g.sideBySide) g.space - u else axis
+                drawRect(edge,Offset(0f,seam-u),Size(size.width,u))
+                drawRect(Color.White.copy(alpha=.5f),Offset(0f,seam),Size(size.width,u))
+            } else {
+                val body = Brush.linearGradient(listOf(Color(0xffbcd7e5),Color(0xff83a7c2),Color(0xff56779a)))
+                drawRoundRect(body, size = Size(size.width,axis),cornerRadius = CornerRadius(4*u))
+                drawRoundRect(body,Offset(0f,axis),Size(size.width,size.height-axis),CornerRadius(4*u))
+                val steel = Brush.verticalGradient(listOf(Color(0xff203549),Color(0xffc3dcee),Color(0xff658aa6),Color(0xff344b64)),
+                    axis-1.8f*u,axis+1.8f*u)
+                for ((left,right) in listOf(0f to .19f,.194f to .806f,.81f to 1f))
+                    drawRoundRect(steel,Offset(size.width*left,axis-1.8f*u),Size(size.width*(right-left),3.6f*u),CornerRadius(.7f*u))
+                drawCircle(Color(0xff61ffc2),.62f*u,Offset(size.width*.91f,axis))
+                drawCircle(Color(0xffffde85),.62f*u,Offset(size.width*.938f,axis))
+            }
             for ((index,r) in listOf(g.top,g.bottom).withIndex()) {
                 if (!g.joined || index == 0) {
                     val frame = if (g.joined) Rect(g.top.topLeft,g.bottom.bottomRight) else r
@@ -268,7 +320,7 @@ internal fun DsGame(s: DsSession) {
                         IntOffset(r.left.roundToInt(),r.top.roundToInt()),IntSize(r.width.roundToInt(),r.height.roundToInt()),
                         filterQuality = if (com.jdjy.feedback.DisplayFilters.smooth(s.filter)) FilterQuality.Low else FilterQuality.None)
                 }
-                if (r.left > 6*u) for (x in listOf(r.left*.48f,size.width-r.left*.48f)) {
+                if (!g.sideBySide && r.left > 6*u) for (x in listOf(r.left*.48f,size.width-r.left*.48f)) {
                     for (i in -1..1) for (j in -2..2) drawCircle(Color(0x9931465b),.34f*u,Offset(x+i*1.15f*u,r.center.y+j*1.2f*u))
                 }
             }
@@ -276,6 +328,7 @@ internal fun DsGame(s: DsSession) {
             if (t >= 0) drawCircle(Color(0xccffffff),1.4f*u,Offset(g.bottom.left+(t%256)*g.bottom.width/256,
                 g.bottom.top+(t/256)*g.bottom.height/192),style=Stroke(.35f*u))
         }
+        overlay(listOf(g.top, g.bottom).map { it.roundToIntRect() })
         val infoTop = g.stripStart + g.unit*.019f
         val barH = g.unit*.063f
         val hint = if (s.busy) "正在处理…" else s.hint
@@ -298,6 +351,7 @@ internal fun DsGame(s: DsSession) {
                 if (key.mask == 0) onClick { shortcut(key.title); true }
             }) {
                 if (key.title == "切换槽位") com.jdjy.feedback.SlotButton(s.slot, down, flat)
+                else if (skin != null) skin.key(title,visual,held,down,flat)
                 else if (flat) FlatControl(title,visual,held,down)
                 else if (key.mask == 240) Rocker(held)
                 else KeyCap(title,visual,down)
@@ -306,7 +360,7 @@ internal fun DsGame(s: DsSession) {
         if(s.menu=="布局")Row(Modifier.align(Alignment.TopCenter).background(panel)){
             Label("拖动按键调整",14,sub,m=Modifier.padding(12.dp))
             Label("重置",14,ink,true,Modifier.clickable{
-                prefs.edit().apply{positions.keys.forEach{remove("key.$it.x");remove("key.$it.y")}}.apply()
+                prefs.edit().apply{positions.keys.forEach{remove("$keyPrefix.$it.x");remove("$keyPrefix.$it.y")}}.apply()
                 positions=emptyMap()
             }.padding(12.dp))
             Label("完成",14,accent,true,Modifier.clickable{show("菜单")}.padding(12.dp))
@@ -389,7 +443,8 @@ internal fun DsGame(s: DsSession) {
                     }
                     Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.Center) {
                         for (t in listOf("A","B","X","Y")) Box(Modifier.size(48.dp).padding(4.dp).alpha(alpha)) {
-                            if (flat) FlatControl(t,1,0,false) else KeyCap(t,1,false)
+                            if (skin != null) skin.key(t,1,0,false,flat)
+                            else if (flat) FlatControl(t,1,0,false) else KeyCap(t,1,false)
                         }
                     }
                     Label("按键大小",16,ink,true)
@@ -440,6 +495,18 @@ internal fun DsGame(s: DsSession) {
                     }
                     for(tool in listOf("金手指","按键宏","游戏倒带")) {
                         if(!s.recording || tool!="游戏倒带")MenuAction(tool){tools.tool=tool}
+                    }
+                    if (skin != null) {
+                        var autoSave by remember { mutableStateOf(prefs.getBoolean("autoSave",false)) }
+                        var autoRead by remember { mutableStateOf(prefs.getBoolean("auto",true)) }
+                        MenuAction("自动存档 · "+if(autoSave) "开" else "关",autoSave) {
+                            autoSave = !autoSave
+                            prefs.edit().putBoolean("autoSave",autoSave).apply()
+                        }
+                        MenuAction("自动读档 · "+if(autoRead) "开" else "关",autoRead) {
+                            autoRead = !autoRead
+                            prefs.edit().putBoolean("auto",autoRead).apply()
+                        }
                     }
                     MenuAction("手柄与键盘映射") { show("映射") }
                     MenuAction("屏幕与按键") { show("显示") }

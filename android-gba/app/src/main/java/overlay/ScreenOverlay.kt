@@ -106,10 +106,15 @@ internal class OverlayProfile(private val context:Context) {
         private set
 
     fun change(value:Mask=mode,alpha:Int=opacity,screen:Boolean=full) {
+        snapshot(value,alpha,screen)
+        prefs.edit().putString("mode",mode.name).putInt("opacity",opacity).putBoolean("full",full).apply()
+    }
+
+    // Runtime processes read the launch snapshot without writing the host preferences.
+    fun snapshot(value: Mask, alpha: Int, screen: Boolean) {
         mode=value
         opacity=alpha.coerceIn(5,100)
         full=screen
-        prefs.edit().putString("mode",mode.name).putInt("opacity",opacity).putBoolean("full",full).apply()
     }
 
     suspend fun refresh(portrait:Boolean) {

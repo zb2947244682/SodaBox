@@ -1,0 +1,163 @@
+package com.jdjy.arcade
+
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import com.jdjy.rapidgba.*
+import kotlinx.coroutines.*
+
+internal class ImportFailure(val reason: String) : Exception(reason)
+
+@Composable
+internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> Unit) {
+    val context = LocalContext.current
+    val tv = (context as HomeActivity).television
+    val prefs = remember { context.getSharedPreferences("shelf."+platform.id, 0) }
+    val options = LocalDeckOptions.current
+    val scope = rememberCoroutineScope()
+    var tree by remember { mutableStateOf(prefs.getString("tree",null)?.let(Uri::parse)) }
+    var games by remember { mutableStateOf(emptyList<GameFile>()) }
+    var last by remember { mutableStateOf(prefs.getString("last",null)) }
+    var message by remember { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
+    var choosing by remember { mutableStateOf(false) }
+    var busy by remember { mutableStateOf(false) }
+    var refresh by remember { mutableIntStateOf(0) }
+    var conflict by remember { mutableStateOf<Pair<String,CompletableDeferred<Boolean>>?>(null) }
+    val grid = rememberLazyGridState()
+    val folderPicker = rememberLauncherForActivityResult(OpenDocumentTree()) { uri ->
+        if (uri != null) {
+            if (folderInUse(context,platform.id,uri)) message = "请选择独立目录，避免同名游戏的存档冲突"
+            else try {
+                context.contentResolver.takePersistableUriPermission(uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION)
+                prefs.edit().putString("tree",uri.toString()).apply()
+                tree = uri
+                message = ""
+                refresh++
+            } catch (_: SecurityException) { message = "请授予目录读写权限" }
+        }
+    }
+    fun importGame(source: Uri) {
+        val target = tree ?: return
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    platform.importFile(context,target,source) { name ->
+                        val answer = CompletableDeferred<Boolean>()
+                        withContext(Dispatchers.Main) { conflict = name to answer }
+                        answer.await()
+                    }
+                }
+                message = "导入完成"
+                query = ""
+                refresh++
+            } catch (cancel: CancellationException) { throw cancel }
+            catch (error: ImportFailure) { message = error.reason }
+            catch (_: Exception) { message = "未导入，请检查文件格式、同名文件和目录权限" }
+            finally { busy = false; conflict = null }
+        }
+    }
+    val picker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(::importGame) }
+    LaunchedEffect(tree,refresh) {
+        val folder = tree ?: return@LaunchedEffect
+        games = emptyList()
+        try {
+            games = withContext(Dispatchers.IO) { platform.scan(context,folder) }
+        } catch (cancel: CancellationException) { throw cancel }
+        catch (_: Exception) { message = "无法读取目录，请重新授权" }
+    }
+    val shown = remember(games,query,last) {
+        games.filter { it.name.contains(query.trim(),true) }.sortedByDescending { it.uri.toString() == last }
+    }
+    LaunchedEffect(query,last) { grid.scrollToItem(0) }
+    if (choosing) PlatformPicker(platform) { choosing=false }
+    BackHandler(busy) { conflict?.second?.complete(false) }
+    Column(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().imePadding()
+        .padding(if(tv) 28.dp else 14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            MintIcon("pet",side=30)
+            Column(Modifier.weight(1f)) {
+                PixelText(platform.title,20,strong=true)
+                PixelText(platform.core+" · "+platform.formats,13,sub,lines=2)
+            }
+            MintButton(platform.id.uppercase()+" ▾") { if(!busy) choosing=true }
+        }
+        LazyVerticalGrid(GridCells.Adaptive(if(tv) 208.dp else 145.dp),state=grid,
+            horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
+            item(span={ GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                    val folder = tree
+                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                        MintButton(if(folder==null) "选择游戏目录" else "更换目录",Modifier.weight(1f),"lib",if(folder==null) mint else panel) {
+                            if(!busy) try { folderPicker.launch(folder) }
+                            catch (_: android.content.ActivityNotFoundException) { message="系统文件选择器不可用" }
+                        }
+                        if(folder!=null) MintButton("导入",Modifier.weight(1f),"plus",mint) {
+                            if(!busy) try { picker.launch(arrayOf("*/*")) }
+                            catch (_: android.content.ActivityNotFoundException) { message="系统文件选择器不可用" }
+                        }
+                        MintButton("全局遮罩") { if(!busy) options.show(true) }
+                    }
+                    if(folder!=null) {
+                        Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            Box(Modifier.weight(1f)) {
+                                com.zui.compose.ZuiInput(query,{query=it},Modifier.fillMaxWidth(),placeholder=mintText("搜游戏"))
+                            }
+                            MintButton("扫描游戏",icon="find") { if (!busy) { message=""; refresh++ } }
+                        }
+                    }
+                    if(busy) PixelText("正在处理文件…")
+                    else if(message.isNotEmpty()) PixelText(message,14,accent,lines=3)
+                    else if(folder==null) PixelText("选择独立的游戏目录，已有游戏和存档可直接使用。",15,sub,lines=3)
+                    else if(shown.isEmpty()) PixelText("没有找到匹配的游戏。",15,sub)
+                    if(incoming!=null && !busy) {
+                        Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                            if(folder!=null) MintButton("导入所选文件",fill=butter){ importGame(incoming); consume() }
+                            MintButton("取消打开"){ consume() }
+                        }
+                    }
+                }
+            }
+            items(shown,key={it.uri.toString()}) { game ->
+                val title = game.name.substringBeforeLast('.')
+                var focused by remember { mutableStateOf(false) }
+                Column(Modifier.onFocusChanged { focused=it.isFocused }.mintClick(if(focused) butter else panel) {
+                    if(!busy) {
+                        last=game.uri.toString()
+                        prefs.edit().putString("last",last).apply()
+                        context.startActivity(platform.launch(context,requireNotNull(tree),game))
+                    }
+                }) {
+                    CartridgeCover(remember(game.name){mintCover(game.name,title)},Modifier.fillMaxWidth())
+                    PixelText(title,16,if(focused) deep else ink,Modifier.padding(9.dp),true,2,true)
+                    PixelText(if(game.uri.toString()==last)"继续游戏" else "启动",14,if(focused) deep else accent,
+                        Modifier.padding(start=9.dp,bottom=10.dp))
+                }
+            }
+        }
+    }
+    conflict?.let { (name,answer) ->
+        ConsoleDialog({answer.complete(false)}) {
+            ConsolePanel {
+                Label(name,16,ink,true,literal=true)
+                Label("已有同名数据，确认覆盖？")
+                MintButton("取消"){answer.complete(false)}
+                MintButton("覆盖",fill=butter){answer.complete(true)}
+            }
+        }
+    }
+}

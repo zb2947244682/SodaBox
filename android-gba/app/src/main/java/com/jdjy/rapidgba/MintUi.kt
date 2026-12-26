@@ -2,6 +2,7 @@ package com.jdjy.rapidgba
 
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.PressInteraction
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.filter
@@ -90,11 +91,13 @@ internal fun Modifier.mintClick(fill:Color?=null,role:Role=Role.Button,
             }
         }
     }
+    val focused by source.collectIsFocusedAsState()
     val surface=if(fill!=null) plate(if(pressed) lerp(fill,if(palette.dark) Color.White else deep,.16f) else fill,pressed)
         else graphicsLayer { translationY=if(pressed) 2.dp.toPx() else 0f }
             .background(if(pressed) mint.copy(alpha=.28f) else Color.Transparent,square)
-    return if(longPress==null) surface.clickable(interactionSource=source,indication=null,role=role,onClick=action)
-        else surface.combinedClickable(interactionSource=source,indication=null,role=role,
+    val target = if (focused) surface.border(3.dp, palette.accent, square) else surface
+    return if(longPress==null) target.clickable(interactionSource=source,indication=null,role=role,onClick=action)
+        else target.combinedClickable(interactionSource=source,indication=null,role=role,
             onLongClickLabel=longLabel,onLongClick=longPress,onClick=action)
 }
 

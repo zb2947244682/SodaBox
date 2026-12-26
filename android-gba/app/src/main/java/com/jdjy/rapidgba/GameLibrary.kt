@@ -461,6 +461,10 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             if (result.resultCode != android.app.Activity.RESULT_OK) pendingData = null
             if (result.resultCode == android.app.Activity.RESULT_OK)
                 result.data?.data?.let { uri ->
+                    if (com.jdjy.arcade.folderInUse(ctx,"gba",uri)) {
+                        notice = "请选择独立目录，避免同名游戏的存档冲突"
+                        return@let
+                    }
                     runCatching {
                             resolver.takePersistableUriPermission(
                                 uri,
@@ -538,6 +542,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         MigrationDialog(restore, GBA_PATH, tree?.let { mapOf("" to it) }.orEmpty(),
             blocked = { busy.isNotEmpty() || download.progress.isNotEmpty() || sending != null },
             activate = { dest ->
+                check(!com.jdjy.arcade.folderInUse(ctx,"gba",dest))
                 check(prefs.edit().putString("tree", dest.toString())
                     .remove("lastRomUri").remove("lastRomTitle").commit())
             }) { dest ->
@@ -655,14 +660,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         return
     }
     val ready=tree!=null && error.isEmpty()
-    if(showPlatform) ConsoleDialog({showPlatform=false}) {
-        ConsolePanel {
-            Label("选择平台",20,ink,true)
-            MintButton("GBA · 当前平台",Modifier.fillMaxWidth(),"lib",mint){showPlatform=false}
-            Label("目前已开放 Game Boy Advance。其他平台将陆续加入。",14,sub)
-            MenuAction("返回"){showPlatform=false}
-        }
-    }
+    if(showPlatform) com.jdjy.arcade.PlatformPicker(com.jdjy.arcade.gba.GbaPlatform){showPlatform=false}
     if(showCore) CoreChooser { showCore=false }
     if(lobbyExtras) ConsoleDialog({lobbyExtras=false}){
         ConsolePanel {

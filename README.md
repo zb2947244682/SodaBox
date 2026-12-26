@@ -7,7 +7,7 @@
 | [win-cpp](win-cpp/README.md) | Windows 汽水盒子 | `.\build.cmd core` |
 | [win-cpp](win-cpp/RapidGBA.md) | Windows GBA 模拟器 | `.\build.cmd gba` |
 | [win-cpp/nds](win-cpp/nds/README.md) | Windows NDS 模拟器 | 在 win-cpp 执行 `.\build.cmd nds` |
-| [android-gba](android-gba/README.md) | Android 汽水游戏厅（GBA） | `.\build.ps1` |
+| [android-gba](android-gba/README.md) | Android 汽水游戏厅（GBA、NDS） | `.\build.ps1` |
 | [android-nds](android-nds/README.md) | Android NDS 模拟器 | `.\build.ps1` |
 | [android-core](android-core/README.md) | Android 汽水盒子 | `.\build.ps1` |
 

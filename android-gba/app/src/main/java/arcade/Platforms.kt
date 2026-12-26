@@ -1,0 +1,116 @@
+package com.jdjy.arcade
+
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.OpenableColumns
+import kotlinx.coroutines.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.activity.compose.BackHandler
+import androidx.compose.ui.platform.LocalContext
+import com.jdjy.rapidgba.*
+import com.jdjy.arcade.nds.NdsPlatform
+import com.jdjy.arcade.gba.GbaPlatform
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Modifier
+
+internal data class GameFile(val uri: Uri, val name: String, val bytes: Long)
+
+internal interface Platform {
+    val id: String
+    val title: String
+    val extensions: Set<String>
+    fun unavailable(): String? = null
+    @Composable fun Library(incoming: Uri?, consume: () -> Unit, exit: () -> Unit)
+}
+
+// New local systems supply their own media rules and runtime. The shelf never sees native handles.
+internal interface LocalPlatform : Platform {
+    val core: String
+    val formats: String
+    suspend fun scan(context: Context, folder: Uri): List<GameFile>
+    suspend fun importFile(context: Context, folder: Uri, uri: Uri, confirm: suspend (String) -> Boolean): String
+    fun launch(context: Context, folder: Uri, game: GameFile): Intent
+    @Composable override fun Library(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
+        LocalShelf(this, incoming, consume)
+    }
+}
+
+internal val platforms = listOf(GbaPlatform, NdsPlatform)
+internal fun folderInUse(context: Context, platform: String, folder: Uri): Boolean =
+    platforms.any { other ->
+        val storage = if(other == GbaPlatform) "library" else "shelf."+other.id
+        other.id != platform && context.getSharedPreferences(storage,0).getString("tree",null) == folder.toString()
+    }
+
+internal val LocalSelectPlatform = staticCompositionLocalOf<(Platform) -> Unit> { error("Missing arcade host") }
+
+@Composable
+internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
+    val host = LocalContext.current as HomeActivity
+    val prefs = remember { host.getSharedPreferences("arcade", 0) }
+    var id by rememberSaveable { mutableStateOf(prefs.getString("platform", null)) }
+    val active = platforms.firstOrNull { it.id == id && it.unavailable() == null } ?: GbaPlatform
+    fun select(platform: Platform) {
+        if (platform.unavailable() != null) return
+        id = platform.id
+        prefs.edit().putString("platform", id).apply()
+    }
+    // Resolve the provider display name off the UI thread before handing a ROM to a core.
+    var resolved by remember(incoming) { mutableStateOf(incoming == null) }
+    LaunchedEffect(incoming) {
+        if (incoming == null) return@LaunchedEffect
+        if (host.gameInput == null) {
+            val name = withContext(Dispatchers.IO) {
+                runCatching {
+                    host.contentResolver.query(incoming,arrayOf(OpenableColumns.DISPLAY_NAME),null,null,null)
+                        ?.use { if(it.moveToFirst()) it.getString(0) else null }
+                }.getOrNull() ?: incoming.lastPathSegment.orEmpty()
+            }
+            val ext = name.substringAfterLast('.',"").lowercase()
+            val target = platforms.firstOrNull { ext in it.extensions } ?: GbaPlatform
+            val reason = target.unavailable()
+            if(reason != null) {
+                android.widget.Toast.makeText(host,reason,android.widget.Toast.LENGTH_LONG).show()
+                consume()
+            } else select(target)
+        }
+        resolved = true
+    }
+    LaunchedEffect(host.receiveShortcut) {
+        if (host.receiveShortcut != null) select(GbaPlatform)
+    }
+    if (!resolved && host.gameInput == null) return
+    CompositionLocalProvider(LocalSelectPlatform provides ::select) {
+        key(active.id) {
+            val back = { if (active == GbaPlatform) exit() else { consume(); select(GbaPlatform) } }
+            BackHandler(active != GbaPlatform) { back() }
+            active.Library(incoming, consume, back)
+        }
+    }
+}
+
+@Composable
+internal fun PlatformPicker(active: Platform, close: () -> Unit) {
+    val select = LocalSelectPlatform.current
+    ConsoleDialog(close) {
+        ConsolePanel {
+            Label("选择平台",20,ink,true)
+            for (platform in platforms) {
+                val reason = platform.unavailable()
+                val title = platform.id.uppercase()+" · "+platform.title
+                if (reason == null) {
+                    MintButton(title,Modifier.fillMaxWidth(),"lib",if(platform == active) mint else panel) {
+                        close()
+                        select(platform)
+                    }
+                } else {
+                    Label(title,16,sub)
+                    Label(reason,14,sub)
+                }
+            }
+            MenuAction("返回",onClick=close)
+        }
+    }
+}

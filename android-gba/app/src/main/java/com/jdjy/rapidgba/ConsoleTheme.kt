@@ -24,15 +24,20 @@ internal val panel @Composable get() = palette.surface
 internal val accent @Composable get() = palette.accent
 
 @Composable
-fun ConsoleTheme(content: @Composable () -> Unit) {
+fun ConsoleTheme(
+    skinName: String? = null,
+    appearanceName: String? = null,
+    language: String? = null,
+    content: @Composable () -> Unit,
+) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("library", 0) }
     var mode by remember(prefs) { mutableStateOf(
-        Appearance.entries.firstOrNull { it.name == prefs.getString("appearance", null) } ?: Appearance.SYSTEM
+        Appearance.entries.firstOrNull { it.name == (appearanceName ?: prefs.getString("appearance", null)) } ?: Appearance.SYSTEM
     ) }
     val system = isSystemInDarkTheme()
     val dark = if (mode == Appearance.SYSTEM) system else mode == Appearance.DARK
-    val identity=remember(context) { ArcadeIdentity(context.applicationContext as com.jdjy.feedback.EmulatorApp) }
+    val identity=remember(context) { ArcadeIdentity(context.applicationContext as com.jdjy.feedback.EmulatorApp,skinName,language) }
     val colors = remember(dark,identity.skin) { MintPalette(dark,identity.skin) }
     val systemConfig=androidx.compose.ui.platform.LocalConfiguration.current
     val config=remember(systemConfig,identity.tag) {

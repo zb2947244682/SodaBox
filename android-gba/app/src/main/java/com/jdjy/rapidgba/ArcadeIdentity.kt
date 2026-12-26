@@ -8,11 +8,11 @@ import com.jdjy.feedback.EmulatorApp
 
 internal val LocalIdentity=staticCompositionLocalOf<ArcadeIdentity> { error("ConsoleTheme required") }
 
-internal class ArcadeIdentity(private val app:EmulatorApp) {
+internal class ArcadeIdentity(private val app:EmulatorApp, skinName:String?=null, language:String?=null) {
     private val prefs=app.getSharedPreferences("library",0)
-    var skin by mutableStateOf(ArcadeSkin.entries.firstOrNull { it.name==prefs.getString("skin",null) } ?: ArcadeSkin.MINT)
+    var skin by mutableStateOf(ArcadeSkin.entries.firstOrNull { it.name==(skinName ?: prefs.getString("skin",null)) } ?: ArcadeSkin.MINT)
         private set
-    var tag by mutableStateOf(app.languageTag)
+    var tag by mutableStateOf(language ?: app.languageTag)
         private set
 
     fun select(next:ArcadeSkin) {

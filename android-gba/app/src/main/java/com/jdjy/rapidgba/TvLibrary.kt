@@ -284,6 +284,12 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
                 if (catalog?.receiveError == true) Label("无法读取电视游戏目录，请检查可用空间。", 14, palette.danger)
                 if (catalog?.localError == true) Label("无法读取已授权目录，请在手机模式重新授权。", 14, palette.danger)
                 if (selected == null) {
+                    val switch = com.jdjy.arcade.LocalSelectPlatform.current
+                    for(platform in com.jdjy.arcade.platforms.filterIsInstance<com.jdjy.arcade.LocalPlatform>()) {
+                        val reason = platform.unavailable()
+                        if(reason == null) TvButton(platform.title) { switch(platform) }
+                        else Label(platform.title+" · "+reason,14,sub)
+                    }
                     TvButton("扫码接收游戏、存档或 APK", catalog?.count == 0) { transfer() }
                     TvButton("导入游戏与存档") {
                         try { pickFile.launch(arrayOf("*/*")) }

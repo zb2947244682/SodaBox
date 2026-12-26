@@ -424,7 +424,7 @@ void showSupport(HWND parent) {
     dialog.run(parent, L"打赏作者", 544, 420);
 }
 void showAbout(HWND parent, bool rapid) {
-    const wchar_t* intro = rapid ? L"汽水GBA模拟器支持本地游戏、即时存档、录像和联机。"
+    const wchar_t* intro = rapid ? L"汽水游戏厅支持多平台游戏管理、即时存档、录像和联机。"
                                  : L"汽水盒子整合了截图、剪贴板、文件管理、视频下载和投屏等工具。";
     const wchar_t* rights = rapid
         ? L"请仅使用有权使用的 ROM、存档和素材。分享游戏、录像或直播前，请确认已获相应授权。"
@@ -435,7 +435,7 @@ void showAbout(HWND parent, bool rapid) {
     q.rapid = rapid;
     q.lifetime = std::make_shared<int>(0);
     q.accept = L"关闭";
-    q.heading = rapid ? L"关于汽水GBA模拟器" : L"关于汽水盒子";
+    q.heading = rapid ? L"关于汽水游戏厅" : L"关于汽水盒子";
     q.body = std::format(L"{}  ·  v{}\n制作日期    {}\n\n作者    苏打汽水\n邮箱    2947244682@qq.com\n\n"
                             L"使用声明\n本软件仅供个人使用，禁止商业用途。\n{}\n"
                             L"请遵守适用法律法规，使用者应依法承担自身行为产生的责任。",

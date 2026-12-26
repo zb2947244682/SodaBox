@@ -4,7 +4,7 @@ cmake_minimum_required(VERSION 3.25)
 set(root "${CMAKE_CURRENT_LIST_DIR}")
 set(cast "${root}/flash/upstream")
 file(GLOB_RECURSE files LIST_DIRECTORIES false
-    "${root}/src/*" "${root}/shell/*" "${root}/flash/*" "${root}/compression/*"
+    "${root}/arcade/*" "${root}/../android-gba/app/src/main/assets/arcade/*" "${root}/../android-gba/app/src/main/res/font/mint_pixel.ttf" "${root}/src/*" "${root}/shell/*" "${root}/flash/*" "${root}/compression/*"
     "${root}/third_party/*" "${cast}/src/*")
 list(APPEND files "${root}/video-deps.ps1" "${root}/../android-gba/app/src/main/cpp/gba_media.h" "${root}/remote/client/index.html" "${root}/CMakeLists.txt" "${root}/build.cmd" "${root}/version.cmake"
     "${root}/docs/gba-filters.txt" "${cast}/deps.cmake" "${cast}/THIRD_PARTY.txt")

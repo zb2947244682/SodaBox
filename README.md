@@ -1,11 +1,11 @@
 # SodaBox · 汽水盒子
 
-汽水盒子是桌面和移动工具集，另有 Windows GBA 模拟器和支持 GBA、NDS、PSP、PS2、NES、SFC、PSX 和实验性 PS3 的安卓汽水游戏厅。仓库提供 Windows 和 Android 共四个应用的源码、资源与构建入口。游戏需自行提供。游戏厅主包只含 GBA，其他核心独立安装，详见[分开构建与增量发布](android-gba/README.md#分开构建与增量发布)。
+汽水盒子是桌面和移动工具集，另有 Windows 和 Android 两版汽水游戏厅，涵盖 GBA、NDS、PSP、PS2、NES、SFC、PSX 和 PS3。仓库提供 Windows 和 Android 共四个应用的源码、资源与构建入口。游戏需自行提供。游戏厅默认内置 GBA。PC 端可绑定外部模拟器 EXE，安卓端通过独立 APK 安装核心，详见[分开构建与增量发布](android-gba/README.md#分开构建与增量发布)。
 
 | 目录 | 应用 | 在对应目录运行 |
 | --- | --- | --- |
 | [win-cpp](win-cpp/README.md) | Windows 汽水盒子 | `.\build.cmd core` |
-| [win-cpp](win-cpp/RapidGBA.md) | Windows GBA 模拟器 | `.\build.cmd gba` |
+| [win-cpp](win-cpp/RapidGBA.md) | Windows 汽水游戏厅 | `.\build.cmd gba` |
 | [android-gba](android-gba/README.md) | Android 汽水游戏厅（GBA、NDS、PSP、PS2、NES、SFC、PSX 和实验性 PS3） | `.\build.ps1` |
 | [android-core](android-core/README.md) | Android 汽水盒子 | `.\build.ps1` |
 
@@ -19,7 +19,7 @@ Windows 上的构建脚本统一使用系统 `%TEMP%` 存放一次性文件和�
 
 请完整克隆仓库。首次构建需要联网获取依赖。四个应用的构建产物统一输出到 `E:\Soda`，可用 `build.cmd` 的第二个参数、`-DSODA_OUTPUT_DIR`（Windows）或 `-OutputDir`（Android）改写。构建目录中的原始文件仍照常生成，供测试脚本使用。
 
-- Windows 11 x64 需要 Visual Studio 的 C++ 桌面开发工作负载、Windows 11 SDK、CMake、Ninja 和 Python 3。两个目标分别输出 `汽水盒子.exe`、`汽水GBA模拟器.exe`，各自同名的 `-说明.md` 会一并同步。汽水盒子单文件 EXE 已内嵌 7-Zip 解压组件及许可文本。
+- Windows 11 x64 需要 Visual Studio 的 C++ 桌面开发工作负载、Windows 11 SDK、CMake、Ninja 和 Python 3。两个目标分别输出 `汽水盒子.exe`、`汽水游戏厅.exe`，各自同名的 `-说明.md` 会一并同步。汽水盒子单文件 EXE 已内嵌 7-Zip 解压组件及许可文本。
 - Android 使用 Android Studio JBR，设置 `JAVA_HOME` 和 `ANDROID_HOME`。准备 SDK 37、Build Tools 36.0.0、NDK 28.2.13676358 和 CMake 3.22.1。默认生成调试包，`.\build.ps1 -Variant Release` 生成发布包并签名，输出 `汽水盒子.apk`、`汽水游戏厅.apk` 到 `E:\Soda`。未签名包仍在各目录的 `app/build/outputs/apk`。
 - 汽水游戏厅通过 android-gba/ndscore 构建 NDS 核心。Android 还会使用 win-cpp 中的图标。Windows 投屏源码位于 `win-cpp/flash/upstream`。另见[联机服务](android-gba/relay/README.md)和[远程控制](win-cpp/remote/README.md)。
 
@@ -45,3 +45,9 @@ Windows 上的构建脚本统一使用系统 `%TEMP%` 存放一次性文件和�
 本仓库不包含原发布密钥和密码，签名材料按[上文](#android-签名文件)放在仓库外。原 Android 包名和 Windows 数据目录保留用于兼容。自行发布时请检查包名、更新渠道、服务地址、联系方式和收款二维码。
 
 项目自有代码的开源许可证尚待确定。第三方依赖、模拟器核心、字体、图片和音视频组件需分别核对许可及再分发条件，并保留相应声明。
+
+## Windows 汽水游戏厅
+
+运行 `.\win-cpp\build.cmd arcade E:\Soda`。旧入口 `gba` 仍有效。首次构建需要从 NuGet 获取固定版本并验证 SHA-256 的 WebView2 SDK，运行需要 WebView2 Runtime。C++23 宿主与大厅界面位于 `win-cpp/arcade`，封面、像素字体和目录来自安卓资源，资源由 RC 编入 EXE，外部模拟器无需跟随主程序重新打包。
+
+用 `.\win-cpp\build.cmd arcade-test E:\Soda` 验证目录扫描、外部进程参数和内置 GBA 测试程序。另可执行 `汽水游戏厅.exe --check-ui` 逐页检查渲染并将六张预览保存在系统临时目录的 SodaArcade-check-进程号下。详见 [PC 游戏厅说明](win-cpp/RapidGBA.md)。

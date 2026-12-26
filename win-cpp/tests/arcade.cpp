@@ -1,0 +1,93 @@
+// Exercise the actual desktop shelf with isolated games and a stand-in external player.
+#include "../arcade/host.cpp"
+#include "gba_fixture.h"
+#include <iostream>
+
+int wmain(int argc, wchar_t** argv) {
+    try {
+        if (argc == 2) {
+            if (fs::path(argv[1]).filename() != L"外部 测试.nds")
+                return 2;
+            std::ofstream(fs::path(argv[1]).parent_path() / "started.txt") << "ok";
+            return 0;
+        }
+        auto dir = fs::temp_directory_path() / (L"ArcadeTests-" + to_wstring(GetCurrentProcessId()));
+        need(fs::create_directory(dir));
+        Finally cleanup{[&] {
+            std::error_code ec;
+            fs::remove_all(dir, ec);
+        }};
+        need(defaultRoot(0x0c) == L"D:\\EGAME" && defaultRoot(0x04) == L"C:\\EGAME");
+        Shelf shelf(dir);
+        shelf.setRoot(dir / "EGAME");
+        auto file = shelf.root / "GBA" / L"测试 ROM.gba";
+        auto nds = shelf.root / "NDS" / L"外部 测试.nds";
+        auto rom = testCartridge();
+        std::ofstream(file, std::ios::binary).write(reinterpret_cast<const char*>(rom.data()), rom.size());
+        std::ofstream(nds) << "test";
+        std::ofstream(shelf.root / "GBA" / "skip.sav") << "save";
+        for (auto& [id, ext] : formats) {
+            need(fs::is_directory(shelf.root / id));
+            shelf.scan(id, shelf.root / id);
+            shelf.scan(id, shelf.root / id);
+        }
+        need(shelf.games.size() == 2);
+        need(accepts(L"NES", L"sample.NES") && accepts(L"SFC", L"sample.smc") &&
+             accepts(L"PSP", L"sample.CSO") && accepts(L"PSX", L"disc.cue") &&
+             accepts(L"PS2", L"disc.iso") && accepts(L"PS3", L"EBOOT.BIN"));
+        need(!accepts(L"PS3", L"assets.bin") && !accepts(L"GBA", L"launcher.exe"));
+        shelf.cores[L"NDS"] = fs::absolute(argv[0]);
+        shelf.downloads.insert(file);
+        shelf.save();
+        Shelf reload(dir);
+        need(reload.games == shelf.games && reload.cores == shelf.cores && reload.root == shelf.root &&
+             reload.downloads == shelf.downloads);
+        bool blocked = false;
+        try {
+            reload.launch(L"NDS", file);
+        } catch (...) {
+            blocked = true;
+        }
+        need(blocked);
+        reload.launch(L"NDS", nds);
+        for (int i = 0; i < 100 && !fs::exists(nds.parent_path() / "started.txt"); ++i)
+            Sleep(50);
+        need(fs::exists(nds.parent_path() / "started.txt"));
+        std::cout << "8 platform filters, deduplication, persisted paths and external EXE OK\n";
+        auto exe = fs::absolute(argv[0]).parent_path() / L"RapidGBA.exe";
+        auto cmd = L"\"" + exe.wstring() + L"\" \"" + file.wstring() + L"\"";
+        STARTUPINFO startup{};
+        startup.cb = sizeof(startup);
+        PROCESS_INFORMATION process{};
+        need(CreateProcessW(exe.c_str(), cmd.data(), nullptr, nullptr, FALSE, 0, nullptr, nullptr, &startup,
+                            &process));
+        Finally close{[&] {
+            if (WaitForSingleObject(process.hProcess, 2000) == WAIT_TIMEOUT)
+                TerminateProcess(process.hProcess, 1);
+            CloseHandle(process.hThread);
+            CloseHandle(process.hProcess);
+        }};
+        HWND player{};
+        for (int i = 0; i < 160 && !player; ++i) {
+            EnumThreadWindows(
+                process.dwThreadId,
+                [](HWND h, LPARAM parameter) -> BOOL {
+                    if (GetPropW(h, L"RapidGBA.Playing"))
+                        *reinterpret_cast<HWND*>(parameter) = h;
+                    return TRUE;
+                },
+                reinterpret_cast<LPARAM>(&player));
+            Sleep(50);
+        }
+        need(player != nullptr);
+        PostMessage(player, WM_CLOSE, 0, 0);
+        need(WaitForSingleObject(process.hProcess, 5000) == WAIT_OBJECT_0);
+        DWORD code{};
+        need(GetExitCodeProcess(process.hProcess, &code) && code == 0);
+        std::cout << "Built-in mGBA delivered a live frame and closed OK\n";
+        return 0;
+    } catch (...) {
+        std::cerr << "Arcade integration failed\n";
+        return 1;
+    }
+}

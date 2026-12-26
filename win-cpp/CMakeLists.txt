@@ -30,7 +30,7 @@ target_link_libraries(SodaBox PRIVATE core)
 target_link_options(SodaBox PRIVATE /MANIFEST:EMBED "/MANIFESTUAC:level='requireAdministrator' uiAccess='false'" "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/src/app.manifest" /OPT:REF /OPT:ICF)
 add_executable(RapidGBA WIN32 src/gba_main.cpp src/rapid.rc src/game_assets.rc)
 target_link_libraries(RapidGBA PRIVATE gba_runtime)
-target_link_options(RapidGBA PRIVATE /MANIFEST:EMBED "/MANIFESTUAC:level='requireAdministrator' uiAccess='false'" "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/src/app.manifest" /OPT:REF /OPT:ICF)
+target_link_options(RapidGBA PRIVATE /MANIFEST:EMBED "/MANIFESTUAC:level='asInvoker' uiAccess='false'" "/MANIFESTINPUT:${CMAKE_CURRENT_SOURCE_DIR}/src/app.manifest" /OPT:REF /OPT:ICF)
 # Some localized MSVC installations emit a different /showIncludes prefix.
 file(GLOB litebox_headers CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.h")
 file(GLOB litebox_sources CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
@@ -219,12 +219,13 @@ add_custom_target(package_core
   DEPENDS SodaBox
   VERBATIM)
 
-soda_publish(RapidGBA "汽水GBA模拟器.exe")
+include(arcade/arcade.cmake)
+soda_publish(RapidGBA "汽水游戏厅.exe")
 
 # 两个应用各附一份说明。
 add_custom_command(TARGET SodaBox POST_BUILD
   COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/README.md" "${SODA_OUTPUT_DIR}/汽水盒子-说明.md"
   VERBATIM)
 add_custom_command(TARGET RapidGBA POST_BUILD
-  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/RapidGBA.md" "${SODA_OUTPUT_DIR}/汽水GBA模拟器-说明.md"
+  COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${CMAKE_CURRENT_SOURCE_DIR}/RapidGBA.md" "${SODA_OUTPUT_DIR}/汽水游戏厅-说明.md"
   VERBATIM)

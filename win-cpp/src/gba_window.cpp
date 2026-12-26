@@ -13,6 +13,7 @@
 #include <format>
 #include <fstream>
 extern fs::path dataDir();
+std::function<void(const fs::path&,bool)> arcadeGameChanged;
 namespace gba {
 namespace {
 wstring keyName(UINT vk) {
@@ -955,7 +956,7 @@ struct Player final : ToolWindow {
         pad.load(root / L"gamepad.bin");
         open(18,
              hostAbout    ? L"汽水GBA模拟器"
-             : standalone ? L"汽水GBA模拟器"
+             : standalone ? L"汽水游戏厅"
                           : L"汽水盒子 · GBA 模拟器",
              1100, 730);
         SetTimer(h, 83, 16, nullptr);
@@ -990,6 +991,8 @@ struct Player final : ToolWindow {
             folder = std::move(next.folder);
             digest = std::move(next.digest);
             title = std::move(next.title);
+            if (arcadeGameChanged)
+                arcadeGameChanged(folder.parent_path() / title, true);
             if (next.restoredSlot)
                 slot = next.restoredSlot;
             paused = false;
@@ -1169,6 +1172,8 @@ struct Player final : ToolWindow {
         auto file = downloadRom(h, downloads, root, target);
         if (file.empty())
             return;
+        if (arcadeGameChanged)
+            arcadeGameChanged(file, false);
         if (!frame || confirm(h, L"已保存到 ROM 文件夹。打开新游戏将结束当前游戏。", L"打开下载的游戏"))
             request(Op::Open, file);
     }
@@ -1279,6 +1284,16 @@ struct Player final : ToolWindow {
             return;
         if (busy || modal)
             return;
+        if (id == 43) {
+            int selected = popupMenu(h, {{1, L"打开 GBA / ZIP", Icon::Open},
+                                         {26, L"从链接下载", Icon::Download},
+                                         {25, L"发送游戏", Icon::Document},
+                                         {29, L"发送 APK", Icon::Monitor},
+                                         {88, L"关于汽水游戏厅", Icon::Info}}, L"游戏与传输");
+            if (selected)
+                action(selected);
+            return;
+        }
         if (id == 42) {
             int selected = popupMenu(
                 h,
@@ -1357,7 +1372,7 @@ struct Player final : ToolWindow {
                 mapping.padFile = root / L"gamepad.bin";
                 mapping.draft = config;
                 if (mapping.run(h,
-                                standalone ? L"汽水GBA模拟器 · 按键映射"
+                                standalone ? L"汽水游戏厅 · 按键映射"
                                              : L"汽水盒子 · GBA 按键映射",
                                 500, 480)) {
                     preferences(mapping.draft);
@@ -1835,14 +1850,17 @@ struct Player final : ToolWindow {
             header(g, Icon::Grid,
                    recordingJob && !savingMovie && w < 1020 ? L""
                    : hostAbout                              ? L"汽水GBA模拟器"
-                   : standalone                             ? L"汽水GBA模拟器"
+                   : standalone                             ? L"汽水游戏厅"
                                                             : L"GBA 模拟器");
             if (frame)
                 captureButton(g, box(w - 400, 11, 124, 36));
             if (recordingJob && !savingMovie)
                 inkTools(g, w - 691, 11);
             else {
-                button(g, 88, box(184, 10, 86, 38), Icon::Info, false, L"关于");
+                if (standalone)
+                    button(g, 43, box(173, 10, 97, 38), Icon::More, false, L"传输");
+                else
+                    button(g, 88, box(184, 10, 86, 38), Icon::Info, false, L"关于");
                 if (w >= (frame ? 902 : 770))
                     supportButton(*this, g, 89, box(276, 10, 84, 38));
                 if (w > (frame ? 850 : 720))
@@ -1854,7 +1872,7 @@ struct Player final : ToolWindow {
             if (room)
                 button(g, 31, box(18, 68, 128, 38), 0, false, L"退出房间");
             else
-                button(g, 1, box(18, 68, 128, 38), Icon::Open, false, L"打开游戏", true);
+                button(g, 1, box(18, 68, 128, 38), Icon::Open, false, frame ? L"切换游戏" : L"打开游戏", true);
             if (room) {
                 button(g, 5, box(156, 68, 116, 38), Icon::Keyboard, false, L"按键映射");
                 g.text(L"1× 原速", box(279, 68, 86, 38), pal.sub, 14, true, true);
@@ -2038,7 +2056,7 @@ struct Player final : ToolWindow {
             g.text(info, box(20, v - 90, w - 40, 38), pal.sub, 14, false, true);
         } else if (frame) {
             button(g, 8, box(18, v - 90, 170, 39), Icon::Save, true,
-                   L"即时存档 · 槽位 " + to_wstring(slot));
+                   L"存档管理 · 槽位 " + to_wstring(slot));
             button(g, 10, box(196, v - 90, 132, 39), Icon::More, false, L"存档与分享");
             button(g, 28, box(w - 270, v - 90, 132, 39), Icon::Monitor, false, L"联机与直播");
             button(g, 11, box(w - 130, v - 90, 112, 39), Icon::Refresh, false, L"复位");
@@ -2095,6 +2113,10 @@ void showGba(const fs::path& rom) {
         return;
     }
     player.request(gba::Op::Open, rom);
+}
+void openArcadeTool(int command) {
+    showGba({});
+    gba::player.action(command);
 }
 bool gbaLoadShortcut() {
     auto foreground = GetForegroundWindow();

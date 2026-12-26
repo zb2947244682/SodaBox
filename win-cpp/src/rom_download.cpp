@@ -8,6 +8,7 @@
 #include <format>
 #include <archive.h>
 #include <archive_entry.h>
+fs::path arcadeDownloadFolder;
 namespace gba {
 namespace {
 constexpr auto defaultRomUrl = L"http://8.141.5.105/roms/牧场物语 - 矿石镇的伙伴们【汽水版】.gba";
@@ -465,7 +466,7 @@ fs::path downloadRom(HWND owner, Worker& queue, const fs::path& settings, const 
     DWORD size = GetModuleFileNameW(nullptr, exe.data(), DWORD(exe.size()));
     need(size && size < exe.size());
     exe.resize(size);
-    DownloadPanel panel(queue, settings, fs::path(exe).parent_path() / L"ROM");
+    DownloadPanel panel(queue, settings, arcadeDownloadFolder.empty() ? fs::path(exe).parent_path() / L"ROM" : arcadeDownloadFolder);
     panel.target = target;
     if (panel.run(owner, L"从链接下载", 550, 243) == 1)
         return panel.output;

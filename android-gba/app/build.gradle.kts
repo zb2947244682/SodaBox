@@ -30,7 +30,7 @@ val prepareNdsRuntime = tasks.register<Sync>("prepareNdsRuntime") {
 if (packaging) {
     val digest = MessageDigest.getInstance("SHA-256")
     val inputs = rootProject.fileTree(".") {
-        include("app/src/main/**", "app/src/release/**", "app/build.gradle.kts", "build.gradle.kts",
+        include("app/libs/*.aar","app/src/main/**", "app/src/release/**", "app/build.gradle.kts", "build.gradle.kts",
             "settings.gradle.kts", "gradle.properties", "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.properties",
             "vendor/zui/**")
     }.files.toMutableSet()
@@ -93,6 +93,7 @@ android {
 }
 dependencies {
     implementation(project(":ndscore"))
+    implementation(files("libs/libretrodroid-0.13.2.aar"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.service)
     androidTestImplementation("androidx.test:runner:1.7.0")

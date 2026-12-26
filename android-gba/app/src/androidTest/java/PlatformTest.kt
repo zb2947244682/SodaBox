@@ -9,9 +9,44 @@ class PlatformTest {
     @Test fun routesAndFormatsAreUnique() {
         check(platforms.distinctBy { it.id }.size == platforms.size)
         val formats = platforms.filterIsInstance<LocalPlatform>().flatMap { it.extensions }
-        check(formats.distinct().size == formats.size)
+        check(formats.count { it=="iso" } == 2)
+        check(platforms.filter { "iso" in it.extensions } == listOf(PSP,PS2))
+        check(PSP.accepts("A.PBP") && !PS2.accepts("A.PBP"))
+        check(PS2.accepts("B.ISZ") && !PSP.accepts("B.ISZ"))
+        check(!PSP.accepts("../A.iso") && !PS2.accepts(".iso"))
         check("nds" in NdsPlatform.extensions && "gba" !in NdsPlatform.extensions)
         check(validTitle("Demo.NDS") && !validTitle("../Demo.nds") && !validTitle("Demo.gba"))
+    }
+
+    @Test fun gameRootAndSharedShelf() = kotlinx.coroutines.runBlocking {
+        val ctx=androidx.test.platform.app.InstrumentationRegistry.getInstrumentation().targetContext
+        val root=java.io.File(ctx.cacheDir,java.util.UUID.randomUUID().toString())
+        val settings=ctx.getSharedPreferences("arcade",0)
+        val oldRoot=settings.getString("root",null)
+        val old=platforms.associate { it.id to (ctx.shelf(it.id).getString("tree",null) to ctx.shelf(it.id).getString("last",null)) }
+        try {
+            ctx.shelf("gba").edit().putString("tree","content://library/old").apply()
+            ctx.prepareRoot(root,false)
+            check(ctx.shelf("gba").getString("tree",null)=="content://library/old")
+            ctx.prepareRoot(root,true)
+            for(p in platforms) check(ctx.platformRoot(p.id).isDirectory)
+            val gba=java.io.File(ctx.platformRoot("gba"),"Test.gba").apply { writeBytes(ByteArray(512)) }
+            check(com.jdjy.rapidgba.scanFolder(ctx.contentResolver,ctx.platformTree("gba")).single().name==gba.name)
+            java.io.File(ctx.platformRoot("nds"),"Demo.nds").writeBytes(ByteArray(512))
+            check(NdsPlatform.scan(ctx,ctx.platformTree("nds")).single().name=="Demo.nds")
+            java.io.File(ctx.platformRoot("psp"),"Test.iso").writeBytes(ByteArray(800))
+            val source=PSP.scan(ctx,ctx.platformTree("psp")).single()
+            val dest=ctx.platformTree("ps2")
+            PS2.importFile(ctx,dest,source.uri) { false }
+            check(PS2.scan(ctx,dest).single().bytes==800L)
+            check(runCatching { PS2.importFile(ctx,dest,source.uri) { false } }.isFailure)
+            check(PS2.scan(ctx,dest).single().bytes==800L)
+        } finally {
+            settings.edit().putString("root",oldRoot).commit()
+            for((id,values) in old) ctx.shelf(id).edit().putString("tree",values.first).putString("last",values.second).commit()
+            root.deleteRecursively()
+        }
+        Unit
     }
 
     @Test fun screensStayInsideThePlayArea() {

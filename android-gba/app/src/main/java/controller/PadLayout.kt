@@ -6,7 +6,7 @@ import android.view.KeyEvent
 /** Button order follows the native input bits. Shortcuts are deliberately absent from pad defaults. */
 internal class PadLayout(val id: String, val buttons: List<String>, private val gamepad: List<String>,
                          private val typing: List<String>, val legacyPrefs: String,
-                         private val oldKeyboard: List<String>, val shiftSpeedLock: Boolean = false) {
+                         private val oldKeyboard: List<String>, val shiftSpeedLock: Boolean = false, val analog:Boolean = false) {
     fun bit(index: Int) = 1 shl index
     val gameMask = bit(buttons.size)-1
     init {
@@ -22,7 +22,7 @@ internal class PadLayout(val id: String, val buttons: List<String>, private val 
             put(KeyEvent.KEYCODE_3,"倍速"); put(KeyEvent.KEYCODE_M,"菜单")
             if ("A 连发" in oldKeyboard) { put(KeyEvent.KEYCODE_N,"A 连发"); put(KeyEvent.KEYCODE_I,"B 连发") }
         } else {
-            for ((i,dir) in listOf("左","右","上","下").withIndex()) if(dir in buttons) put(-1-i,dir)
+            for ((i,dir) in listOf("左","右","上","下").withIndex()) if(dir in buttons && !analog) put(-1-i,dir)
         }
     }
 

@@ -6,6 +6,9 @@
 | --- | --- |
 | arcade/Platforms.kt | 平台注册、设备可用性、外部文件路由、平台选择和返回 |
 | arcade/LocalShelf.kt | 本地目录授权、搜索、3:2 封面、导入冲突确认、最近游戏 |
+| arcade/RootDirectory.kt | 共享存储授权、按注册平台创建目录和保留既有授权 |
+| arcade/DiscPlatform.kt | PSP、PS2 镜像识别、流式导入和启动参数 |
+| arcade/DiscPlayer.kt、DiscControls.kt | libretro 会话、状态、手柄和触控 |
 | arcade/gba | 连接现有 GamePage，沿用 GBA 的下载、联机、扫码和存档逻辑 |
 | arcade/nds | melonDS 适配、文件规则、运行进程和输入生命周期 |
 | overlay | 单屏或多屏遮罩，接收实际视口，不推断核心分辨率 |
@@ -27,3 +30,7 @@ NDS 原生库由 android-gba/ndscore 生成，运行代码位于 arcade/nds/runt
 游戏厅内的 GBA 和 NDS 共用 controller 目录。PadLayout 定义原机按键顺序及默认键码。Controller 负责设备识别、绑定关系、多输入合并、快捷操作边沿和帧序列。MappingDialog 负责设备切换、按键捕获及组合键编辑。平台接入时复用这些文件，不要复制各自的编辑器。
 
 游戏输入与菜单操作需要不同的生命周期。游戏键按住时持续生效，存档类指令只处理按下沿，倍速还要接收释放沿。暂停、失焦、拔出手柄时清空输入。每次核心采样时合并组合键帧，再交给原有宏轨道。当前两个核心都使用低 12 位内的数字键。为 PSP、PS2 扩展模拟摇杆或压感键时，需要增加独立的模拟量通道，并同步扩展宏格式，不能将其塞入已有的数字键位。
+
+PSP 和 PS2 共享专用 :disc 进程，每次只运行一个核心。切换核心前释放会话。Play! 需要在 retro_init 前绑定 Android JavaVM，升级版本时验证 play_vm.c 使用的 Framework 接口和存档目录。第三方版本来源、校验值和许可证见 app/src/main/assets/licenses/retro。
+
+平台 ID 同时是按键配置和路径的稳定标识。注册平台后由根目录组件自动生成大写子目录。对共享后缀必须由用户决定平台。添加新系统还应配置 AndroidManifest 文件关联和相应的控制器布局，验证横竖屏、现有授权和共用格式路由。

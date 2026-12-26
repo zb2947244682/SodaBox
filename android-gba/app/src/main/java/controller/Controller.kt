@@ -185,7 +185,7 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
             val i = game.indexOf(action)
             mask = mask or when {
                 i>=0 -> layout.bit(i)
-                action=="倍速" -> 4096
+                action=="倍速" && layout.gameMask < 4096 -> 4096
                 action=="A 连发" -> 65536
                 action=="B 连发" -> 131072
                 else -> 0

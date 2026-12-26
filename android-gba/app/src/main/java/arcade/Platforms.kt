@@ -37,17 +37,20 @@ internal interface LocalPlatform : Platform {
     }
 }
 
-internal val platforms = listOf(GbaPlatform, NdsPlatform)
+internal val platforms = listOf(GbaPlatform, NdsPlatform, PSP, PS2)
 internal fun folderInUse(context: Context, platform: String, folder: Uri): Boolean =
     platforms.any { other ->
-        val storage = if(other == GbaPlatform) "library" else "shelf."+other.id
-        other.id != platform && context.getSharedPreferences(storage,0).getString("tree",null) == folder.toString()
+        other.id != platform && context.shelf(other.id).getString("tree",null) == folder.toString()
     }
 
 internal val LocalSelectPlatform = staticCompositionLocalOf<(Platform) -> Unit> { error("Missing arcade host") }
 
 @Composable
 internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
+    WithRoot { ArcadeContent(incoming,consume,exit) }
+}
+
+@Composable private fun ArcadeContent(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     val host = LocalContext.current as HomeActivity
     val prefs = remember { host.getSharedPreferences("arcade", 0) }
     var id by rememberSaveable { mutableStateOf(prefs.getString("platform", null)) }
@@ -59,6 +62,7 @@ internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     }
     // Resolve the provider display name off the UI thread before handing a ROM to a core.
     var resolved by remember(incoming) { mutableStateOf(incoming == null) }
+    var choices by remember(incoming) { mutableStateOf(emptyList<Platform>()) }
     LaunchedEffect(incoming) {
         if (incoming == null) return@LaunchedEffect
         if (host.gameInput == null) {
@@ -69,7 +73,9 @@ internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                 }.getOrNull() ?: incoming.lastPathSegment.orEmpty()
             }
             val ext = name.substringAfterLast('.',"").lowercase()
-            val target = platforms.firstOrNull { ext in it.extensions } ?: GbaPlatform
+            val candidates = platforms.filter { ext in it.extensions }
+            if(candidates.size>1) { choices=candidates; return@LaunchedEffect }
+            val target = candidates.firstOrNull() ?: GbaPlatform
             val reason = target.unavailable()
             if(reason != null) {
                 android.widget.Toast.makeText(host,reason,android.widget.Toast.LENGTH_LONG).show()
@@ -80,6 +86,17 @@ internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     }
     LaunchedEffect(host.receiveShortcut) {
         if (host.receiveShortcut != null) select(GbaPlatform)
+    }
+    if (choices.isNotEmpty()) ConsoleDialog(consume) {
+        ConsolePanel {
+            Label("选择游戏所属平台",20,ink,true)
+            for(p in choices) {
+                val reason=p.unavailable()
+                if(reason==null) MenuAction(p.title) { select(p); choices=emptyList(); resolved=true }
+                else Label(reason)
+            }
+            MenuAction("取消",onClick=consume)
+        }
     }
     if (!resolved && host.gameInput == null) return
     CompositionLocalProvider(LocalSelectPlatform provides ::select) {
@@ -94,6 +111,7 @@ internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
 @Composable
 internal fun PlatformPicker(active: Platform, close: () -> Unit) {
     val select = LocalSelectPlatform.current
+    val root = LocalRootPicker.current
     ConsoleDialog(close) {
         ConsolePanel {
             Label("选择平台",20,ink,true)
@@ -110,6 +128,7 @@ internal fun PlatformPicker(active: Platform, close: () -> Unit) {
                     Label(reason,14,sub)
                 }
             }
+            MenuAction("游戏根目录") { close(); root() }
             MenuAction("返回",onClick=close)
         }
     }

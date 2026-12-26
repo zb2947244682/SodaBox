@@ -23,7 +23,7 @@ internal class ImportFailure(val reason: String) : Exception(reason)
 internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> Unit) {
     val context = LocalContext.current
     val tv = (context as HomeActivity).television
-    val prefs = remember { context.getSharedPreferences("shelf."+platform.id, 0) }
+    val prefs = remember { context.shelf(platform.id) }
     val options = LocalDeckOptions.current
     val scope = rememberCoroutineScope()
     var tree by remember { mutableStateOf(prefs.getString("tree",null)?.let(Uri::parse)) }
@@ -103,7 +103,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                     val folder = tree
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         MintButton(if(folder==null) "选择游戏目录" else "更换目录",Modifier.weight(1f),"lib",if(folder==null) mint else panel) {
-                            if(!busy) try { folderPicker.launch(folder) }
+                            if(!busy) try { folderPicker.launch(folder?.takeUnless { context.managed(it) }) }
                             catch (_: android.content.ActivityNotFoundException) { message="系统文件选择器不可用" }
                         }
                         if(folder!=null) MintButton("导入",Modifier.weight(1f),"plus",mint) {
@@ -120,6 +120,12 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                             MintButton("扫描游戏",icon="find") { if (!busy) { message=""; refresh++ } }
                         }
                     }
+                    if(folder!=null && context.managed(folder)) {
+                        val path=remember(folder) { runCatching { context.platformRoot(platform.id).path }.getOrDefault("") }
+                        PixelText(path,13,sub,lines=2)
+                    }
+                    if(folder!=null && platform is DiscPlatform && !context.managed(folder))
+                        PixelText("此目录的镜像需要临时复制到应用缓存，请预留空间。",14,sub,lines=3)
                     if(busy) PixelText("正在处理文件…")
                     else if(message.isNotEmpty()) PixelText(message,14,accent,lines=3)
                     else if(folder==null) PixelText("选择独立的游戏目录，已有游戏和存档可直接使用。",15,sub,lines=3)

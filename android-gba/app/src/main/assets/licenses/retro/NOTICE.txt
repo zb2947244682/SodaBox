@@ -1,0 +1,15 @@
+Soda Arcade Android — embedded components
+LibretroDroid 0.13.2 (GPL-3.0), https://github.com/Swordfish90/LibretroDroid/tree/0.13.2
+https://jitpack.io/com/github/swordfish90/libretrodroid/0.13.2/libretrodroid-0.13.2.aar
+PPSSPP (GPL-2.0 or later), https://github.com/hrydgard/ppsspp
+Play! (BSD), https://github.com/jpd002/Play-
+Libretro Android builds: https://buildbot.libretro.com/nightly/android/latest/{arm64-v8a,x86_64}/{ppsspp,play}_libretro_android.so.zip
+PSP resources: https://buildbot.libretro.com/assets/system/PPSSPP.zip
+The accompanying license files and PSP asset archive contain upstream notices.
+SHA-256:
+C470CF559868A55E6FF79F081DDA94040048C2BAD44EA911135A2711C991DEF1  libs/libretrodroid-0.13.2.aar
+089162B530D4F58094FF3CFB05132BC6AFF674D22996C2DD74A2D8A82F7835D9  arm64-v8a/libplay.so
+667221B85B7F28B5E8A0ACA47FD38D58653D6F5CED9B91A5453CDBDB3CE1BF7A  arm64-v8a/libppsspp.so
+1C98E42F55BE87F746B3501F7257967E92E43584FAD061CD7D24136054B67644  x86_64/libplay.so
+EA38BA6F111D65B07D16F5322038B466DC583CB17BC64A96F56A030AA8101EA6  x86_64/libppsspp.so
+DA1F388CD9C1E99D00306595C6FE257161EAB8F17BE9CDBB44365AF270C8B246  assets/ppsspp.zip

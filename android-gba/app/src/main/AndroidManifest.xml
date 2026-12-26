@@ -5,8 +5,9 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
     <uses-feature android:name="android.hardware.gamepad" android:required="false"/>
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
-    <!-- Opt-in device scan only. Library access always uses the system tree grant. -->
+    <!-- Optional shared game root and device scan. -->
     <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
     <uses-feature android:name="android.hardware.microphone" android:required="false"/>
@@ -22,7 +23,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.CHANGE_NETWORK_STATE" />
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
-    <application android:banner="@drawable/tv_banner" android:usesCleartextTraffic="true" android:name="com.jdjy.feedback.EmulatorApp" android:label="@string/emulator_title" android:icon="@drawable/launcher"
+    <application android:requestLegacyExternalStorage="true" android:banner="@drawable/tv_banner" android:usesCleartextTraffic="true" android:name="com.jdjy.feedback.EmulatorApp" android:label="@string/emulator_title" android:icon="@drawable/launcher"
         android:roundIcon="@drawable/launcher"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity android:name="com.jdjy.rapidgba.ReceiveShortcutActivity"
@@ -39,6 +40,11 @@
         <provider android:name=".TvDocuments" android:authorities="${applicationId}.tv"
             android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS"
             android:grantUriPermissions="true" />
+        <provider android:name=".ArcadeDocuments" android:authorities="${applicationId}.arcade"
+            android:exported="true" android:permission="android.permission.MANAGE_DOCUMENTS"
+            android:grantUriPermissions="true" />
+        <activity android:name="com.jdjy.arcade.DiscPlayer" android:process=":disc"
+            android:exported="false" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"/>
         <activity android:name="com.jdjy.arcade.nds.NdsPlayer" android:exported="false"
             android:process=":nds" android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"/>
         <activity android:name="com.jdjy.litebox.RecordingPlayerActivity" android:exported="false"
@@ -71,15 +77,63 @@
                 <data android:scheme="file"/>
                 <data android:host="*"/>
                 <data android:pathPattern=".*\\.nds"/>
+                <data android:pathPattern=".*\\.iso"/>
+                <data android:pathPattern=".*\\.ISO"/>
+                <data android:pathPattern=".*\\.cso"/>
+                <data android:pathPattern=".*\\.CSO"/>
+                <data android:pathPattern=".*\\.pbp"/>
+                <data android:pathPattern=".*\\.PBP"/>
+                <data android:pathPattern=".*\\.chd"/>
+                <data android:pathPattern=".*\\.CHD"/>
+                <data android:pathPattern=".*\\.isz"/>
+                <data android:pathPattern=".*\\.ISZ"/>
+                <data android:pathPattern=".*\\.elf"/>
+                <data android:pathPattern=".*\\.ELF"/>
                 <data android:pathPattern=".*\\.NDS"/>
                 <data android:pathPattern=".*\\.Nds"/>
                 <data android:pathPattern=".*\\..*\\.nds"/>
+                <data android:pathPattern=".*\\..*\\.iso"/>
+                <data android:pathPattern=".*\\..*\\.ISO"/>
+                <data android:pathPattern=".*\\..*\\.cso"/>
+                <data android:pathPattern=".*\\..*\\.CSO"/>
+                <data android:pathPattern=".*\\..*\\.pbp"/>
+                <data android:pathPattern=".*\\..*\\.PBP"/>
+                <data android:pathPattern=".*\\..*\\.chd"/>
+                <data android:pathPattern=".*\\..*\\.CHD"/>
+                <data android:pathPattern=".*\\..*\\.isz"/>
+                <data android:pathPattern=".*\\..*\\.ISZ"/>
+                <data android:pathPattern=".*\\..*\\.elf"/>
+                <data android:pathPattern=".*\\..*\\.ELF"/>
                 <data android:pathPattern=".*\\..*\\.NDS"/>
                 <data android:pathPattern=".*\\..*\\.Nds"/>
                 <data android:pathPattern=".*\\..*\\..*\\.nds"/>
+                <data android:pathPattern=".*\\..*\\..*\\.iso"/>
+                <data android:pathPattern=".*\\..*\\..*\\.ISO"/>
+                <data android:pathPattern=".*\\..*\\..*\\.cso"/>
+                <data android:pathPattern=".*\\..*\\..*\\.CSO"/>
+                <data android:pathPattern=".*\\..*\\..*\\.pbp"/>
+                <data android:pathPattern=".*\\..*\\..*\\.PBP"/>
+                <data android:pathPattern=".*\\..*\\..*\\.chd"/>
+                <data android:pathPattern=".*\\..*\\..*\\.CHD"/>
+                <data android:pathPattern=".*\\..*\\..*\\.isz"/>
+                <data android:pathPattern=".*\\..*\\..*\\.ISZ"/>
+                <data android:pathPattern=".*\\..*\\..*\\.elf"/>
+                <data android:pathPattern=".*\\..*\\..*\\.ELF"/>
                 <data android:pathPattern=".*\\..*\\..*\\.NDS"/>
                 <data android:pathPattern=".*\\..*\\..*\\.Nds"/>
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.nds"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.iso"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.ISO"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.cso"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.CSO"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.pbp"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.PBP"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.chd"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.CHD"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.isz"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.ISZ"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.elf"/>
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.ELF"/>
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.NDS"/>
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.Nds"/>
                 <data android:pathPattern=".*\\.gba"/>

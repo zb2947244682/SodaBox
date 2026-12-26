@@ -6,9 +6,12 @@ import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract.Document
 import android.provider.DocumentsProvider
 import java.io.File
+import com.jdjy.arcade.*
 
 // Only the app uses this tree. No public root, chooser, or broad storage grant.
-class TvDocuments : DocumentsProvider() {
+class ArcadeDocuments : TvDocuments()
+
+open class TvDocuments : DocumentsProvider() {
     private val root by lazy {
         File(requireNotNull(context).noBackupFilesDir, "tv-library").apply { mkdirs() }.canonicalFile
     }
@@ -18,6 +21,13 @@ class TvDocuments : DocumentsProvider() {
         MatrixCursor(projection ?: arrayOf(android.provider.DocumentsContract.Root.COLUMN_ROOT_ID))
 
     private fun file(id: String): File {
+        if (this is ArcadeDocuments) {
+            val folder = requireNotNull(context).platformRoot(id.substringBefore('/'))
+            if ('/' !in id) return folder
+            val path = File(folder,id.substringAfter('/')).canonicalFile
+            require(path != folder && path.toPath().startsWith(folder.toPath()))
+            return path
+        }
         if (id == "games") return root
         require(id.startsWith("games/"))
         val path = File(root, id.substringAfter('/')).canonicalFile
@@ -25,7 +35,14 @@ class TvDocuments : DocumentsProvider() {
         return path
     }
 
-    private fun id(f: File) = if (f == root) "games" else "games/" + f.relativeTo(root).path
+    private fun id(f: File): String {
+        if (this !is ArcadeDocuments) return if (f == root) "games" else "games/" + f.relativeTo(root).path
+        val ctx = requireNotNull(context)
+        val relative = f.relativeTo(requireNotNull(ctx.arcadeRoot()))
+        val name = relative.toPath().first().toString().lowercase()
+        val suffix = f.relativeTo(ctx.platformRoot(name)).path
+        return if (suffix.isEmpty()) name else "$name/$suffix"
+    }
     override fun isChildDocument(parentDocumentId: String, documentId: String) =
         file(documentId).toPath().startsWith(file(parentDocumentId).toPath())
 
@@ -68,7 +85,7 @@ class TvDocuments : DocumentsProvider() {
 
     @Synchronized override fun renameDocument(documentId: String, displayName: String): String {
         val old = file(documentId)
-        require(old != root)
+        require(old != root && '/' in documentId)
         val next = target(requireNotNull(old.parentFile), displayName)
         check(old.renameTo(next))
         return id(next)
@@ -76,6 +93,6 @@ class TvDocuments : DocumentsProvider() {
 
     override fun deleteDocument(documentId: String) {
         val f = file(documentId)
-        check(f != root && f.delete())
+        check('/' in documentId && f != root && f.delete())
     }
 }

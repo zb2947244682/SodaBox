@@ -1294,3 +1294,26 @@ A 连发	Turbo A	A 連射
 B 连发	Turbo B	B 連射
 左摇杆	Left stick	左スティック
 右摇杆	Right stick	右スティック
+游戏根目录	Game root	ゲームルート
+每个平台自动创建独立文件夹。游戏和存档留在原处，不会移动或删除。	A folder is created for each system. Existing games and saves stay in place.	機種別にフォルダーを作成します。ゲームとセーブは移動・削除しません。
+保留已有目录，仅为未设置的平台创建关联。	Keep existing libraries and set up missing ones.	既存の設定を維持し、未設定の機種だけ追加します。
+应用后，所有平台将切换到新目录。	All systems will switch to the new root.	全機種を新しい保存先に切り替えます。
+统一管理本地游戏和存档需要允许访问所有文件。也可以分别授权游戏目录。	Allow all files access to manage games and saves together, or grant access per system.	一括管理にはすべてのファイルへのアクセスが必要です。機種別にも設定できます。
+使用此目录	Use this folder	このフォルダーを使用
+授权并使用此目录	Allow access and use folder	許可して使用
+选择其他目录	Choose another folder	別のフォルダーを選択
+分平台授权目录	Set folders separately	機種別に設定
+正在创建目录…	Creating folders…	作成中…
+未获得所有文件访问权限，可改用分平台授权。	Access denied. You can still set folders separately.	許可されていません。機種別に設定できます。
+选择游戏所属平台	Select game system	ゲーム機種を選択
+隐藏触控按键	Hide controls	ボタンを隠す
+显示触控按键	Show controls	ボタンを表示
+正在准备游戏…	Preparing game…	準備中…
+正在启动 %1	Starting %1	%1 を起動中
+此目录的镜像需要临时复制到应用缓存，请预留空间。	Leave free space for a temporary copy of the disc image.	一時コピー用の空き容量が必要です。
+连发	Turbo	連射
+操作失败，请检查槽位和核心支持	Check the slot and core support	スロットとコアの対応を確認してください
+请选择当前平台支持的游戏格式	Choose a supported game format	対応する形式を選択してください
+已存在同名游戏，请重命名后导入	Rename the duplicate before importing	同名のゲームがあります。名前を変更してください
+无法创建平台目录，请检查权限或选择其他位置。	Check folder access or choose another location.	権限を確認するか別の場所を選択してください。
+未收到游戏画面，请检查镜像和核心兼容性。	No video received. Check the game and core compatibility.	映像がありません。互換性を確認してください。

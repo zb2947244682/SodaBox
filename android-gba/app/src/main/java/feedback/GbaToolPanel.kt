@@ -336,7 +336,7 @@ private typealias Task = (suspend () -> Unit) -> Unit
     Button("恢复此刻并继续",true) { restore(point) }
 }
 
-@Composable private fun MacroPanel(macros: Macros, play: () -> Unit) {
+@Composable internal fun MacroPanel(macros: Macros, play: () -> Unit) {
     val track=macros.track
     val items=track.items
     val draft=track.draft

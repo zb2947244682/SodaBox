@@ -76,7 +76,9 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
     }
     val actions = when(tab) {
         0 -> pad.game.associateWith { it }
-        1 -> shortcuts.associateWith { it }
+        1 -> shortcuts.associateWith {
+            if(pad.layout.analog && it.endsWith(" 连发")) pad.game[if(it.startsWith("A")) 0 else 1]+" "+uiText("连发") else it
+        }
         2 -> pad.track.items.associate { "macro."+it.uid to it.name }
         else -> pad.combos.associate { it.id to it.name }
     }

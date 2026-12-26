@@ -151,7 +151,11 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
         onDispose { home.window.clearFlags(flag) }
     }
     val version = remember { ctx.packageManager.getPackageInfo(ctx.packageName, 0).versionName }
-    val tree = remember { DocumentsContract.buildTreeDocumentUri(ctx.packageName + ".tv", "games") }
+    val legacyTree = remember { DocumentsContract.buildTreeDocumentUri(ctx.packageName + ".tv", "games") }
+    val tree = remember {
+        ctx.getSharedPreferences("library",0).getString("tree",null)?.let(Uri::parse)
+            ?.takeIf { it.authority == ctx.packageName+".arcade" } ?: legacyTree
+    }
     var library by remember { mutableStateOf<TvGames?>(null) }
     var revision by remember { mutableIntStateOf(0) }
     var notice by remember { mutableStateOf(message) }
@@ -219,7 +223,7 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
     LaunchedEffect(revision) {
         library = withContext(Dispatchers.IO) {
             val local = ctx.getSharedPreferences("library", 0).getString("tree", null)?.let(Uri::parse)
-            tvGames(tree, local) { scanFolder(ctx.contentResolver, it) }
+            tvGames(legacyTree, local) { scanFolder(ctx.contentResolver, it) }
         }
     }
     fun launchGame(file: Cartridge) {
@@ -285,6 +289,8 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
                 if (catalog?.localError == true) Label("无法读取已授权目录，请在手机模式重新授权。", 14, palette.danger)
                 if (selected == null) {
                     val switch = com.jdjy.arcade.LocalSelectPlatform.current
+                    val chooseRoot = com.jdjy.arcade.LocalRootPicker.current
+                    TvButton("游戏根目录") { chooseRoot() }
                     for(platform in com.jdjy.arcade.platforms.filterIsInstance<com.jdjy.arcade.LocalPlatform>()) {
                         val reason = platform.unavailable()
                         if(reason == null) TvButton(platform.title) { switch(platform) }

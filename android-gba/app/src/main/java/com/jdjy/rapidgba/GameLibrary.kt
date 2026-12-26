@@ -15,6 +15,8 @@ import androidx.compose.ui.semantics.Role
 import com.zui.compose.ZuiWrap
 import com.journeyapps.barcodescanner.ScanContract
 import com.journeyapps.barcodescanner.ScanOptions
+import com.jdjy.arcade.managed
+import com.jdjy.arcade.platformRoot
 import android.content.ContentResolver
 import android.content.Intent
 import android.database.Cursor
@@ -499,7 +501,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             runCatching { java.io.File(android.os.Environment.getExternalStorageDirectory(), GBA_PATH).mkdirs() }
         }
         val start =
-            incoming?.let { externalParent(it) } ?: tree?.let {
+            incoming?.let { externalParent(it) } ?: tree?.takeUnless { ctx.managed(it) }?.let {
                 DocumentsContract.buildDocumentUriUsingTree(
                     it,
                     DocumentsContract.getTreeDocumentId(it),
@@ -569,7 +571,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         pending = true
         error = ""
         try {
-            require(resolver.persistedUriPermissions.any {
+            require(folder.authority == ctx.packageName+".arcade" || resolver.persistedUriPermissions.any {
                 it.uri == folder && it.isReadPermission && it.isWritePermission
             })
             games =
@@ -789,7 +791,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                     if(settingGroup==2)item { ConsolePanel {
                         Label("游戏与存档", 15, accent, true)
                         SettingRow("游戏目录", tree?.let {
-                            "当前目录 · " + DocumentsContract.getTreeDocumentId(it).replace("primary:", "内部存储 / ")
+                            "当前目录 · " + if(ctx.managed(it)) ctx.platformRoot("gba").path else DocumentsContract.getTreeDocumentId(it).replace("primary:", "内部存储 / ")
                         } ?: "默认 /$GBA_PATH，点击授权或更换") { choose() }
                         SettingRow("扫描游戏", "查找游戏库外的 GBA 和 ZIP，勾选后入库") {
                             if (!ready) {deviceAfterPicker=true;choose()} else scanning = true

@@ -9,7 +9,7 @@ internal data class KeyMacro(val name: String, val keys: List<Int>, val loop: Bo
     val visible: Boolean = true, val x: Float = .5f, val y: Float = .42f,
     val wideX: Float = .5f, val wideY: Float = .12f, val uid: String = java.util.UUID.randomUUID().toString())
 
-internal class MacroTrack {
+internal class MacroTrack(private val buttonMask:Int=4095) {
     var scope = ""
         internal set
     private val recording = ArrayList<Int>()
@@ -52,7 +52,7 @@ internal class MacroTrack {
     @Synchronized fun sample(buttons: Int): Int {
         if (capturing) {
             // Ignore the time spent reaching for the first key. Keep releases and pauses.
-            if (buttons != 0 || recording.isNotEmpty()) recording += buttons and 4095
+            if (buttons != 0 || recording.isNotEmpty()) recording += buttons and buttonMask
             if (recording.size >= 1800) stop()
         }
         val macro = items.getOrNull(playing) ?: return buttons
@@ -65,8 +65,8 @@ internal class MacroTrack {
     }
 }
 
-internal class Macros(private val prefs: SharedPreferences) {
-    val track = MacroTrack()
+internal class Macros(private val prefs: SharedPreferences, private val buttonMask:Int=4095) {
+    val track = MacroTrack(buttonMask)
     private var key = ""
 
     fun load(id: String) {
@@ -77,7 +77,7 @@ internal class Macros(private val prefs: SharedPreferences) {
             val row = rows.getJSONObject(i)
             val frames = row.getJSONArray("keys")
             require(frames.length() in 1..1800)
-            KeyMacro(row.getString("name"), List(frames.length()) { frames.getInt(it) and 4095 },
+            KeyMacro(row.getString("name"), List(frames.length()) { frames.getInt(it) and buttonMask },
                 row.getBoolean("loop"), row.getBoolean("visible"), row.getDouble("x").toFloat(),
                 row.getDouble("y").toFloat(), row.getDouble("wideX").toFloat(), row.getDouble("wideY").toFloat(),
                 row.optString("uid", "$id.$i"))

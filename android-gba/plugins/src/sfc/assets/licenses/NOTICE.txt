@@ -1,0 +1,5 @@
+https://github.com/libretro/bsnes
+https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/bsnes_libretro_android.so.zip
+SHA256 cc006c6743264717b3458ca77de76c9bc373c8f367c0f2298ef7766429abc7ea  libbsnes.so
+https://buildbot.libretro.com/nightly/android/latest/x86_64/bsnes_libretro_android.so.zip
+SHA256 394b31fc4acae646bc0c4a47c0e2ac3f7422381edbbd6f1f7aebc2f547504840  libbsnes.so

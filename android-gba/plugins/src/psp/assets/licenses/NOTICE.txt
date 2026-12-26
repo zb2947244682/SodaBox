@@ -1,0 +1,6 @@
+https://github.com/hrydgard/ppsspp
+https://buildbot.libretro.com/assets/system/PPSSPP.zip
+https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/ppsspp_libretro_android.so.zip
+SHA256 667221b85b7f28b5e8a0aca47fd38d58653d6f5ced9b91a5453cdbdb3ce1bf7a  libppsspp.so
+https://buildbot.libretro.com/nightly/android/latest/x86_64/ppsspp_libretro_android.so.zip
+SHA256 ea38ba6f111d65b07d16f5322038b466dc583cb17bc64a96f56a030aa8101ea6  libppsspp.so

@@ -1,0 +1,5 @@
+https://github.com/jpd002/Play-
+https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/play_libretro_android.so.zip
+SHA256 089162b530d4f58094ff3cfb05132bc6aff674d22996c2dd74a2d8a82f7835d9  libplay.so
+https://buildbot.libretro.com/nightly/android/latest/x86_64/play_libretro_android.so.zip
+SHA256 1c98e42f55be87f746b3501f7257967e92e43584fad061cd7d24136054b67644  libplay.so

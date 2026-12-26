@@ -1,0 +1,5 @@
+https://github.com/libretro/pcsx_rearmed
+https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/pcsx_rearmed_libretro_android.so.zip
+SHA256 969e948e5efc9a0d7ecc866776a1495977647eeef216e3b110609b1a31b1794c  libpcsx_rearmed.so
+https://buildbot.libretro.com/nightly/android/latest/x86_64/pcsx_rearmed_libretro_android.so.zip
+SHA256 a55bbf27b88ef4009e8e4b653027b579f5e92f483725fc7220acfa62f18271df  libpcsx_rearmed.so

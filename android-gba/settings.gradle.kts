@@ -25,4 +25,4 @@ dependencyResolutionManagement {
 }
 
 rootProject.name = "RapidGBA"
-include(":app", ":ndscore")
+include(":app", ":ndscore", ":plugins")

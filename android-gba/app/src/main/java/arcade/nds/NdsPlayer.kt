@@ -17,6 +17,7 @@ import com.jdjy.rapidgba.Rocker
 import com.jdjy.rapidgba.KeyCap
 import com.jdjy.rapidgba.FlatControl
 import kotlinx.coroutines.*
+import androidx.lifecycle.lifecycleScope
 
 /** A separate process owns melonDS and its JNI tools for their entire lifetime. */
 class NdsPlayer : ComponentActivity() {
@@ -35,6 +36,23 @@ class NdsPlayer : ComponentActivity() {
         translateLabel = { com.jdjy.feedback.uiText(it) }
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         val game = Cartridge(file, name, intent.getLongExtra("bytes", -1))
+        lifecycleScope.launch {
+            try {
+                withContext(Dispatchers.IO) {
+                    val plugin=requireNotNull(com.jdjy.arcade.CorePlugin.installed(this@NdsPlayer,"nds"))
+                    System.load(plugin.library(this@NdsPlayer,"litends"))
+                }
+                openSession(game,folder)
+            } catch(cancel:CancellationException) { throw cancel }
+            catch(error:Throwable) {
+                android.util.Log.e("Arcade","NDS plugin",error)
+                notice("无法加载 NDS 核心")
+                finish()
+            }
+        }
+    }
+
+    private fun openSession(game:Cartridge,folder:String) {
         val session = DsSession(this, game)
         running = session
         setContent {

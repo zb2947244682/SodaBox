@@ -85,9 +85,19 @@ internal fun ConsoleAction(label: String, active: Boolean = false, onClick: () -
     ConsoleTile(label, active, Modifier, onClick)
 }
 
+private val LocalMenuRow = staticCompositionLocalOf { false }
+
+@Composable
+internal fun MenuRow(content: @Composable RowScope.() -> Unit) {
+    CompositionLocalProvider(LocalMenuRow provides true) {
+        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp), content = content)
+    }
+}
+
 @Composable
 internal fun RowScope.MenuTile(label: String, active: Boolean = false, onClick: () -> Unit) {
-    ConsoleTile(label, active, Modifier.weight(1f).heightIn(min = 46.dp), onClick)
+    ConsoleTile(label, active, Modifier.weight(1f).then(if (LocalMenuRow.current) Modifier.fillMaxHeight() else Modifier).heightIn(min = 46.dp), onClick)
 }
 
 @Composable
@@ -205,13 +215,13 @@ internal fun ActionList(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun GameNavigation(resume:()->Unit, library:()->Unit, stacked:Boolean=false) {
+internal fun GameNavigation(resume:()->Unit, library:()->Unit, stacked:Boolean=false) {
     @Composable fun buttons(modifier:Modifier) {
         MintButton("返回游戏库",modifier,fill=palette.raised,action=library)
         MintButton("继续游戏",modifier,"play",mint,resume)
     }
     if(stacked) Column(verticalArrangement=Arrangement.spacedBy(8.dp)) { buttons(Modifier.fillMaxWidth()) }
-    else Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.spacedBy(8.dp)) { buttons(Modifier.weight(1f)) }
+    else MenuRow { buttons(Modifier.weight(1f).fillMaxHeight()) }
 }
 
 @Composable

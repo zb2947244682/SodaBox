@@ -1,6 +1,22 @@
 package com.jdjy.litebox
 
-import com.jdjy.feedback.GameNavigation
+import com.jdjy.rapidgba.GameNavigation
+import com.jdjy.rapidgba.MenuRow
+import com.jdjy.rapidgba.MenuAction
+import com.jdjy.rapidgba.MenuTile
+import com.jdjy.rapidgba.ConsoleDialog
+import com.jdjy.rapidgba.ConsolePanel
+import com.jdjy.rapidgba.Label
+import com.jdjy.rapidgba.SettingRow
+import com.jdjy.rapidgba.RecordingSheet
+import com.jdjy.rapidgba.RecordingTimer
+import com.jdjy.rapidgba.StripHint
+import com.jdjy.rapidgba.ink
+import com.jdjy.rapidgba.sub
+import com.jdjy.rapidgba.panel
+import com.jdjy.rapidgba.accent
+import com.jdjy.rapidgba.mint
+import com.jdjy.rapidgba.palette
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -169,6 +185,8 @@ private class DsTouches {
 private fun DsOpacity(value: Float, change: (Float) -> Unit) {
     Column {
         Label("按键透明度 · " + ((1-value)*100).roundToInt() + "%",15,ink,true)
+        val trackColor=palette.edge
+        val fill=mint
         Canvas(Modifier.fillMaxWidth().height(42.dp)
             .pointerInput(Unit) { detectTapGestures { change(1f - .85f*(it.x/size.width).coerceIn(0f,1f)) } }
             .pointerInput(Unit) { detectDragGestures { point,_ ->
@@ -177,9 +195,10 @@ private fun DsOpacity(value: Float, change: (Float) -> Unit) {
             } }) {
             val thumb = 10.dp.toPx()
             val x = thumb+(size.width-2*thumb)*(1-value)/.85f
-            drawLine(Color(0xff565077),Offset(thumb,center.y),Offset(size.width-thumb,center.y),6.dp.toPx(),StrokeCap.Round)
-            drawLine(accent,Offset(thumb,center.y),Offset(x,center.y),6.dp.toPx(),StrokeCap.Round)
-            drawCircle(Color.White,thumb,Offset(x,center.y))
+            drawLine(trackColor,Offset(thumb,center.y),Offset(size.width-thumb,center.y),6.dp.toPx(),StrokeCap.Butt)
+            drawLine(fill,Offset(thumb,center.y),Offset(x,center.y),6.dp.toPx(),StrokeCap.Butt)
+            drawRect(trackColor,Offset(x-thumb,center.y-thumb),Size(2*thumb,2*thumb))
+            drawRect(fill,Offset(x-thumb*.7f,center.y-thumb*.7f),Size(1.4f*thumb,1.4f*thumb))
         }
     }
 }
@@ -376,6 +395,34 @@ internal fun DsGame(
     if (s.menu=="映射") com.jdjy.controller.MappingDialog(s.controls,{show("菜单")}) {
         show("菜单")
         tools.tool="按键宏"
+    } else if (s.menu=="录制") {
+        RecordingSheet({ show("") }, { s.request(DsAction.ZIP) },
+            { shell -> s.request(if(shell) DsAction.SHELL else DsAction.SCREEN) }, s.recording, actions = {
+            MenuRow {
+                MenuTile("继续游戏") { show("") }
+                if(s.recording) MenuTile("停止录制",true) { s.request(DsAction.STOP) }
+                else MenuTile("开始录制",true) { s.request(DsAction.RECORD) }
+            }
+            MenuAction("返回游戏库") { s.request(DsAction.EXIT) }
+        }) {
+            Label("录制与分享",18,ink,true)
+            if(!s.recording) {
+                SettingRow("录制麦克风","游戏原声始终录制",s.microphone) {
+                    if (s.microphone) s.microphone = false
+                    else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
+                        s.microphone = true
+                    else mic.launch(Manifest.permission.RECORD_AUDIO)
+                }
+                SettingRow("带壳录像","关闭时仅录制上下屏",s.recordShell) {
+                    s.recordShell = !s.recordShell
+                    prefs.edit().putBoolean("recordShell",s.recordShell).apply()
+                }
+                SettingRow("显示按键操作","在录像中显示按下的按键",s.inputs) {
+                    s.inputs = !s.inputs
+                    prefs.edit().putBoolean("inputs",s.inputs).apply()
+                }
+            }
+        }
     } else if (s.menu.isNotEmpty() && s.menu!="布局") ConsoleDialog(onDismissRequest = { show("") }, scrollContent = false) {
         ConsolePanel {
             if(tools.tool.isNotEmpty()) {
@@ -385,34 +432,10 @@ internal fun DsGame(
             } else key(s.menu) {
                 com.jdjy.feedback.GameGrid(Modifier.weight(1f, fill=false).verticalScroll(rememberScrollState())) {
             when (s.menu) {
-                "录制" -> {
-                    Label("录制与分享",18,ink,true)
-                    if (s.recording) MenuAction("停止录制",true) { s.request(DsAction.STOP) }
-                    else {
-                        MenuAction("开始录制",true) { s.request(DsAction.RECORD) }
-                        SettingRow("录制麦克风","游戏原声始终录制",s.microphone) {
-                            if (s.microphone) s.microphone = false
-                            else if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED)
-                                s.microphone = true
-                            else mic.launch(Manifest.permission.RECORD_AUDIO)
-                        }
-                        SettingRow("带壳录像","关闭时仅录制上下屏",s.recordShell) {
-                            s.recordShell = !s.recordShell
-                            prefs.edit().putBoolean("recordShell",s.recordShell).apply()
-                        }
-                        SettingRow("显示按键操作","在录像中显示按下的按键",s.inputs) {
-                            s.inputs = !s.inputs
-                            prefs.edit().putBoolean("inputs",s.inputs).apply()
-                        }
-                    }
-                    MenuAction("截屏分享") { s.request(DsAction.SCREEN) }
-                    MenuAction("带壳截屏分享") { s.request(DsAction.SHELL) }
-                    MenuAction(if (s.recording) "停止并分享 ZIP" else "分享 ZIP") { s.request(DsAction.ZIP) }
-                }
                 "显示" -> {
                     Label("屏幕布局",16,ink,true)
                     layouts.indices.chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MenuRow {
                             pair.forEach { i -> MenuTile(layouts[i],mode==i) { switchLayout(i) } }
                         }
                     }
@@ -420,7 +443,7 @@ internal fun DsGame(
                     Label("画面缩放",16,ink,true)
                     val selected = if (limit == 0) -1 else min(zoom,limit)
                     (-1..(if (limit == 0) -1 else limit)).chunked(2).forEach { pair ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        MenuRow {
                             pair.forEach { i ->
                                 val name = when (i) {
                                     -1 -> "等比最大"
@@ -435,11 +458,11 @@ internal fun DsGame(
                         }
                     }
                     Label("滤镜",16,ink,true)
-                    for(pair in filters.indices.chunked(2)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for(pair in filters.indices.chunked(2)) MenuRow {
                         pair.forEach { i -> MenuTile(filters[i],s.filter==i) { setFilter(i) } }
                     }
                     Label("按键样式",16,ink,true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MenuRow {
                         listOf("拟物","扁平").forEachIndexed { i,t ->
                             MenuTile(t,flat == (i==1)) { flat = i==1; prefs.edit().putBoolean("flat",flat).apply() }
                         }
@@ -451,7 +474,7 @@ internal fun DsGame(
                         }
                     }
                     Label("按键大小",16,ink,true)
-                    Row(horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                    MenuRow {
                         for(size in listOf(75,85,100,110))MenuTile("$size%",buttonScale==size/100f){
                             buttonScale=size/100f
                             prefs.edit().putFloat("buttonScale",buttonScale).apply()
@@ -478,18 +501,18 @@ internal fun DsGame(
                 else -> {
                     Label(s.game.stem,17,ink,true)
                     Label("游戏倍速",14,accent,true)
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MenuRow {
                         for (n in listOf(1,2,4,8)) MenuTile(n.toString()+"X", s.speed==n) { s.speed=n }
                     }
                     Label("即时存档 · 槽位 " + s.slot,14,accent,true)
-                    for (row in (1..com.jdjy.feedback.SLOT_COUNT).chunked(3)) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (row in (1..com.jdjy.feedback.SLOT_COUNT).chunked(3)) MenuRow {
                         for (n in row) MenuTile("$n · "+if(n in s.slots) "有档" else "空",s.slot==n) { s.slot=n }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MenuRow {
                         MenuTile("保存") { s.request(DsAction.SAVE) }
                         MenuTile("读取") { s.request(DsAction.LOAD) }
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    MenuRow {
                         MenuTile("导入 .sav") { savePicker.launch(arrayOf("*/*")) }
                         MenuTile("导出 .sav") { exporter.launch(s.game.stem + ".sav") }
                     }

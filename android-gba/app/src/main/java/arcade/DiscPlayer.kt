@@ -82,49 +82,40 @@ class DiscPlayer : ComponentActivity() {
                 updateLifecycle()
                 status="正在启动 "+system.core
                 hasView=true
-                delay(30000)
+                delay(if(system==PS3) 300000 else 30000)
                 if(!ready && sheet.isEmpty()) fail("未收到游戏画面，请检查镜像和核心兼容性。")
             } catch(e:CancellationException) { throw e }
+            catch(e:ImportFailure) { fail(e.reason) }
             catch(_:Exception) { fail("无法打开游戏，请检查文件、目录权限和可用空间。") }
             catch(_:UnsatisfiedLinkError) { fail("此设备无法加载模拟器核心。") }
         }
     }
 
-    private external fun preparePlay():Boolean
+    private external fun preparePlay(path:String):Boolean
 
     private suspend fun prepare():GLRetroViewData {
+        val plugin=requireNotNull(CorePlugin.installed(this,system.id))
+        val core=plugin.library(this,system.library)
         if(system==PS2) {
             System.loadLibrary("play_vm")
-            check(preparePlay())
+            check(preparePlay(core))
         }
         val root=intent.getStringExtra("directory")?.let(::File)
         val home=root ?: File(filesDir,system.id)
         saveDir=File(home,"Saves")
-        val sys=File(filesDir,"system/"+system.id)
+        val sys=if(system==PS3 || system==PSX) home else File(filesDir,"system/"+system.id)
         for(f in listOf(saveDir,sys)) check((f.isDirectory || f.mkdirs()) && f.canWrite())
         if(system==PS2) {
             // Play! Android uses this variable instead of the libretro save path
             // in retro_init. Only the private :disc process sees this override.
             android.system.Os.setenv("EXTERNAL_STORAGE",saveDir.absolutePath,true)
         }
-        if(system==PSP) {
-            val marker=File(sys,".assets-ppsspp-2.0.2")
-            if(!marker.exists()) {
-                ZipInputStream(assets.open("ppsspp.zip")).use { zip ->
-                    while(true) {
-                        currentCoroutineContext().ensureActive()
-                        val entry=zip.nextEntry ?: break
-                        val file=File(sys,entry.name).canonicalFile
-                        require(file.toPath().startsWith(sys.canonicalFile.toPath()))
-                        if(entry.isDirectory) file.mkdirs() else {
-                            file.parentFile!!.mkdirs()
-                            file.outputStream().use { zip.copyTo(it) }
-                        }
-                    }
-                }
-                marker.createNewFile()
-            }
+        if(system==PSP) plugin.installPspResources(sys)
+        if(system==PS3) {
+            if(!File(sys,"PS3UPDAT.PUP").isFile && !File(sys,"rpcs3/PS3UPDAT.PUP").isFile &&
+                !File(sys,"rpcs3/dev_flash/sys").isDirectory) throw ImportFailure("请先在 PS3 目录放入 PS3UPDAT.PUP")
         }
+        if(root==null && game.endsWith(".cue",true)) throw ImportFailure("多文件镜像请使用统一游戏根目录")
         val file=if(root!=null) File(root,game).also {
             require(it.canonicalFile.parentFile==root.canonicalFile && it.isFile && it.canRead())
         } else {
@@ -136,7 +127,7 @@ class DiscPlayer : ComponentActivity() {
             File(cache,game).also { copyImage(this,requireNotNull(intent.data),size,it.outputStream()) }
         }
         require(file.length()>0)
-        if(game.endsWith(".elf",true)) {
+        if((system==PSP || system==PS2) && game.endsWith(".elf",true)) {
             // Reject truncated or non-MIPS executables before entering the native loader.
             java.io.RandomAccessFile(file,"r").use { input ->
                 check(input.length()>=84 && input.readInt()==0x7f454c46 && input.readUnsignedShort()==0x0101)
@@ -155,7 +146,11 @@ class DiscPlayer : ComponentActivity() {
             }
         }
         return GLRetroViewData(this).apply {
-            coreFilePath="lib"+system.library+".so"
+            coreFilePath=core
+            if(system.saveRam) {
+                val ram=File(saveDir,"$game.srm")
+                if(ram.length() in 1..(8L shl 20)) saveRAMState=ram.readBytes()
+            }
             gameFilePath=file.path
             systemDirectory=sys.path
             savesDirectory=saveDir.path
@@ -171,7 +166,22 @@ class DiscPlayer : ComponentActivity() {
             Lifecycle.State.RESUMED else Lifecycle.State.STARTED
     }
     override fun onPostResume() { super.onPostResume(); updateLifecycle() }
+    private fun checkpoint() {
+        if(!ready || !system.saveRam) return
+        view.queueEvent {
+            runCatching {
+                val bytes=view.serializeSRAM(false)
+                if(bytes.isNotEmpty()) {
+                    val file=android.util.AtomicFile(File(saveDir,"$game.srm"))
+                    val out=file.startWrite()
+                    try { out.write(bytes); file.finishWrite(out) }
+                    catch(e:Exception) { file.failWrite(out); throw e }
+                }
+            }.onFailure { android.util.Log.w("Arcade","Save RAM",it) }
+        }
+    }
     override fun onPause() {
+        checkpoint()
         release()
         if(::view.isInitialized) {
             // GLSurfaceView waits synchronously for retro_run. A halted guest can
@@ -204,6 +214,7 @@ class DiscPlayer : ComponentActivity() {
     }
     private fun menu(next:String) {
         release()
+        if(next=="menu") checkpoint()
         sheet=next
         view.audioEnabled=next.isEmpty()
         view.renderMode=if(next.isEmpty()) android.opengl.GLSurfaceView.RENDERMODE_CONTINUOUSLY
@@ -223,6 +234,7 @@ class DiscPlayer : ComponentActivity() {
             "菜单" -> menu("menu")
             "切换槽位" -> { slot=slot%9+1; hint("槽位 $slot") }
             "快存","快读" -> {
+                if(system==PS3) return
                 stateBusy=true
                 val selected=slot
                 val file=android.util.AtomicFile(File(saveDir,"$game.$selected.state"))
@@ -264,7 +276,7 @@ class DiscPlayer : ComponentActivity() {
         val delta=sent xor bits
         if(delta==0) return
         for(i in pad.game.indices) if(delta and (1 shl i)!=0)
-            view.sendKeyEvent(if(bits and (1 shl i)!=0) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP,discCodes[i])
+            view.sendKeyEvent(if(bits and (1 shl i)!=0) KeyEvent.ACTION_DOWN else KeyEvent.ACTION_UP,discCodes[system.positions[i]])
         sent=bits
     }
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
@@ -275,7 +287,7 @@ class DiscPlayer : ComponentActivity() {
         if(ready && sheet.isEmpty() && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             pad.motion(event)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT,event.x,event.y)
-            if(system==PS2) view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT,event.getAxisValue(MotionEvent.AXIS_Z),event.getAxisValue(MotionEvent.AXIS_RZ))
+            if(system.sticks>1) view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT,event.getAxisValue(MotionEvent.AXIS_Z),event.getAxisValue(MotionEvent.AXIS_RZ))
             return true
         }
         return super.dispatchGenericMotionEvent(event)
@@ -295,7 +307,7 @@ class DiscPlayer : ComponentActivity() {
                 }
             }
             if(ready && sheet.isEmpty()) {
-                if(showKeys) DiscControls(pad.game,{ i,pressed ->
+                if(showKeys) DiscControls(system,pad.game,{ i,pressed ->
                     touch=if(pressed) touch or (1 shl i) else touch and (1 shl i).inv()
                 }) { source,x,y -> view.sendMotionEvent(source,x,y) }
                 MintButton("菜单",Modifier.align(Alignment.TopCenter).safeDrawingPadding(),fill=panel.copy(alpha=.72f)) { menu("menu") }
@@ -313,9 +325,11 @@ class DiscPlayer : ComponentActivity() {
                 Label(system.core+" · "+game,18,ink,true,literal=true)
                 if(stateBusy) Label("正在处理文件…")
                 MenuAction("继续游戏") { menu("") }
+                if(system!=PS3) {
                 MenuAction("切换槽位 · $slot") { command("切换槽位") }
                 MenuAction("快存") { command("快存") }
                 MenuAction("快读") { command("快读") }
+                }
                 MenuAction("按键映射") { menu("map") }
                 MenuAction("按键宏") { menu("macro") }
                 MenuAction(if(showKeys) "隐藏触控按键" else "显示触控按键") { showKeys=!showKeys; menu("") }

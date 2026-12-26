@@ -12,7 +12,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.jdjy.rapidgba.*
 import com.jdjy.arcade.nds.NdsPlatform
 import com.jdjy.arcade.gba.GbaPlatform
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.*
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.Modifier
 
 internal data class GameFile(val uri: Uri, val name: String, val bytes: Long)
@@ -37,7 +38,7 @@ internal interface LocalPlatform : Platform {
     }
 }
 
-internal val platforms = listOf(GbaPlatform, NdsPlatform, PSP, PS2)
+internal val platforms = listOf(GbaPlatform, NdsPlatform, PSP, PS2, NES, PSX, SFC, PS3)
 internal fun folderInUse(context: Context, platform: String, folder: Uri): Boolean =
     platforms.any { other ->
         other.id != platform && context.shelf(other.id).getString("tree",null) == folder.toString()
@@ -111,17 +112,28 @@ internal fun Arcade(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
 @Composable
 internal fun PlatformPicker(active: Platform, close: () -> Unit) {
     val select = LocalSelectPlatform.current
+    val context = LocalContext.current
     val root = LocalRootPicker.current
     ConsoleDialog(close) {
         ConsolePanel {
             Label("选择平台",20,ink,true)
             for (platform in platforms) {
                 val reason = platform.unavailable()
-                val title = platform.id.uppercase()+" · "+platform.title
+                val installed = platform !is LocalPlatform || CorePlugin.installed(context,platform.id)!=null
+                val title = platform.id.uppercase()+" · "+(if(platform==PS3) mintText("实验性") else platform.title)
                 if (reason == null) {
-                    MintButton(title,Modifier.fillMaxWidth(),"lib",if(platform == active) mint else panel) {
-                        close()
-                        select(platform)
+                    val selected=platform==active
+                    androidx.compose.foundation.layout.Row(
+                        Modifier.fillMaxWidth().mintClick(if(selected) mint else panel) { close(); select(platform) }
+                            .padding(horizontal=12.dp,vertical=9.dp),
+                        verticalAlignment=androidx.compose.ui.Alignment.CenterVertically
+                    ) {
+                        androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                            PixelText(platform.id.uppercase(),16,if(selected) deep else ink,strong=true)
+                            PixelText(if(platform==PS3) "PlayStation 3 · "+mintText("实验性") else platform.title,13,if(selected) deep else sub)
+                        }
+                        PixelText(if(!installed) "未安装" else if(platform==GbaPlatform) "内置" else "已安装",
+                            13,if(selected) deep else if(installed) accent else sub)
                     }
                 } else {
                     Label(title,16,sub)

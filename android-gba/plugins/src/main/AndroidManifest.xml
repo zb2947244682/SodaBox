@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application android:hasCode="false" android:allowBackup="false"
+        android:label="${coreLabel}">
+        <meta-data android:name="com.jdjy.arcade.CORE_API" android:value="1" />
+    </application>
+</manifest>

@@ -1,4 +1,6 @@
 package com.jdjy.rapidgba
+import androidx.compose.ui.semantics.toggleableState
+import androidx.compose.ui.semantics.semantics
 
 import com.jdjy.transfer.DataKind
 import com.jdjy.transfer.dataKind
@@ -1420,36 +1422,23 @@ private fun RowScope.GameAction(title: String, destructive: Boolean = false, cli
 }
 
 @Composable
-private fun SettingRow(title: String, description: String, checked: Boolean? = null, onClick: () -> Unit) {
-    val shape = square
-    Row(
-        Modifier.fillMaxWidth()
-            .background(palette.raised, shape)
-            .border(1.dp, Color(0x488c87ce), shape)
-            .then(if (checked == null) Modifier.mintClick(action = onClick)
-                else Modifier.toggleable(checked, role = Role.Switch) { onClick() })
-            .padding(horizontal = 14.dp, vertical = 12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Label(title, 16, ink, true)
-            androidx.compose.foundation.text.BasicText(
-                com.jdjy.feedback.uiText(description),
-                style = androidx.compose.ui.text.TextStyle(
-                    color = sub,
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                ),
-                maxLines = 1,
-                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            )
+internal fun SettingRow(title: String, description: String, checked: Boolean? = null, onClick: () -> Unit) {
+    val toggle = if (checked == null) Modifier else Modifier.semantics {
+        toggleableState = androidx.compose.ui.state.ToggleableState(checked)
+    }
+    Row(Modifier.fillMaxWidth().then(toggle)
+        .mintClick(palette.raised, role=if(checked==null) Role.Button else Role.Switch, action=onClick)
+        .padding(horizontal=12.dp, vertical=9.dp),
+        verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
+            Label(title,16,ink,true)
+            Label(description,13,sub)
         }
-        if (checked == null) Label("›", 23, palette.highlight, true)
-        else Box(Modifier.size(44.dp, 26.dp)
-            .background(if (checked) accent else Color(0xff646176), RoundedCornerShape(13.dp))
-            .padding(3.dp), contentAlignment = if (checked) Alignment.CenterEnd else Alignment.CenterStart) {
-            Box(Modifier.size(20.dp).background(if (checked) panel else Color.White, RoundedCornerShape(10.dp)))
+        if (checked==null) Label("›",23,palette.highlight,true)
+        else Box(Modifier.size(44.dp,26.dp).background(if(checked) mint else panel,square)
+            .border(2.dp,palette.edge,square).padding(5.dp),
+            contentAlignment=if(checked) Alignment.CenterEnd else Alignment.CenterStart) {
+            Box(Modifier.size(16.dp).background(if(checked) deep else sub))
         }
     }
 }

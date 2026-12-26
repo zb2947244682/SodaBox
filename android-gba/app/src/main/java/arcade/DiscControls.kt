@@ -22,13 +22,15 @@ internal val discCodes=listOf("BUTTON_B","BUTTON_A","BUTTON_Y","BUTTON_X").plus(
     KeyEvent.keyCodeFromString("KEYCODE_"+it)
 }
 internal fun discLayout(system:DiscPlatform):PadLayout {
-    val count=if(system==PSP) 12 else 16
+    val positions=system.positions
     val keys=listOf("Z","X","A","S","DPAD_UP","DPAD_DOWN","DPAD_LEFT","DPAD_RIGHT","Q","W","SHIFT_LEFT","ENTER","E","R","C","V")
-    return PadLayout(system.id,listOf("×","○","□","△","上","下","左","右","L","R","Select","Start","L2","R2","L3","R3").take(count),
-        inputNames.take(count),keys.take(count),"disc-"+system.id,emptyList(),analog=true)
+    val face=if(system.cartridge) listOf("B","A","Y","X") else listOf("×","○","□","△")
+    val names=face+listOf("上","下","左","右","L","R","Select","Start","L2","R2","L3","R3")
+    return PadLayout(system.id,positions.map(names::get),positions.map(inputNames::get),
+        positions.map(keys::get),"disc-"+system.id,emptyList(),analog=system.sticks>0)
 }
 
-@Composable internal fun DiscControls(names:List<String>,key:(Int,Boolean)->Unit,stick:(Int,Float,Float)->Unit) {
+@Composable internal fun DiscControls(system:DiscPlatform,names:List<String>,key:(Int,Boolean)->Unit,stick:(Int,Float,Float)->Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val d=minOf(58.dp,maxWidth/8.4f,maxHeight/7f)
         val y=maxHeight-d*2.95f
@@ -41,7 +43,9 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
             left to y-d,left to y+d,left-d to y,left+d to y,left-d to top,right+d to top,
             center-d*.82f to middle,center+d*.82f to middle,
             left+d to top,right-d to top,left-d to maxHeight-d*.65f,right+d to maxHeight-d*.65f)
-        for((i,name) in names.withIndex()) {
+        val positions=system.positions
+        for((index,name) in names.withIndex()) {
+            val i=positions[index]
             val (x,cy)=points[i]
             val w=if(i in 10..11) d*1.5f else d
             var down by remember { mutableStateOf(false) }
@@ -52,16 +56,16 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
                     awaitEachGesture {
                         val first=awaitFirstDown()
                         down=true
-                        key(i,true)
+                        key(index,true)
                         try { while(awaitPointerEvent().changes.any { it.id==first.id && it.pressed }) Unit }
-                        finally { down=false; key(i,false) }
+                        finally { down=false; key(index,false) }
                     }
                 },contentAlignment=Alignment.Center) {
-                PixelText(listOf("×","○","□","△","↑","↓","←","→").getOrNull(i) ?: name,
+                PixelText(listOf("↑","↓","←","→").getOrNull(i-4) ?: name,
                     if(i<8) 20 else 12,Color.White)
             }
         }
-        for(side in 0..if(names.size>12) 1 else 0) {
+        for(side in 0 until system.sticks) {
             val source=if(side==0) GLRetroView.MOTION_SOURCE_ANALOG_LEFT else GLRetroView.MOTION_SOURCE_ANALOG_RIGHT
             val x=if(side==0) left+d*.65f else right-d*.65f
             var delta by remember { mutableStateOf(Offset.Zero) }

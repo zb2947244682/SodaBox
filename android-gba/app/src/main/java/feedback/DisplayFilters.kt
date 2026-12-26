@@ -3,7 +3,7 @@ package com.jdjy.feedback
 internal object DisplayFilters {
     val names = listOf("原始", "GBA 原机校色", "LCD 像素网格", "CRT 复古显像管", "Scale2x 平滑",
         "MMPX 精细", "双线性柔化", "锐利双线性", "xBR 风格圆滑", "帧混合防闪", "Scale3x", "Scale4x", "GBA 柔和色")
-    init { System.loadLibrary(emulatorLibrary) }
+    init { loadBuiltinEngine() }
     external fun applyPixels(mode:Int, source:IntArray, target:IntArray, width:Int, height:Int, screens:Int)
     fun scale(mode:Int) = when(mode) { 2,3,7,10 -> 3; 11 -> 4; 4,5,8 -> 2; else -> 1 }
     fun smooth(mode:Int) = mode==6 || mode==7 || mode==2 || mode==3

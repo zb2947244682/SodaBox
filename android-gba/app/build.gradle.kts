@@ -36,7 +36,6 @@ if (packaging) {
     }.files.toMutableSet()
 
     inputs.addAll(runtimeSupport.files)
-    inputs.addAll(rootProject.fileTree("ndscore") { include("src/main/**","build.gradle.kts") }.files)
     inputs.addAll(rootProject.fileTree("../android-core/app/src/main/cpp") { include("filters.c","window_yuv.c") }.files)
     val root = rootProject.projectDir
     for (input in inputs.sortedBy { it.relativeTo(root).invariantSeparatorsPath }) {
@@ -92,7 +91,6 @@ android {
     }
 }
 dependencies {
-    implementation(project(":ndscore"))
     implementation(files("libs/libretrodroid-0.13.2.aar"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.service)

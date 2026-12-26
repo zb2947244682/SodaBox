@@ -1,12 +1,12 @@
 # SodaBox · 汽水盒子
 
-汽水盒子是桌面和移动工具集，另有 Windows GBA 模拟器和支持 GBA、NDS、PSP、PS2 的安卓汽水游戏厅。仓库提供 Windows 和 Android 共四个应用的源码、资源与构建入口。游戏需自行提供。
+汽水盒子是桌面和移动工具集，另有 Windows GBA 模拟器和支持 GBA、NDS、PSP、PS2、NES、SFC、PSX 和实验性 PS3 的安卓汽水游戏厅。仓库提供 Windows 和 Android 共四个应用的源码、资源与构建入口。游戏需自行提供。
 
 | 目录 | 应用 | 在对应目录运行 |
 | --- | --- | --- |
 | [win-cpp](win-cpp/README.md) | Windows 汽水盒子 | `.\build.cmd core` |
 | [win-cpp](win-cpp/RapidGBA.md) | Windows GBA 模拟器 | `.\build.cmd gba` |
-| [android-gba](android-gba/README.md) | Android 汽水游戏厅（GBA、NDS、PSP、PS2） | `.\build.ps1` |
+| [android-gba](android-gba/README.md) | Android 汽水游戏厅（GBA、NDS、PSP、PS2、NES、SFC、PSX 和实验性 PS3） | `.\build.ps1` |
 | [android-core](android-core/README.md) | Android 汽水盒子 | `.\build.ps1` |
 
 ## 本地构建

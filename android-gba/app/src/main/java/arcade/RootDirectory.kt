@@ -72,6 +72,18 @@ private fun Context.physicalFolder(uri: Uri): File {
     val base = Environment.getExternalStorageDirectory()
     var path by rememberSaveable { mutableStateOf((ctx.arcadeRoot() ?: File(base,"EGAME")).path) }
     val previous = remember(version) { platforms.any { ctx.shelf(it.id).getString("tree",null)!=null } }
+    var expanding by remember { mutableStateOf(!initial && !missingAccess && ctx.arcadeRoot()!=null &&
+        platforms.any { ctx.shelf(it.id).getString("tree",null)==null }) }
+    LaunchedEffect(Unit) {
+        if(expanding) {
+            val root=ctx.arcadeRoot()
+            try {
+                if(root!=null && root.isDirectory) withContext(Dispatchers.IO) { ctx.prepareRoot(root,false) }
+            } catch(_:Exception) { choosing=true; message="无法创建平台目录，请检查权限或选择其他位置。" }
+            finally { expanding=false }
+        }
+    }
+    if(expanding) return
     fun finish() { initial=false; choosing=false; message=""; version++ }
     fun create() {
         if(busy) return
@@ -111,7 +123,7 @@ private fun Context.physicalFolder(uri: Uri): File {
             ConsolePanel {
                 Label("游戏根目录",20,ink,true)
                 Label(path,16,accent,literal=true)
-                Label(platforms.joinToString("  ·  ") { it.id.uppercase() },15,ink,true)
+                for(row in platforms.chunked(4)) Label(row.joinToString("  ·  ") { it.id.uppercase() },15,ink,true)
                 Label("每个平台自动创建独立文件夹。游戏和存档留在原处，不会移动或删除。")
                 if(previous) Label(if(initial || ctx.arcadeRoot()?.path==path) "保留已有目录，仅为未设置的平台创建关联。" else "应用后，所有平台将切换到新目录。",14,accent)
                 if(message.isNotBlank()) Label(message,14,palette.danger)

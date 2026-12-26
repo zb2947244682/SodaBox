@@ -19,6 +19,7 @@
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidateSet('core', 'gba')][string]$App,
+    [ValidateSet('nds','psp','ps2','nes','psx','sfc','ps3')][string]$Plugin,
     [string]$OutputDir = 'E:\Soda',
     [string]$SigningDir = 'E:\FOL\signing\android'
 )
@@ -44,6 +45,12 @@ $apps = @{
 }
 
 $config = $apps[$App]
+if ($Plugin) {
+    if ($App -ne 'gba') { throw 'Only the arcade host can sign core packages' }
+    $config.Name = '汽水游戏厅-' + $Plugin.ToUpperInvariant() + '核心'
+    $config.Package = "com.jdjy.arcade.core.$Plugin"
+    $config.BuildDir = "android-gba/plugins/build/outputs/apk/$Plugin/release"
+}
 $repo = Split-Path $PSScriptRoot -Parent
 
 $signer = Join-Path $env:ANDROID_HOME 'build-tools/36.0.0/apksigner.bat'

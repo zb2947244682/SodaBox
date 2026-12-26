@@ -1,0 +1,5 @@
+https://github.com/WizzardSK/rpcs3-libretro
+https://buildbot.libretro.com/nightly/android/latest/arm64-v8a/rpcs3_libretro_android.so.zip
+SHA256 8accdb58be74b9a6a1d9869db3f9210ecd4c6d46c4dfefbaf38b70f1f55a48d2  librpcs3.so
+https://buildbot.libretro.com/nightly/android/latest/x86_64/rpcs3_libretro_android.so.zip
+SHA256 f4ed1b8c92642908e0f505cc184eb3171d8ded66c42a57d16ee75ac617c1a277  librpcs3.so

@@ -46,47 +46,56 @@ internal fun StartRecordingDialog(
     cancel: () -> Unit,
 ) {
     var withVoice by remember(denied) { mutableStateOf(false) }
+    RecordingSheet(cancel, shareZip, screenshot, false, actions = {
+        MenuRow {
+            MenuTile("取消", false, cancel)
+            MenuTile("开始录制", true) { onStart(withVoice) }
+        }
+    }) {
+        Label("录像设置", 17, ink, true)
+        Label(
+            if (denied) "未获得麦克风权限，可取消勾选后仅录游戏原声。"
+            else "默认仅录游戏原声。勾选麦克风后，还会录入人声和环境声。",
+            13, sub,
+        )
+        ActionList {
+            GameCheckBox("全屏录制", fullScreen, onFullScreen)
+            GameCheckBox("按钮操作", showInputs, onInputs)
+            GameCheckBox("录制麦克风", withVoice) { withVoice = it }
+        }
+    }
+}
+
+// Both cores share the same portrait sheet and wide two-column layout.
+@Composable
+internal fun RecordingSheet(
+    cancel: () -> Unit, shareZip: (() -> Unit)?, screenshot: (Boolean) -> Unit,
+    recording: Boolean, actions: @Composable () -> Unit, controls: @Composable () -> Unit,
+) {
     ConsoleDialog(onDismissRequest = cancel, scrollContent = false) {
-        @Composable
-        fun screenshots() {
+        @Composable fun sharing() {
             Label("分享", 17, ink, true)
-            if (shareZip != null) MenuAction("分享 ZIP", onClick = shareZip)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            MenuRow {
                 MenuTile("截屏分享") { screenshot(false) }
                 MenuTile("带壳截屏分享") { screenshot(true) }
             }
-        }
-        @Composable
-        fun recording() {
-            Label("录像设置", 17, ink, true)
-            Label(
-                if (denied) "未获得麦克风权限，可取消勾选后仅录游戏原声。"
-                else "默认仅录游戏原声。勾选麦克风后，还会录入人声和环境声。",
-                13, sub,
-            )
-            ActionList {
-                GameCheckBox("全屏录制", fullScreen, onFullScreen)
-                GameCheckBox("按钮操作", showInputs, onInputs)
-                GameCheckBox("录制麦克风", withVoice) { withVoice = it }
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                MenuTile("取消", false, cancel)
-                MenuTile("开始录制", true) { onStart(withVoice) }
-            }
+            if (shareZip != null) MenuAction(if(recording) "停止并分享 ZIP" else "分享 ZIP", onClick = shareZip)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val spacing = Arrangement.spacedBy(12.dp)
-            if (maxWidth >= 540.dp && maxWidth > maxHeight) {
-                Row(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Column(Modifier.weight(.42f), verticalArrangement = spacing) { screenshots() }
-                    Column(Modifier.weight(.58f), verticalArrangement = spacing) { recording() }
+            val wide = maxWidth >= 540.dp && maxWidth > maxHeight
+            val spacing = Arrangement.spacedBy(if(wide) 8.dp else 12.dp)
+            val scroll = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+            if (wide) {
+                Row(scroll, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Column(Modifier.weight(.56f), verticalArrangement = spacing) { controls() }
+                    Column(Modifier.weight(.44f), verticalArrangement = spacing) { actions(); sharing() }
                 }
             } else {
-                Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = spacing) {
-                    screenshots()
-                    Spacer(Modifier.fillMaxWidth().height(1.dp).background(sub.copy(alpha = .3f)))
-                    recording()
+                Column(scroll, verticalArrangement = spacing) {
+                    controls()
+                    actions()
+                    Spacer(Modifier.fillMaxWidth().height(2.dp).background(palette.edge))
+                    sharing()
                 }
             }
         }

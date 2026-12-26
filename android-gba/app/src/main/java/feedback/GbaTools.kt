@@ -7,7 +7,7 @@ import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.*
 
 internal object GbaNative {
-    init { System.loadLibrary(emulatorLibrary) }
+    init { loadBuiltinEngine() }
     external fun cheats(handle: Long, groups: Array<String>): Int
     external fun ram(handle: Long): ByteArray?
     external fun write(handle: Long, address: Int, width: Int, value: Long): Boolean

@@ -9,8 +9,14 @@ class PlatformTest {
     @Test fun routesAndFormatsAreUnique() {
         check(platforms.distinctBy { it.id }.size == platforms.size)
         val formats = platforms.filterIsInstance<LocalPlatform>().flatMap { it.extensions }
-        check(formats.count { it=="iso" } == 2)
-        check(platforms.filter { "iso" in it.extensions } == listOf(PSP,PS2))
+        check(formats.count { it=="iso" } == 4)
+        check(platforms.filter { "iso" in it.extensions } == listOf(PSP,PS2,PSX,PS3))
+        check(NES.accepts("demo.NES") && SFC.accepts("demo.smc"))
+        check(PSX.accepts("disc.cue") && PS3.accepts("PS3_DISC.SFB"))
+        for(p in platforms.filterIsInstance<DiscPlatform>()) {
+            val layout=discLayout(p)
+            check(layout.buttons.size==p.positions.size && layout.defaults(false).values.containsAll(layout.buttons))
+        }
         check(PSP.accepts("A.PBP") && !PS2.accepts("A.PBP"))
         check(PS2.accepts("B.ISZ") && !PSP.accepts("B.ISZ"))
         check(!PSP.accepts("../A.iso") && !PS2.accepts(".iso"))

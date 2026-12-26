@@ -1317,3 +1317,14 @@ B 连发	Turbo B	B 連射
 已存在同名游戏，请重命名后导入	Rename the duplicate before importing	同名のゲームがあります。名前を変更してください
 无法创建平台目录，请检查权限或选择其他位置。	Check folder access or choose another location.	権限を確認するか別の場所を選択してください。
 未收到游戏画面，请检查镜像和核心兼容性。	No video received. Check the game and core compatibility.	映像がありません。互換性を確認してください。
+未安装	Not installed	未導入
+实验性	Experimental	試験版
+未安装核心	Core required	コア未導入
+重新检测	Check again	再確認
+请安装对应的核心 APK，返回后自动识别。游戏和存档不会随核心卸载。	Install the matching core APK, then return. Removing a core keeps your games and saves.	対応するコア APK をインストールして戻ってください。削除してもゲームとセーブは残ります。
+实验性支持，需要 Vulkan。请在 PS3 目录放入官方 PS3UPDAT.PUP，首次加载可能需要数分钟。	Experimental. Vulkan required. Place the official PS3UPDAT.PUP in the PS3 folder. First launch may take several minutes.	試験版。Vulkan が必要です。PS3 フォルダーに公式の PS3UPDAT.PUP を置いてください。初回は数分かかります。
+多轨游戏请将 CUE 和所有 BIN 放在同一目录，再打开 CUE。	Keep the CUE and all BIN tracks together. Launch the CUE.	CUE とすべての BIN を同じフォルダーに置き、CUE を起動してください。
+请先在 PS3 目录放入 PS3UPDAT.PUP	Place PS3UPDAT.PUP in the PS3 folder first.	先に PS3 フォルダーに PS3UPDAT.PUP を置いてください。
+多文件镜像请使用统一游戏根目录	Use the shared game root for multi-file images.	複数ファイルのイメージには共通ルートを使用してください。
+内置	Built-in	内蔵
+已安装	Installed	導入済み

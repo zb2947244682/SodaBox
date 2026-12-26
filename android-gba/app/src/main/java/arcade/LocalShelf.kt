@@ -26,6 +26,11 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
     val prefs = remember { context.shelf(platform.id) }
     val options = LocalDeckOptions.current
     val scope = rememberCoroutineScope()
+    var plugin by remember { mutableStateOf(CorePlugin.installed(context,platform.id)) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(platform.id) {
+        plugin=CorePlugin.installed(context,platform.id)
+        onPauseOrDispose {}
+    }
     var tree by remember { mutableStateOf(prefs.getString("tree",null)?.let(Uri::parse)) }
     var games by remember { mutableStateOf(emptyList<GameFile>()) }
     var last by remember { mutableStateOf(prefs.getString("last",null)) }
@@ -100,6 +105,16 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item(span={ GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
+                    if(plugin==null) {
+                        Column(Modifier.fillMaxWidth().plate(panel).padding(12.dp),verticalArrangement=Arrangement.spacedBy(6.dp)) {
+                            Label(platform.id.uppercase()+" · "+mintText("未安装核心"),16,ink,true)
+                            Label("请安装对应的核心 APK，返回后自动识别。游戏和存档不会随核心卸载。",14,sub)
+                            PixelText("汽水游戏厅-"+platform.id.uppercase()+"核心.apk",14,accent,literal=true)
+                            MintButton("重新检测",fill=mint) { plugin=CorePlugin.installed(context,platform.id) }
+                        }
+                    } else PixelText(platform.core+" · v"+plugin?.version,13,accent)
+                    if(platform==PS3) Label("实验性支持，需要 Vulkan。请在 PS3 目录放入官方 PS3UPDAT.PUP，首次加载可能需要数分钟。",14,sub)
+                    if(platform==PSX) Label("多轨游戏请将 CUE 和所有 BIN 放在同一目录，再打开 CUE。",14,sub)
                     val folder = tree
                     Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                         MintButton(if(folder==null) "选择游戏目录" else "更换目录",Modifier.weight(1f),"lib",if(folder==null) mint else panel) {
@@ -142,7 +157,10 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                 val title = game.name.substringBeforeLast('.')
                 var focused by remember { mutableStateOf(false) }
                 Column(Modifier.onFocusChanged { focused=it.isFocused }.mintClick(if(focused) butter else panel) {
-                    if(!busy) {
+                    if(!busy && CorePlugin.installed(context,platform.id)==null) {
+                        plugin=null
+                        scope.launch { grid.scrollToItem(0) }
+                    } else if(!busy) {
                         last=game.uri.toString()
                         prefs.edit().putString("last",last).apply()
                         context.startActivity(platform.launch(context,requireNotNull(tree),game))
@@ -150,7 +168,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                 }) {
                     CartridgeCover(remember(game.name){mintCover(game.name,title)},Modifier.fillMaxWidth())
                     PixelText(title,16,if(focused) deep else ink,Modifier.padding(9.dp),true,2,true)
-                    PixelText(if(game.uri.toString()==last)"继续游戏" else "启动",14,if(focused) deep else accent,
+                    PixelText(if(plugin==null) "未安装核心" else if(game.uri.toString()==last)"继续游戏" else "启动",14,if(focused) deep else accent,
                         Modifier.padding(start=9.dp,bottom=10.dp))
                 }
             }

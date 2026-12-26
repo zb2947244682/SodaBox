@@ -1,7 +1,6 @@
 package com.jdjy.litebox
 
 internal object DsCore {
-    init { System.loadLibrary("litends") }
     external fun open(fd: Int, size: Long, save: ByteArray, gba: ByteArray? = null, gbaSave: ByteArray? = null): Long
     external fun frame(handle: Long, keys: Int, touch: Int, speed: Int, pixels: IntArray, pcm: ShortArray): Int
     external fun dump(handle: Long, state: Boolean): ByteArray?
@@ -10,7 +9,6 @@ internal object DsCore {
 }
 
 internal object Engine {
-    init { System.loadLibrary("litends") }
     external fun yuv(
         pixels: IntArray, width: Int, height: Int,
         y: java.nio.ByteBuffer, yr: Int, ys: Int,

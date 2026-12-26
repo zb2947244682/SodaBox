@@ -16,7 +16,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
-import androidx.compose.ui.res.imageResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.*
@@ -161,16 +160,28 @@ internal fun MintButton(text:String, modifier:Modifier=Modifier, icon:String?=nu
     }
 }
 
+// A single decoded bitmap per atlas, shared by every visible card and detail sheet.
+private val coverSheets=android.util.LruCache<Int,ImageBitmap>(2)
+
 @Composable
 internal fun MintArt(index:Int,modifier:Modifier) {
-    val atlas=ImageBitmap.imageResource(R.drawable.mint_worlds)
+    val covers=index>=4
+    val id=if(covers) R.drawable.mint_covers else R.drawable.mint_worlds
+    val resources=androidx.compose.ui.platform.LocalContext.current.resources
+    val atlas=remember(id) {
+        coverSheets.get(id) ?: android.graphics.BitmapFactory.decodeResource(resources,id)
+            .asImageBitmap().also { coverSheets.put(id,it) }
+    }
+    val columns=if(covers) 4 else 2
+    val tile=if(covers) index-4 else index
+    val inset=if(covers) 3 else 0
     Canvas(modifier.clipToBounds()) {
-        val w=atlas.width/2
-        val h=atlas.height/2
+        val w=atlas.width/columns-2*inset
+        val h=atlas.height/columns-2*inset
         val scale=maxOf(size.width/w,size.height/h)
         val dw=kotlin.math.ceil(w*scale).toInt()
         val dh=kotlin.math.ceil(h*scale).toInt()
-        drawImage(atlas,IntOffset(index%2*w,index/2*h),IntSize(w,h),
+        drawImage(atlas,IntOffset(tile%columns*(w+2*inset)+inset,tile/columns*(h+2*inset)+inset),IntSize(w,h),
             IntOffset((size.width.toInt()-dw)/2,(size.height.toInt()-dh)/2),
             IntSize(dw,dh),filterQuality=FilterQuality.None)
     }

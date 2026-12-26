@@ -12,6 +12,32 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class GameScanTest {
+    @Test fun coverAliasesAndVersions() {
+        for(alias in listOf("宝可梦","寶可夢","口袋妖怪","口袋怪兽","神奇宝贝","宠物小精灵","Pokémon","Pokemon","ポケモン")) {
+            check(mintCover("$alias 绿宝石（汉化版）.gba")==4)
+            check(mintCover("$alias - 火红 V1.2.gba")==7)
+            check(mintCover("$alias.gba")==4)
+        }
+        check(mintCover("POKÉMON - Sapphire Version (USA).gba")==6)
+        check(mintCover("口袋妖怪-漆黑的魅影 5.0.gba")==4)
+        check(mintCover("宝可梦_红宝石.gba")==5)
+        check(mintCover("口袋妖怪.gba","葉綠")==8)
+        check(mintCover("牧场物语 矿石镇的伙伴们 女孩版.gba")==0)
+        check(mintCover("Shining Soul II (U).gba")==9)
+        check(mintCover("光明之魂２.gba")==9)
+        check(mintCover("Fire Emblem - The Sacred Stones.gba")==12)
+        check(mintCover("火焰纹章 烈火之剑.gba")==11)
+        check(mintCover("火焰纹章 封印之剑.gba")==10)
+        check(mintCover("123.gba","黄金太阳")==13)
+        check(mintCover("Unknown.gba") in 0..3)
+        val game=MintGame("口袋妖怪-火红.gba","我的卡带",7)
+        check(matchesGame(game,"宝可梦"))
+        check(matchesGame(game,"Pokémon"))
+        check(matchesGame(game,"精灵宝可梦 火红"))
+        check(!matchesGame(game,"宝可梦 叶绿"))
+        check(matchesGame(game.copy(file="宝可梦 绿宝石.gba"),"口袋妖怪"))
+    }
+
     @Test fun mintPostcards() {
         val frames = (0..9).map { bootImage(it,false) }
         check(frames.all { it.width == 192 && it.height == 112 })

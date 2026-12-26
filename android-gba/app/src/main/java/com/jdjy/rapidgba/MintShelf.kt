@@ -32,13 +32,6 @@ internal data class MintGame(
 }
 private val farm = MintGame(defaultRomUrl.substringAfterLast('/'),"牧场物语 · 矿石镇的伙伴们",0,
     url=defaultRomUrl,category="经营")
-private fun cover(file:String) = when {
-    file.contains("牧场") || file.contains("农场") -> 0
-    file.contains("车") || file.contains("rac",true) -> 1
-    file.contains("海") || file.contains("船") -> 2
-    else -> 1+file.hashCode().ushr(1)%3
-}
-
 // The current Violet endpoint describes one cartridge. A games array can extend the
 // same response. Only plain file names under the existing ROM directory are accepted.
 internal fun parseMintCatalog(text:String):List<MintGame> {
@@ -56,8 +49,9 @@ internal fun parseMintCatalog(text:String):List<MintGame> {
         val size=o.optLong("bytes",-1)
         if(file.length !in 5..160 || !file.endsWith(".gba",true) ||
             file.any { it in "/\\?#%" || it.isISOControl() } || size !in 192L..33554432L) return@mapNotNull null
-        MintGame(file,o.optString("title").trim().take(80).ifEmpty { file.dropLast(4) },
-            o.optInt("art",cover(file)).coerceIn(0,3),url=defaultRomUrl.substringBeforeLast('/')+"/"+file,
+        val title=o.optString("title").trim().take(80).ifEmpty { file.dropLast(4) }
+        MintGame(file,title,
+            mintCover(file,title,o.optInt("art",-1)),url=defaultRomUrl.substringBeforeLast('/')+"/"+file,
             bytes=size,category=o.optString("category","GBA").take(10))
     }.distinctBy { it.file }.also { require(it.isNotEmpty()) }
 }
@@ -184,8 +178,9 @@ internal fun MintShelf(
         val byName=catalog.associateBy{it.file}
         games.map { cart ->
             val remote=byName[cart.name]
-            MintGame(cart.name,aliases.getString(cart.uri.toString(),null)?:cart.name.dropLast(4),
-                remote?.art?:cover(cart.name),cart,remote?.url,cart.bytes,remote?.category?:"本地")
+            val title=aliases.getString(cart.uri.toString(),null)?:cart.name.dropLast(4)
+            MintGame(cart.name,title,
+                mintCover(cart.name,title,remote?.art),cart,remote?.url,cart.bytes,remote?.category?:"本地")
         }
     }
     val remote=catalog.filter { c -> local.none{it.file.equals(c.file,true)} }
@@ -197,8 +192,7 @@ internal fun MintShelf(
         0 -> all.filter { it.key!=hero.key }.take(4)
         2 -> local
         else -> all
-    }.filter{ (!onlyStars||favorite(it)) && (it.title.contains(query.trim(),true) ||
-        it.file.contains(query.trim(),true)||it.category.contains(query.trim(),true)) }
+    }.filter { (!onlyStars || favorite(it)) && matchesGame(it,query) }
     LaunchedEffect(query,onlyStars){list.scrollToItem(0)}
     LazyVerticalGrid(GridCells.Adaptive(144.dp),modifier, state=list,
         contentPadding=PaddingValues(start=15.dp,end=15.dp,top=4.dp,bottom=20.dp),

@@ -231,11 +231,11 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
         val map = bindings(id)
         val macro = track.items.indexOfFirst { map[code]=="macro."+it.uid }
         val action = map[code] ?: if (television && id==keyboard) when(code) {
-            KeyEvent.KEYCODE_DPAD_CENTER -> "A"
+            KeyEvent.KEYCODE_DPAD_CENTER -> if ("A" in game) "A" else "×"
             KeyEvent.KEYCODE_MENU -> "菜单"
             KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "Start"
             KeyEvent.KEYCODE_MEDIA_REWIND -> "Select"
-            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> "B"
+            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> if ("B" in game) "B" else "○"
             else -> null
         } else null
         if (action == null) return false

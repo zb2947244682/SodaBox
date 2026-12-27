@@ -53,10 +53,14 @@ private val filters = com.jdjy.feedback.DisplayFilters.names
 private val layouts = listOf("双屏等大", "上屏优先", "下屏优先", "无缝双屏")
 internal data class DsKey(val title: String, val mask: Int, val rect: Rect)
 
-internal class DsGeometry(val width: Float, val height: Float, val mode: Int, positions: Map<String,Offset> = emptyMap(), scale:Float=1f, zoom:Int=0, private val placement: ScreenPlacement? = null) {
+internal class DsGeometry(val width: Float, val height: Float, val mode: Int, positions: Map<String,Offset> = emptyMap(), scale:Float=1f, zoom:Int=0, private val placement: ScreenPlacement? = null, television: Boolean = false, tablet: Boolean = false) {
     val unit = min(width, height / 1.65f)
     val sideBySide = width > height && mode != 3
-    val deck = if (sideBySide) height * .36f else min(unit * .74f, height * .39f)
+    val deck = when {
+        television -> 0f
+        sideBySide -> height * if (tablet) .28f else .36f
+        else -> min(unit * .74f, height * if (tablet) .31f else .39f)
+    }
     val space = height - deck
     val hinge = unit * .145f
     val sum = (space - hinge - .063f * unit) / .75f
@@ -92,6 +96,7 @@ internal class DsGeometry(val width: Float, val height: Float, val mode: Int, po
     val bottom get() = baseBottom.translate(shift)
     val stripStart get() = if(sideBySide) space-.09f*unit else if(joined) bottom.bottom else top.bottom
     val keys = buildList {
+        if (television) return@buildList
         fun key(t: String, mask: Int, x: Float, y: Float, w: Float, h: Float) {
             val w=min(w*scale,width)
             val h=min(h*scale,deck)
@@ -230,6 +235,7 @@ internal fun DsGame(
     s: DsSession,
     defaultZoom: Int = 0,
     skin: DsSkin? = null,
+    television: Boolean = false,
     overlay: @Composable (List<IntRect>) -> Unit = {},
 ) {
     val context = LocalContext.current
@@ -301,8 +307,11 @@ internal fun DsGame(
     com.jdjy.controller.WatchPads(s.controls)
     val dock=s.menu.isEmpty() && (track.capturing || track.items.any{it.visible} || track.playing>=0)
     BoxWithConstraints(Modifier.fillMaxSize().background(skin?.shell ?: Color(0xff182439)).displayCutoutPadding().padding(bottom=if(dock)48.dp else 0.dp).onSizeChanged { viewport = it }) {
-        val placement = rememberScreenPlacement("nds.$mode", constraints.maxHeight > constraints.maxWidth)
-        val g = remember(constraints,mode,positions,buttonScale,zoom,placement) { DsGeometry(constraints.maxWidth.toFloat(),constraints.maxHeight.toFloat(),mode,positions,buttonScale,zoom,placement) }
+        val tablet = minOf(maxWidth, maxHeight) >= 600.dp
+        val placement = rememberScreenPlacement(if (television) "nds.tv.$mode" else "nds.$mode", constraints.maxHeight > constraints.maxWidth)
+        val g = remember(constraints,mode,positions,buttonScale,zoom,placement,tablet,television) {
+            DsGeometry(constraints.maxWidth.toFloat(),constraints.maxHeight.toFloat(),mode,positions,buttonScale,zoom,placement,television,tablet)
+        }
         var moveScreen by remember(s.menu) { mutableStateOf(false) }
         val step = gridStep(s.menu == "布局" && placement.snap)
         var grab by remember { mutableStateOf(Offset.Zero) }
@@ -471,7 +480,8 @@ internal fun DsGame(
                             pair.forEach { i -> MenuTile(layouts[i],mode==i) { switchLayout(i) } }
                         }
                     }
-                    val limit = DsGeometry(viewport.width.toFloat(),viewport.height.toFloat(),mode).limit
+                    val limit = DsGeometry(viewport.width.toFloat(),viewport.height.toFloat(),mode,
+                        television=television, tablet=minOf(viewport.width,viewport.height) >= with(density){600.dp.roundToPx()}).limit
                     Label("画面缩放",16,ink,true)
                     val selected = if (limit == 0) -1 else min(zoom,limit)
                     (-1..(if (limit == 0) -1 else limit)).chunked(2).forEach { pair ->
@@ -516,7 +526,7 @@ internal fun DsGame(
                         SettingRow("按键震动","触摸虚拟按键时震动",s.feedback.keys){s.feedback.toggleKeys()}
                         if(s.feedback.keys)com.jdjy.feedback.StrengthControl(s.feedback)
                     }
-                    MenuAction("调整触控布局"){show("布局")}
+                    if (!television) MenuAction("调整触控布局"){show("布局")}
                     for((bit,name) in listOf(1 to "A",2 to "B")) SettingRow("按住 $name 连发","按住持续触发，松开停止",s.rapid and bit!=0){
                         s.rapid=s.rapid xor bit
                         prefs.edit().putInt("rapid",s.rapid).apply()

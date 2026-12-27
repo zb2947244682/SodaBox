@@ -77,7 +77,7 @@ internal fun Spotlight(entries:List<Entry>,open:(Entry)->Unit) {
         }
     }
     BoxWithConstraints {
-        val columns=when { maxWidth>=1080.dp -> 4; maxWidth>=820.dp -> 3; maxWidth>=580.dp -> 2; else -> 1 }
+        val columns=when { maxWidth>=1400.dp -> 5; maxWidth>=1080.dp -> 4; maxWidth>=820.dp -> 3; maxWidth>=580.dp -> 2; else -> 1 }
         HorizontalPager(pager,Modifier.fillMaxWidth(),pageSpacing=12.dp,
             pageSize=if(columns>1) PageSize.Fixed((maxWidth-12.dp*(columns-1))/columns) else PageSize.Fill) { page ->
             val e=banners[page]
@@ -99,11 +99,12 @@ internal fun Spotlight(entries:List<Entry>,open:(Entry)->Unit) {
 @Composable
 internal fun SystemTiles(select:(String)->Unit) {
 
+    val columns = if (androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840) 8 else 4
     Column(verticalArrangement=Arrangement.spacedBy(8.dp)) {
-        repeat(2){ row ->
+        repeat(8 / columns){ row ->
             Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                repeat(4){ col ->
-                    val i=row*4+col
+                repeat(columns){ col ->
+                    val i=row*columns+col
                     Column(Modifier.weight(1f).mintClick(if(i==7) butter else panel){select(if(i==7) "" else systems[i])}
                         .padding(vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
                         if(i==7) MintIcon("find",deep,27) else HardwareIcon(i)
@@ -146,14 +147,16 @@ internal fun GameDetailPage(title:String,close:()->Unit,footer:@Composable ()->U
     val scroll=rememberScrollState()
     val showTitle by remember { derivedStateOf { scroll.value>80 } }
     Column(Modifier.fillMaxSize().padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) {
+        val inlineAction = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
         Row(Modifier.fillMaxWidth().padding(top=6.dp),verticalAlignment=Alignment.CenterVertically,
             horizontalArrangement=Arrangement.spacedBy(12.dp)) {
             MintButton("返回",action=close)
             PixelText(if(showTitle)title else mintText("游戏详情"),18,ink,Modifier.weight(1f),strong=true,literal=true)
+            if (inlineAction) Box(Modifier.width(252.dp)) { footer() }
         }
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(scroll),
             verticalArrangement=Arrangement.spacedBy(14.dp),content=body)
-        Box(Modifier.fillMaxWidth().padding(bottom=10.dp)){footer()}
+        if (!inlineAction) Box(Modifier.fillMaxWidth().padding(bottom=10.dp)){footer()}
     }
 }
 
@@ -164,9 +167,12 @@ internal fun Picks(title:String, games:List<Entry>,open:(Entry)->Unit) {
         MintIcon("star",accent,18)
         PixelText(title,18,ink,strong=true)
     }
-    androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
-        items(games.size,key={games[it].id}) { i ->
-            Box(Modifier.width(144.dp)){ StoreCard(games[i]){ open(games[i]) } }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val cardWidth = ((maxWidth - 50.dp) / 6).coerceIn(144.dp, 300.dp)
+        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+            items(games.size,key={games[it].id}) { i ->
+                Box(Modifier.width(cardWidth)){ StoreCard(games[i]){ open(games[i]) } }
+            }
         }
     }
 }
@@ -200,18 +206,19 @@ internal fun StoreDetail(game:Entry,entries:List<Entry>,likes:Set<String>,toggle
                         PixelText(mintText("推荐")+" "+game.score,16,accent,strong=true)
                     }
                     Label(mintText("演示数据")+"  ·  "+mintText("下载")+" ${game.downloads}  ·  ♥ ${game.likes+if(liked)1 else 0}",13,sub)
+                    Spacer(Modifier.height(3.dp))
+                    Label("游戏介绍",18,ink,true)
+                    Label(game.story,16,ink,literal=true)
+                    ConsolePanel {
+                        Label("小编点评",16,accent,true)
+                        Label(game.review,15,ink,literal=true)
+                    }
                 }
             }
             if(wide) Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(22.dp)){
                 Box(Modifier.weight(.42f)){cover()}
                 Box(Modifier.weight(.58f)){metadata()}
             } else Column(verticalArrangement=Arrangement.spacedBy(12.dp)){cover();metadata()}
-        }
-        Label("游戏介绍",18,ink,true)
-        Label(game.story,16,ink,literal=true)
-        ConsolePanel {
-            Label("小编点评",16,accent,true)
-            Label(game.review,15,ink,literal=true)
         }
         Picks("猜你喜欢",picks.first,open)
         Picks("热门游戏",picks.second,open)

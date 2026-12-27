@@ -208,7 +208,7 @@ internal fun MintArt(index:Int,modifier:Modifier) {
 }
 
 @Composable
-internal fun MintHeader(tab:Int, platform:()->Unit) {
+internal fun MintHeader(tab:Int, tabs: ((Int)->Unit)? = null, platform:()->Unit) {
     val change=LocalSetAppearance.current
     val dark=palette.dark
     val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 340
@@ -216,6 +216,21 @@ internal fun MintHeader(tab:Int, platform:()->Unit) {
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(narrow) 5.dp else 9.dp)) {
         if(!narrow) MintIcon("pet",side=33)
         PixelText(listOf("汽水游戏厅","发现游戏","游戏库","联机中心","我的")[tab],if(narrow) 16 else 21,ink,Modifier.weight(1f),true)
+        if (tabs != null) {
+            Row(Modifier.fillMaxWidth(.62f), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
+                listOf("首页","发现","游戏库","联机","我的").forEachIndexed { i, name ->
+                    val active = i == tab
+                    Row(Modifier.weight(1f).mintClick(if(active) mint else panel, Role.Tab) { tabs(i) }
+                        .semantics { selected = active }.heightIn(min=43.dp),
+                        verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.Center) {
+                        val tint = if(active) deep else ink
+                        MintIcon(listOf("home","find","lib","net","me")[i],tint,17)
+                        Spacer(Modifier.width(5.dp))
+                        PixelText(name,14,tint,strong=active)
+                    }
+                }
+            }
+        }
         if(tab==2 || tab==3) MintButton("GBA ▾",action=platform)
         Box(Modifier.mintClick(panel){
             change(if(dark) Appearance.LIGHT else Appearance.DARK)

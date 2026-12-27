@@ -85,3 +85,11 @@ internal fun GameCardFrame(modifier: Modifier, system: String, single: Boolean,
         }
     }
 }
+
+@androidx.compose.runtime.Composable
+internal fun cardMinimum(tv: Boolean = false) = when {
+    tv -> 208.dp
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 1080 -> 184.dp
+    androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 600 -> 162.dp
+    else -> 144.dp
+}

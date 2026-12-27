@@ -240,7 +240,8 @@ internal fun MintShelf(
             MenuAction("返回"){choosing=false}
         }
     }
-    if(stack.isEmpty()) LazyVerticalGrid(if(layout.single) GridCells.Fixed(1) else GridCells.Adaptive(144.dp),modifier, state=list,
+    val wideLibrary = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp >= 840
+    if(stack.isEmpty()) LazyVerticalGrid(if(layout.single) GridCells.Fixed(1) else GridCells.Adaptive(cardMinimum()),modifier, state=list,
         contentPadding=PaddingValues(start=15.dp,end=15.dp,top=4.dp,bottom=20.dp),
         horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)){
         if(external.isNotEmpty())item(span={GridItemSpan(maxLineSpan)}){ConsolePanel{
@@ -284,23 +285,34 @@ internal fun MintShelf(
             }
             items(results,key={it.id}){game -> StoreCard(game,layout.single){push(game.id)} }
         } else {
-            item(span={GridItemSpan(maxLineSpan)}){SearchRow(query,layout){query=it}}
-            if(tab==2)item(span={GridItemSpan(maxLineSpan)}){
-                Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
+            item(span={GridItemSpan(maxLineSpan)}) {
+                val search: @Composable () -> Unit = { SearchRow(query,layout){query=it} }
+                val sources: @Composable () -> Unit = {
                     Row(horizontalArrangement=Arrangement.spacedBy(6.dp)){
                         listOf("全部","已下载","本地导入").forEachIndexed { index,label ->
                             MintButton(label,Modifier.weight(1f),fill=if(kind==index)mint else panel){kind=index}
                         }
                     }
+                }
+                if (tab != 2) search()
+                else if (wideLibrary) Row(horizontalArrangement=Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.weight(1f)) { search() }
+                    Box(Modifier.weight(1f)) { sources() }
+                } else Column(verticalArrangement=Arrangement.spacedBy(9.dp)) { search(); sources() }
+            }
+            if(tab==2)item(span={GridItemSpan(maxLineSpan)}){
+                Column(verticalArrangement=Arrangement.spacedBy(9.dp)){
                     if(!ready)MintButton("选择游戏目录",Modifier.fillMaxWidth(),"lib",mint,actions.folder)
-                    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
+                    val local: @Composable RowScope.() -> Unit = {
                         MintButton("扫描游戏",Modifier.weight(1f),"find",mint,actions.scan)
                         MintButton("导入文件",Modifier.weight(1f),"plus",action=actions.pick)
                     }
-                    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){
+                    val remote: @Composable RowScope.() -> Unit = {
                         MintButton("扫码接收",Modifier.weight(1f),"scan",action=actions.receive)
                         MintButton("链接下载",Modifier.weight(1f),"down"){actions.download(null)}
                     }
+                    Row(horizontalArrangement=Arrangement.spacedBy(9.dp)){ local(); if (wideLibrary) remote() }
+                    if (!wideLibrary) Row(horizontalArrangement=Arrangement.spacedBy(9.dp),content=remote)
                     Label("可导入 GBA、ZIP、SAV 和 STATE。长按游戏管理存档、录像和分享。",13,sub)
                 }
             }
@@ -338,24 +350,36 @@ internal fun MintShelf(
                         pop();actions.download(game.url)
                     }
                 }){
-                    Box(Modifier.fillMaxWidth(),contentAlignment=Alignment.Center) {
-                        CartridgeCover(game.art,Modifier.widthIn(max=420.dp).fillMaxWidth().clip(square))
-                    }
-                    Label(game.title,21,ink,true,literal=true)
-                    Label("GBA · "+game.size+" · "+if(game.local==null) "在线卡带" else mintText(game.category),15,accent,true)
-                    Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
-                        MintButton(if(favorite(game))"取消收藏" else "收藏",Modifier.weight(1f),"star"){
-                            favorites=if(favorite(game))favorites-game.file else favorites+game.file
-                            prefs.edit().putStringSet("stars",favorites).apply()
+                    BoxWithConstraints(Modifier.fillMaxWidth()) {
+                        val actionsPanel: @Composable () -> Unit = {
+                            Column(verticalArrangement=Arrangement.spacedBy(12.dp)) {
+                                Label(game.title,21,ink,true,literal=true)
+                                Label("GBA · "+game.size+" · "+if(game.local==null) "在线卡带" else mintText(game.category),15,accent,true)
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)){
+                                    MintButton(if(favorite(game))"取消收藏" else "收藏",Modifier.weight(1f),"star"){
+                                        favorites=if(favorite(game))favorites-game.file else favorites+game.file
+                                        prefs.edit().putStringSet("stars",favorites).apply()
+                                    }
+                                    MintButton("联机中心",Modifier.weight(1f),"net"){pop();actions.navigate(3)}
+                                }
+                                MintButton("模拟器核心 · mGBA",Modifier.fillMaxWidth(),"lib"){core=true}
+                                if(game.local!=null && game.url!=null) MintButton("从原始URL更新",Modifier.fillMaxWidth(),"down"){
+                                    pop(); actions.update(game.local,game.url)
+                                }
+                                if(game.local!=null)MintButton("管理游戏、存档与录像",Modifier.fillMaxWidth()){pop();actions.manage(game.local)}
+                                if(game.local!=null) MintButton("只删除 ROM",Modifier.fillMaxWidth(),fill=butter){pop();actions.deleteRom(game.local)}
+                            }
                         }
-                        MintButton("联机中心",Modifier.weight(1f),"net"){pop();actions.navigate(3)}
+                        if (maxWidth >= 600.dp) {
+                            Row(horizontalArrangement=Arrangement.spacedBy(18.dp), verticalAlignment=Alignment.CenterVertically) {
+                                CartridgeCover(game.art,Modifier.weight(.42f).clip(square))
+                                Box(Modifier.weight(.58f)) { actionsPanel() }
+                            }
+                        } else Column(verticalArrangement=Arrangement.spacedBy(14.dp)) {
+                            CartridgeCover(game.art,Modifier.fillMaxWidth().clip(square))
+                            actionsPanel()
+                        }
                     }
-                    MintButton("模拟器核心 · mGBA",Modifier.fillMaxWidth(),"lib"){core=true}
-                    if(game.local!=null && game.url!=null) MintButton("从原始URL更新",Modifier.fillMaxWidth(),"down"){
-                        pop(); actions.update(game.local,game.url)
-                    }
-                    if(game.local!=null)MintButton("管理游戏、存档与录像",Modifier.fillMaxWidth()){pop();actions.manage(game.local)}
-                    if(game.local!=null) MintButton("只删除 ROM",Modifier.fillMaxWidth(),fill=butter){pop();actions.deleteRom(game.local)}
                     val picks=entries.filter { it.system=="GBA" && it.title!=game.title }.take(6)
                     Picks("猜你喜欢",picks){push(it.id)}
                     Picks("热门游戏",entries.filterNot { it in picks || it.title==game.title }.sortedByDescending { it.downloads }.take(6)){push(it.id)}

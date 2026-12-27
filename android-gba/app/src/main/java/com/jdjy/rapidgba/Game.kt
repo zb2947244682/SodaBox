@@ -110,7 +110,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     val activity = androidx.activity.compose.LocalActivity.current as HomeActivity
     val tv = activity.television
     val deckOptions=LocalDeckOptions.current
-    var immersive by remember { mutableStateOf(prefs.getBoolean("tvImmersive", false)) }
+    var immersive by remember { mutableStateOf(prefs.getBoolean("tvImmersive", true)) }
     val reopening = remember {
         if (incoming == null && activity.receiveShortcut == null &&
             activity.intent.action == android.content.Intent.ACTION_MAIN)
@@ -942,7 +942,8 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         val zoom = if (windowPortrait) portraitZoom else landscapeZoom
         val displayStretch = !tv && stretch && capture != true
         val placement = rememberScreenPlacement(if (tv) "tv" else "gba", windowPortrait)
-        ConsoleShell(displayStretch || tv && immersive, fit, zoom, placement)
+        if (tv && immersive) Box(Modifier.fillMaxSize().background(Color.Black))
+        else ConsoleShell(displayStretch, tv || fit, zoom, placement)
         if (tv && !immersive && ready && !pause) {
             // Keep a dark bezel around the 3:2 LCD and the branding outside the image.
             Box(Modifier.fillMaxHeight(.86f).aspectRatio(1.5f)

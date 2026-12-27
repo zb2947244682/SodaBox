@@ -35,6 +35,7 @@ class DiscPlayer : ComponentActivity() {
     private var sheet by mutableStateOf("")
     private var status by mutableStateOf("正在准备游戏…")
     private var ready by mutableStateOf(false)
+    private val television by lazy { intent.getBooleanExtra("television", false) }
     private var showKeys by mutableStateOf(true)
     private var slot by mutableIntStateOf(1)
     private var hardware=0
@@ -56,9 +57,14 @@ class DiscPlayer : ComponentActivity() {
             systemBarsBehavior=androidx.core.view.WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             hide(androidx.core.view.WindowInsetsCompat.Type.systemBars())
         }
+        if (television) {
+            requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+            showKeys = false
+        }
         val layout=discLayout(system)
         macros=Macros(getSharedPreferences("macros."+system.id,0),layout.gameMask).apply { load(game) }
         pad=Controller(this,layout,macros.track).also {
+            it.television = television
             it.output={ mask -> hardware=mask }
             it.shortcut={ action,down ->
                 if(action=="倍速" && ready) view.frameSpeed=if(down) 2 else 1
@@ -296,7 +302,7 @@ class DiscPlayer : ComponentActivity() {
     @Composable private fun Player() {
         BackHandler { if(!ready) finish() else menu("menu") }
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
-            val placement = rememberScreenPlacement(system.id, maxHeight > maxWidth)
+            val placement = rememberScreenPlacement(if (television) system.id + ".tv" else system.id, maxHeight > maxWidth)
             if(hasView) {
                 val w=minOf(maxWidth,maxHeight*system.aspect)
                 val h=w/system.aspect
@@ -316,7 +322,7 @@ class DiscPlayer : ComponentActivity() {
                 if(showKeys) DiscControls(system,pad.game,{ i,pressed ->
                     touch=if(pressed) touch or (1 shl i) else touch and (1 shl i).inv()
                 }) { source,x,y -> view.sendMotionEvent(source,x,y) }
-                MintButton("菜单",Modifier.align(Alignment.TopCenter).safeDrawingPadding(),fill=panel.copy(alpha=.72f)) { menu("menu") }
+                if (!television || showKeys) MintButton("菜单",Modifier.align(Alignment.TopCenter).safeDrawingPadding(),fill=panel.copy(alpha=.72f)) { menu("menu") }
                 MacroOverlay(macros,null,placement.snap) { macros.track.stop(); menu("macro") }
             } else if(!ready) Label(status,16,Color.White,m=Modifier.align(Alignment.Center).padding(24.dp))
         }
@@ -336,7 +342,7 @@ class DiscPlayer : ComponentActivity() {
                 MenuAction("快存") { command("快存") }
                 MenuAction("快读") { command("快读") }
                 }
-                MenuAction("移动画面") { menu("position") }
+                if (!television) MenuAction("移动画面") { menu("position") }
                 MenuAction("按键映射") { menu("map") }
                 MenuAction("按键宏") { menu("macro") }
                 MenuAction(if(showKeys) "隐藏触控按键" else "显示触控按键") { showKeys=!showKeys; menu("") }

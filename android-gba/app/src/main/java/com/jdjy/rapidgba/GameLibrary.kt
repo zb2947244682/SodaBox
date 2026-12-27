@@ -682,7 +682,10 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     }
     Column(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().imePadding(),
         horizontalAlignment=Alignment.CenterHorizontally) {
-        if(detailStack.isEmpty()) Box(Modifier.fillMaxWidth()){ MintHeader(tab){showPlatform=true} }
+        val window = androidx.compose.ui.platform.LocalConfiguration.current
+        val inlineTabs = window.screenWidthDp >= 840 && window.fontScale <= 1.2f
+        val navigate: (Int) -> Unit = { tab=it; settingGroup=0 }
+        if(detailStack.isEmpty()) MintHeader(tab, if(inlineTabs) navigate else null) { showPlatform=true }
         if(!settingsPage && !lobbyPage) {
             MintShelf(tab,detailStack,{detailStack=it},games,last,ready,pending,error.ifEmpty{message},
                 if(incoming!=null)externalMessage else "", consume,
@@ -867,9 +870,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 }
             }
         }
-        if(detailStack.isEmpty()) Box(Modifier.fillMaxWidth()){
-            MintNav(tab){tab=it;settingGroup=0}
-        }
+        if(detailStack.isEmpty() && !inlineTabs) MintNav(tab, navigate)
     }
     if (directEntry && busy.isEmpty()) ConsoleDialog(onDismissRequest = { directEntry = false }) {
         Column(Modifier.imePadding()) {

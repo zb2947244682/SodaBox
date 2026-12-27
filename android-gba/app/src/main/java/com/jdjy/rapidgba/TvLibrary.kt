@@ -26,7 +26,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.*
 
 @Composable
-internal fun TvButton(title: String, first: Boolean = false, manage: (() -> Unit)? = null, click: () -> Unit) {
+internal fun TvButton(title: String, first: Boolean = false, manage: (() -> Unit)? = null, art: Int? = null, click: () -> Unit) {
     val focus = remember { FocusRequester() }
     var active by remember { mutableStateOf(false) }
     val shape = square
@@ -36,7 +36,12 @@ internal fun TvButton(title: String, first: Boolean = false, manage: (() -> Unit
         .then(if (manage == null) Modifier.clickable(onClick = click)
             else Modifier.combinedClickable(onClick = click, onLongClick = manage))
         .heightIn(min = 46.dp).padding(12.dp, 10.dp), contentAlignment = Alignment.CenterStart) {
-        Label(title, 16, if (active) palette.onPrimary else ink, true, literal = manage != null)
+        val tint = if (active) palette.onPrimary else ink
+        if (art == null) Label(title, 16, tint, true, literal = manage != null)
+        else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CartridgeCover(art, Modifier.fillMaxWidth())
+            PixelText(title,16,tint,strong=true,literal=true)
+        }
     }
     val mode = androidx.compose.ui.platform.LocalInputModeManager.current
     LaunchedEffect(first) {
@@ -129,15 +134,18 @@ internal fun tvGames(tv: Uri, local: Uri?, scan: (Uri) -> List<Cartridge>): TvGa
 }
 
 @Composable
-private fun TvGameRow(file: Cartridge, first: Boolean, launch: () -> Unit, manage: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically) {
-        val title=gameAlias(file.uri.toString(),file.name.dropLast(4))
-        CartridgeCover(remember(file.name,title) { mintCover(file.name,title) },Modifier.width(88.dp).plate())
-        Box(Modifier.weight(1f)) {
-            TvButton(title, first, manage, launch)
+private fun TvGameRow(files: List<Cartridge>, columns: Int, first: Boolean,
+                      launch: (Cartridge) -> Unit, manage: (Cartridge) -> Unit) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        files.forEachIndexed { index, file ->
+            val title = gameAlias(file.uri.toString(), gameBase(file.name))
+            val art = remember(file.name, title) { mintCover(file.name, title) }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                TvButton(title, first && index == 0, { manage(file) }, art) { launch(file) }
+                TvButton("管理") { manage(file) }
+            }
         }
-        Box(Modifier.width(100.dp)) { TvButton("管理", click = manage) }
+        repeat(columns - files.size) { Spacer(Modifier.weight(1f)) }
     }
 }
 
@@ -239,8 +247,11 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
             else -> exit()
         }
     }
-    Row(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().padding(36.dp, 22.dp),
-        horizontalArrangement = Arrangement.spacedBy(28.dp), verticalAlignment = Alignment.CenterVertically) {
+    val screen = androidx.compose.ui.platform.LocalConfiguration.current
+    val marginX = (screen.screenWidthDp * .035f).dp
+    val marginY = (screen.screenHeightDp * .035f).dp
+    Row(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().padding(marginX, marginY),
+        horizontalArrangement = Arrangement.spacedBy(marginX.coerceAtMost(28.dp)), verticalAlignment = Alignment.CenterVertically) {
         if (importing) {
             Label("正在处理文件…")
         } else if (localFile != null) {
@@ -269,7 +280,7 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
             val catalog = library
             val selected = game
             val scope = rememberCoroutineScope()
-            Column(Modifier.weight(2f).verticalScroll(rememberScrollState()),
+            Column(Modifier.weight(if (screen.screenWidthDp >= 1100) 1.5f else 2f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                     MintIcon("pet",side=32)
@@ -321,6 +332,12 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
                 }
             }
             key(selected, deleting) {
+                val columns = when {
+                    screen.screenWidthDp >= 1600 -> 4
+                    screen.screenWidthDp >= 1080 -> 3
+                    screen.screenWidthDp >= 760 -> 2
+                    else -> 1
+                }
                 LazyColumn(Modifier.weight(3f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (selected == null) {
                         if (catalog == null) item { Label("正在读取游戏目录…") }
@@ -332,14 +349,13 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
                             } }
                         } else {
                             item { Label("按确定启动游戏，长按或选择「管理」操作存档。", 14, sub) }
-                            if (catalog.local.isNotEmpty()) item { Label("已授权游戏目录", 15, accent, true) }
-                            items(catalog.local, key = { it.uri.toString() }) { file ->
-                                TvGameRow(file, file == catalog.local.first(), { launchGame(file) }) { game = file }
-                            }
-                            if (catalog.received.isNotEmpty()) item { Label("电视接收目录", 15, accent, true) }
-                            items(catalog.received, key = { it.uri.toString() }) { file ->
-                                TvGameRow(file, catalog.local.isEmpty() && file == catalog.received.first(),
-                                    { launchGame(file) }) { game = file }
+                            for ((label, files) in listOf("已授权游戏目录" to catalog.local, "电视接收目录" to catalog.received)) {
+                                if (files.isEmpty()) continue
+                                item { Label(label, 15, accent, true) }
+                                items(files.chunked(columns), key = { it.first().uri.toString() }) { row ->
+                                    TvGameRow(row, columns, row.first() == (catalog.local.firstOrNull() ?: catalog.received.first()),
+                                        { launchGame(it) }, { game = it })
+                                }
                             }
                             if (catalog.received.isNotEmpty()) item {
                                 Label("游戏与存档保存在应用内，卸载前请先发送到手机。", 14, sub)

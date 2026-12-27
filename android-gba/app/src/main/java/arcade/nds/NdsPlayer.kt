@@ -53,7 +53,10 @@ class NdsPlayer : ComponentActivity() {
     }
 
     private fun openSession(game:Cartridge,folder:String) {
+        val television = intent.getBooleanExtra("television", false)
+        if (television) requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         val session = DsSession(this, game)
+        session.controls.television = television
         running = session
         setContent {
             val profile = remember {
@@ -75,7 +78,7 @@ class NdsPlayer : ComponentActivity() {
                         }
                     }
                 }
-                DsGame(session, defaultZoom = -1, skin = skin) { areas -> ScreenOverlay(profile, areas) }
+                DsGame(session, defaultZoom = -1, skin = skin, television = television) { areas -> ScreenOverlay(profile, areas) }
             }
             LaunchedEffect(session) {
                 try {

@@ -20,7 +20,10 @@ internal fun hingeY(width: Int, height: Int): Float {
 
 internal fun portraitScreen(width: Int, height: Int): IntRect {
     val hinge = hingeY(width, height)
-    val unit = minOf(width * .90f / 3, hinge * .72f / 2).toInt()
+    // Use the extra width of 4:3 and 16:10 portrait windows above the controls.
+    val wide = width >= height * .60f
+    val unit = if (wide) minOf(width * .96f / 3, hinge * .88f / 2).toInt()
+        else minOf(width * .90f / 3, hinge * .72f / 2).toInt()
     val x = (width - unit * 3) / 2
     val y = (hinge * .48f - unit).roundToInt()
     return IntRect(x, y, x + unit * 3, y + unit * 2)

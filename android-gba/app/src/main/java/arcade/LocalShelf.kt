@@ -108,7 +108,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
             }
             MintButton(platform.id.uppercase()+" ▾") { if(!busy) choosing=true }
         }
-        LazyVerticalGrid(if(layout.single) GridCells.Fixed(1) else GridCells.Adaptive(if(tv) 208.dp else 145.dp),state=grid,
+        LazyVerticalGrid(if(layout.single) GridCells.Fixed(1) else GridCells.Adaptive(com.jdjy.rapidgba.cardMinimum(tv)),state=grid,
             horizontalArrangement=Arrangement.spacedBy(12.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
             item(span={ GridItemSpan(maxLineSpan) }) {
                 Column(verticalArrangement=Arrangement.spacedBy(9.dp)) {
@@ -171,7 +171,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                     } else if(!busy) {
                         last=game.uri.toString()
                         prefs.edit().putString("last",last).apply()
-                        context.startActivity(platform.launch(context,requireNotNull(tree),game))
+                        context.startActivity(platform.launch(context,requireNotNull(tree),game).putExtra("television", tv))
                     }
                 }, platform.id.uppercase(),layout.single,{
                     CartridgeCover(remember(game.name){mintCover(game.name,title)},Modifier.fillMaxWidth())

@@ -160,7 +160,7 @@ private val meterLine = Regex("""(.+?)  (\d{1,3})%\n(.+?) · (.+/s)""")
         }.onSuccess { close() }.onFailure { warning = "无法打开系统安装器，请检查安装权限或重新接收。" }
     }
     val access = rememberLauncherForActivityResult(StartActivityForResult()) {
-        if (ctx.packageManager.canRequestPackageInstalls()) install()
+        if (android.os.Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()) install()
         else warning = "未授权安装，可重新点击安装或取消。"
     }
     when {
@@ -168,7 +168,7 @@ private val meterLine = Regex("""(.+?)  (\d{1,3})%\n(.+?) · (.+/s)""")
         path.isEmpty() -> ReceiveSheet("APK", Receipt.BUSY, status, translate, close)
         else -> ReceiveSheet("APK", Receipt.INSTALL, info, translate, { File(path).delete(); close() },
             "安装", action = {
-                if (ctx.packageManager.canRequestPackageInstalls()) install()
+                if (android.os.Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()) install()
                 else runCatching {
                     access.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)))
                 }.onFailure { warning = "请在系统设置中允许安装未知应用。" }

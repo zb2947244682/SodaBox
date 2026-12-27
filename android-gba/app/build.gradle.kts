@@ -87,7 +87,7 @@ android {
     ndkVersion = "28.2.13676358"
     defaultConfig {
         applicationId = "com.jdjy.rapidgba"
-        minSdk = 28
+        minSdk = 24
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = 37
         versionCode = appCode
@@ -99,11 +99,13 @@ android {
     externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt"); version = "3.22.1" } }
     buildFeatures { compose = true; buildConfig = true }
     compileOptions {
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
 }
 dependencies {
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.1.5")
     implementation(project(":ndscore"))
     implementation(files("libs/libretrodroid-0.13.2.aar"))
     implementation(libs.androidx.lifecycle.viewmodel.compose)

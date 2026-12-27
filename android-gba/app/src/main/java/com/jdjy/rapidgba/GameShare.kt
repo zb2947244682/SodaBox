@@ -84,6 +84,10 @@ internal suspend fun captureShell(window: android.view.Window): Bitmap {
     val view = window.decorView
     val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
     val result = kotlinx.coroutines.CompletableDeferred<Int>()
+    if (android.os.Build.VERSION.SDK_INT < 26) {
+        view.draw(android.graphics.Canvas(bitmap))
+        return bitmap
+    }
     android.view.PixelCopy.request(window, bitmap, { result.complete(it) },
         android.os.Handler(android.os.Looper.getMainLooper()))
     check(kotlinx.coroutines.withTimeoutOrNull(3000) { result.await() } == android.view.PixelCopy.SUCCESS)

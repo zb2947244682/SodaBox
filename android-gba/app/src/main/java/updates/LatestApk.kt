@@ -57,7 +57,7 @@ internal class LatestApk(private val host: androidx.activity.ComponentActivity) 
         if (observer?.isActive == true) return
         if (prefs.getBoolean("install", false)) {
             prefs.edit().remove("install").apply()
-            if (host.packageManager.canRequestPackageInstalls()) install() else hint("未授权安装，可稍后重试")
+            if (android.os.Build.VERSION.SDK_INT < 26 || host.packageManager.canRequestPackageInstalls()) install() else hint("未授权安装，可稍后重试")
             return
         }
         val id = prefs.getLong("id", -1)
@@ -106,7 +106,7 @@ internal class LatestApk(private val host: androidx.activity.ComponentActivity) 
                 clear(id)
                 when {
                     !newer -> hint("当前版本已是最新版或高于下载版本")
-                    host.packageManager.canRequestPackageInstalls() -> install()
+                    android.os.Build.VERSION.SDK_INT < 26 || host.packageManager.canRequestPackageInstalls() -> install()
                     else -> runCatching {
                         prefs.edit().putBoolean("install", true).apply()
                         host.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

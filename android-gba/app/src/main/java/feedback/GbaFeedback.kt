@@ -18,7 +18,7 @@ internal class GbaFeedback(ctx: Context) {
         ctx.getSystemService(VibratorManager::class.java)?.defaultVibrator
     else ctx.getSystemService(android.os.Vibrator::class.java)
     val available = motor?.hasVibrator() == true
-    private val amplitude = available && motor?.hasAmplitudeControl() == true
+    private val amplitude = android.os.Build.VERSION.SDK_INT >= 26 && available && motor?.hasAmplitudeControl() == true
     var game by mutableStateOf(prefs.getBoolean("gbaRumble", true))
         private set
     var keys by mutableStateOf(prefs.getBoolean("gbaKeyFeedback", false))
@@ -71,7 +71,10 @@ internal class GbaFeedback(ctx: Context) {
         if (!available || level == 0) return
         val power = if (amplitude) (level * 255 + 50) / 100 else VibrationEffect.DEFAULT_AMPLITUDE
         val length = if (amplitude) duration else (duration * level / 100).coerceAtLeast(6L)
-        runCatching { motor?.vibrate(VibrationEffect.createOneShot(length, power)) }
+        runCatching {
+            if (android.os.Build.VERSION.SDK_INT >= 26) motor?.vibrate(VibrationEffect.createOneShot(length, power))
+            else motor?.vibrate(length)
+        }
         until = now + length
     }
 

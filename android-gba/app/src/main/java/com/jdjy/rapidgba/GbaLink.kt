@@ -21,10 +21,10 @@ open class GbaLinkService : Service() {
     override fun onCreate() {
         super.onCreate()
         val channel = if (solo) "gba_solo" else "gba_cable"
-        getSystemService(NotificationManager::class.java).createNotificationChannel(
+        if (android.os.Build.VERSION.SDK_INT >= 26) getSystemService(NotificationManager::class.java).createNotificationChannel(
             NotificationChannel(channel, if (solo) "GBA 后台运行" else "GBA 联机", NotificationManager.IMPORTANCE_LOW)
         )
-        val note = Notification.Builder(this, channel)
+        val note = (if (android.os.Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channel) else Notification.Builder(this))
             .setSmallIcon(R.drawable.rapid_notification)
             .setContentTitle(if (solo) "GBA 后台运行已开启" else "GBA 双人联机")
             .setContentText(if (solo) "返回游戏菜单可关闭后台运行。" else "游戏正在同步，返回游戏菜单可断开。")

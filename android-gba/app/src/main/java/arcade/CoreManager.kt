@@ -69,6 +69,7 @@ private suspend fun catalog():Map<String,CoreRelease> {
 // The catalog supplies display metadata only. Trust the installed host's signing identity.
 @Suppress("DEPRECATION")
 private suspend fun downloadCore(ctx:Context,id:String,release:CoreRelease,progress:(Int)->Unit):File {
+    if (android.os.Build.VERSION.SDK_INT < 28) error("需要 Android 9 或更高版本")
     require(id in CorePlugin.optional)
     val dir=File(ctx.cacheDir,"received-apks").apply { mkdirs() }
     val temp=File.createTempFile("plugin-", ".apk",dir)
@@ -125,7 +126,7 @@ internal fun CoreManager(first:String?=null,close:()->Unit) {
         } catch(_:Exception) { status="无法打开系统安装器" }
     }
     val permission=rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) {
-        if(ctx.packageManager.canRequestPackageInstalls()) pending?.let { install(it) }
+        if(android.os.Build.VERSION.SDK_INT >= 28 && ctx.packageManager.canRequestPackageInstalls()) pending?.let { install(it) }
         else status="请允许安装应用后重试"
         pending=null
     }
@@ -175,7 +176,7 @@ internal fun CoreManager(first:String?=null,close:()->Unit) {
                             scope.launch {
                                 try {
                                     val file=withContext(Dispatchers.IO) { downloadCore(ctx,id,remote) { percent=it } }
-                                    if(ctx.packageManager.canRequestPackageInstalls()) install(file)
+                                    if(android.os.Build.VERSION.SDK_INT >= 28 && ctx.packageManager.canRequestPackageInstalls()) install(file)
                                     else {
                                         pending=file
                                         permission.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,

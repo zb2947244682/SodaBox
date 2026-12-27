@@ -50,7 +50,7 @@ NES 使用 FCEUmm（NES、UNF、UNIF），SFC 使用 bsnes（SFC、SMC），PSX 
 
 ## 切换平台
 
-从顶部平台按钮或电视侧栏选择 GBA、Nintendo DS、PlayStation Portable 或 PlayStation 2。游戏厅会记住上次选择，返回键可以回到 GBA。GBA 继续支持 Android 9 及以上。NDS 内置 melonDS 1.1，需要 Android 13 及以上的 ARM64 或 x86_64 环境，无需另装独立版。
+从顶部平台按钮或电视侧栏选择 GBA、Nintendo DS、PlayStation Portable 或 PlayStation 2。游戏厅会记住上次选择，返回键可以回到 GBA。游戏厅和 GBA 最低支持 Android 7.0（API 24）。PS3 插件最低需要 Android 9。NDS 内置 melonDS 1.1，需要 Android 13 及以上的 ARM64 或 x86_64 环境，无需另装独立版。
 
 NDS 使用根目录下的 NDS 文件夹，也可以选择有读写权限的独立本地目录。可直接选择原独立版的 NDS 游戏目录，避免两个应用同时写同一游戏。游戏厅不自动搬迁文件。列表扫描所选目录第一层的 .nds 文件，支持按名称搜索、导入 ROM、同名 SAV 和单游戏 ZIP。既有存档位于 ROM 旁的同名目录。通过文件管理器打开 .nds 时在 NDS 页面确认导入。使用系统文件选择器的设备需要可用的文档提供程序。
 
@@ -81,7 +81,7 @@ NDS 使用根目录下的 NDS 文件夹，也可以选择有读写权限的独�
 
 导入时默认保留源文件。勾选删除时，只删除成功入库且传输期间内容未变化的对应文件，ZIP 将整包删除。未选、跳过、失败的文件不删除。
 
-独立版包名为 `com.jdjy.rapidgba`，支持 Android 9（API 28）及以上的 arm64-v8a、armeabi-v7a 和 x86_64 设备，无需安装汽水盒子。本应用不附带游戏。
+游戏厅包名为 `com.jdjy.rapidgba`，支持 Android 7.0（API 24）及以上的 arm64-v8a、armeabi-v7a 和 x86_64 设备，无需安装汽水盒子。本应用不附带游戏。
 
 ## 电视与手机互传
 

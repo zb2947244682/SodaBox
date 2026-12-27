@@ -24,14 +24,14 @@ internal fun TvInstall(file: File, info: String, finish: (String) -> Unit) {
             .onFailure { warning = "无法打开安装器，请检查电视系统是否支持安装 APK。" }
     }
     val access = rememberLauncherForActivityResult(StartActivityForResult()) {
-        if (ctx.packageManager.canRequestPackageInstalls()) install()
+        if (android.os.Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()) install()
         else warning = "尚未允许安装，请在电视设置中允许本应用安装未知来源应用。"
     }
     Label(info, 16, ink)
     Label(warning.ifEmpty { "仅安装来源可信的 APK。系统将再次确认。" }, 14, accent)
     TvButton("取消并删除安装包", true) { file.delete(); finish("") }
     TvButton("打开系统安装器") {
-        if (ctx.packageManager.canRequestPackageInstalls()) install()
+        if (android.os.Build.VERSION.SDK_INT < 26 || ctx.packageManager.canRequestPackageInstalls()) install()
         else runCatching {
             access.launch(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.packageName)))
         }.onFailure { warning = "请从电视设置中允许本应用安装未知来源应用。" }

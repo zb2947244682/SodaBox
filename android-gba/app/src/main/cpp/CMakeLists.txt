@@ -32,7 +32,7 @@ add_library(mgba STATIC ${ARM_SRC} ${GBA_SRC} ${CORE_SRC} ${UTIL_SRC} version.c
     "${root}/src/third-party/inih/ini.c")
 target_include_directories(mgba SYSTEM PUBLIC "${root}/include" PRIVATE "${root}/src")
 target_compile_definitions(mgba PUBLIC BUILD_STATIC M_CORE_GBA MINIMAL_CORE=2 DISABLE_THREADING
-    PRIVATE HAVE_LOCALTIME_R HAVE_STRDUP HAVE_STRNDUP HAVE_LOCALE)
+    PRIVATE HAVE_LOCALTIME_R HAVE_STRDUP HAVE_STRNDUP HAVE_STRTOF_L HAVE_LOCALE)
 add_library(litegba SHARED gba_cable.c bridge.c filters.c window_yuv.c)
 target_link_libraries(litegba PRIVATE mgba m log)
 add_library(play_vm SHARED play_vm.c)

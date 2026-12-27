@@ -228,7 +228,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     DisposableEffect(rom, connection, background) {
         val useService = rom != null && connection == null && background
         if (useService) {
-            runCatching { ctx.startForegroundService(soloService) }.onFailure {
+            runCatching { androidx.core.content.ContextCompat.startForegroundService(ctx, soloService) }.onFailure {
                 background = false
                 msg = "后台服务启动失败，请回到前台后重新开启"
             }
@@ -286,7 +286,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             return
         }
         try {
-            ctx.startForegroundService(service)
+            androidx.core.content.ContextCompat.startForegroundService(ctx, service)
         } catch (_: Exception) {
             msg = "无法启动联机后台服务，请返回前台重试"
             return

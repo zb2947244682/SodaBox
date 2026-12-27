@@ -37,7 +37,8 @@ internal class DiscPlatform(
         else -> (0..15).toList()
     }
     override val formats = extensions.joinToString(" · ") { it.uppercase() }
-    override fun unavailable() = if(!Process.is64Bit() ||
+    override fun unavailable() = if (id=="ps3" && Build.VERSION.SDK_INT < 28) "需要 Android 9 或更高版本"
+        else if(!Process.is64Bit() ||
         Build.SUPPORTED_64_BIT_ABIS.none { it=="arm64-v8a" || it=="x86_64" }) "需要 64 位 ARM 或 x86 设备" else null
 
     fun accepts(name:String) = name.substringAfterLast('.',"").lowercase() in extensions &&

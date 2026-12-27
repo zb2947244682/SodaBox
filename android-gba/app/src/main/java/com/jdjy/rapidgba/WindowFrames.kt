@@ -43,7 +43,12 @@ internal class WindowFrames(private val window: Window, private val stretch: Boo
         val result = CompletableDeferred<Int>()
         handler.post {
             try {
-                PixelCopy.request(window, bitmap, { result.complete(it) }, handler)
+                if (android.os.Build.VERSION.SDK_INT < 26) {
+                    window.decorView.draw(android.graphics.Canvas(bitmap).apply {
+                        scale(width.toFloat() / sourceWidth, height.toFloat() / sourceHeight)
+                    })
+                    result.complete(PixelCopy.SUCCESS)
+                } else PixelCopy.request(window, bitmap, { result.complete(it) }, handler)
             } catch (e: Exception) {
                 result.completeExceptionally(e)
             }

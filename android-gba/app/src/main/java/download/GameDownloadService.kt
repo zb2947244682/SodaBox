@@ -48,7 +48,7 @@ internal abstract class GameDownloadService(private val downloads:Downloads):Ser
         val flags=PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         val open=Intent(this,home).setAction("gba.DOWNLOAD").putExtra("platform",platform)
             .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
-        val builder=Notification.Builder(this,channel)
+        val builder=(if (android.os.Build.VERSION.SDK_INT >= 26) Notification.Builder(this, channel) else Notification.Builder(this))
             .setSmallIcon(if(ongoing)android.R.drawable.stat_sys_download else android.R.drawable.stat_sys_download_done)
             .setContentTitle(com.jdjy.feedback.uiText("$platform 游戏下载")).setContentText(com.jdjy.feedback.uiText(text))
             .setContentIntent(PendingIntent.getActivity(this,id,open,flags))
@@ -91,7 +91,7 @@ internal abstract class GameDownloadService(private val downloads:Downloads):Ser
         active=true
         canStop=true
         platform=intent.getStringExtra("platform")?:"GBA"
-        manager.createNotificationChannel(NotificationChannel(channel,"游戏下载",NotificationManager.IMPORTANCE_LOW))
+        if (android.os.Build.VERSION.SDK_INT >= 26) manager.createNotificationChannel(NotificationChannel(channel,"游戏下载",NotificationManager.IMPORTANCE_LOW))
         manager.cancel(id+1)
         startForeground(id,notification("正在连接…",true))
         progress("正在连接…")
@@ -115,7 +115,9 @@ internal abstract class GameDownloadService(private val downloads:Downloads):Ser
                 val target=intent.getStringExtra("target")
                 if(target!=null && target!=game.name && !(prepared != null && game.extension=="zip")) {
                     if(File(target).name!=target || target.startsWith(".") ||
-                        !game.extension.equals(target.substringAfterLast('.'),true))throw InvalidGame("更新的文件类型与原游戏不符")
+                        !game.extension.equals(target.substringAfterLast('.'),true)) {
+                        throw InvalidGame("更新的文件类型与原游戏不符")
+                    }
                     val renamed=File(game.parentFile,target)
                     if(!game.renameTo(renamed))throw InvalidGame("无法保留原游戏名")
                     game=renamed

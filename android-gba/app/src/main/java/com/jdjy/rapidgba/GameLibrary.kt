@@ -1239,7 +1239,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                             downloadDialog = false
                             notice = ""
                             try {
-                                ctx.startForegroundService(Intent(ctx, RomDownloadService::class.java)
+                                androidx.core.content.ContextCompat.startForegroundService(ctx, Intent(ctx, RomDownloadService::class.java)
                                     .setData(target).putExtra("target", updateName).putExtra("url", address))
                                 if (Build.VERSION.SDK_INT >= 33 && !granted(Manifest.permission.POST_NOTIFICATIONS)
                                     && !prefs.getBoolean("askedDownloadNotifications", false)) {

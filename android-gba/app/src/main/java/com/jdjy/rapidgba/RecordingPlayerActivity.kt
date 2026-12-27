@@ -55,7 +55,7 @@ class RecordingPlayerActivity : Activity() {
         direction = state?.getInt("direction") ?: direction
         if (direction != ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED) requestedOrientation = direction
         WindowCompat.setDecorFitsSystemWindows(window, false)
-        window.attributes = window.attributes.apply {
+        if (android.os.Build.VERSION.SDK_INT >= 28) window.attributes = window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
         }
         val root = FrameLayout(this).apply { setBackgroundColor(Color.BLACK) }

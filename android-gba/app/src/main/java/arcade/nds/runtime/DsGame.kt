@@ -1,5 +1,8 @@
 package com.jdjy.litebox
 
+import com.jdjy.rapidgba.ScreenPlacement
+import com.jdjy.rapidgba.ScreenMover
+import com.jdjy.rapidgba.rememberScreenPlacement
 import com.jdjy.rapidgba.GameNavigation
 import com.jdjy.rapidgba.MenuRow
 import com.jdjy.rapidgba.MenuAction
@@ -46,7 +49,7 @@ private val filters = com.jdjy.feedback.DisplayFilters.names
 private val layouts = listOf("双屏等大", "上屏优先", "下屏优先", "无缝双屏")
 internal data class DsKey(val title: String, val mask: Int, val rect: Rect)
 
-internal class DsGeometry(val width: Float, val height: Float, val mode: Int, positions: Map<String,Offset> = emptyMap(), scale:Float=1f, zoom:Int=0) {
+internal class DsGeometry(val width: Float, val height: Float, val mode: Int, positions: Map<String,Offset> = emptyMap(), scale:Float=1f, zoom:Int=0, private val placement: ScreenPlacement? = null) {
     val unit = min(width, height / 1.65f)
     val sideBySide = width > height && mode != 3
     val deck = if (sideBySide) height * .36f else min(unit * .74f, height * .39f)
@@ -73,9 +76,17 @@ internal class DsGeometry(val width: Float, val height: Float, val mode: Int, po
         val y = (space - unit * .08f - w * .75f) / 2
         return Rect(x,y,x+w,y+w*.75f)
     }
-    val top = if (sideBySide) landscape(left,w1) else Rect((width-w1)/2, start, (width+w1)/2, start+w1*.75f)
-    val bottom = if(sideBySide) landscape(left+w1+gap,w2) else if(joined) top.translate(0f,top.height) else Rect((width-w2)/2, top.bottom+hinge, (width+w2)/2, space-start)
-    val stripStart = if(sideBySide) space-.09f*unit else if(joined) bottom.bottom else top.bottom
+    private val baseTop = if (sideBySide) landscape(left,w1) else Rect((width-w1)/2, start, (width+w1)/2, start+w1*.75f)
+    private val baseBottom = if(sideBySide) landscape(left+w1+gap,w2) else if(joined) baseTop.translate(0f,baseTop.height) else Rect((width-w2)/2, baseTop.bottom+hinge, (width+w2)/2, space-start)
+    val screens = Rect(minOf(baseTop.left, baseBottom.left), minOf(baseTop.top, baseBottom.top),
+        maxOf(baseTop.right, baseBottom.right), maxOf(baseTop.bottom, baseBottom.bottom)).roundToIntRect()
+    private val shift: Offset get() {
+        val moved = placement?.place(screens, width.toInt(), height.toInt()) ?: return Offset.Zero
+        return Offset((moved.left - screens.left).toFloat(), (moved.top - screens.top).toFloat())
+    }
+    val top get() = baseTop.translate(shift)
+    val bottom get() = baseBottom.translate(shift)
+    val stripStart get() = if(sideBySide) space-.09f*unit else if(joined) bottom.bottom else top.bottom
     val keys = buildList {
         fun key(t: String, mask: Int, x: Float, y: Float, w: Float, h: Float) {
             val w=min(w*scale,width)
@@ -286,7 +297,8 @@ internal fun DsGame(
     com.jdjy.controller.WatchPads(s.controls)
     val dock=s.menu.isEmpty() && (track.capturing || track.items.any{it.visible} || track.playing>=0)
     BoxWithConstraints(Modifier.fillMaxSize().background(skin?.shell ?: Color(0xff182439)).displayCutoutPadding().padding(bottom=if(dock)48.dp else 0.dp).onSizeChanged { viewport = it }) {
-        val g = remember(constraints,mode,positions,buttonScale,zoom) { DsGeometry(constraints.maxWidth.toFloat(),constraints.maxHeight.toFloat(),mode,positions,buttonScale,zoom) }
+        val placement = rememberScreenPlacement("nds.$mode", constraints.maxHeight > constraints.maxWidth)
+        val g = remember(constraints,mode,positions,buttonScale,zoom,placement) { DsGeometry(constraints.maxWidth.toFloat(),constraints.maxHeight.toFloat(),mode,positions,buttonScale,zoom,placement) }
         fun box(rect: Rect) = Modifier.offset { IntOffset(rect.left.roundToInt(),rect.top.roundToInt()) }
             .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
         Canvas(Modifier.fillMaxSize().pointerInteropFilter { e ->
@@ -377,8 +389,11 @@ internal fun DsGame(
                 else KeyCap(title,visual,down)
             }
         }
-        if(s.menu=="布局")Row(Modifier.align(Alignment.TopCenter).background(panel)){
-            Label("拖动按键调整",14,sub,m=Modifier.padding(12.dp))
+        var moveScreen by remember(s.menu) { mutableStateOf(false) }
+        if(s.menu=="布局" && moveScreen) {
+            ScreenMover(placement, g.screens, constraints.maxWidth, constraints.maxHeight) { moveScreen = false }
+        } else if(s.menu=="布局")Row(Modifier.align(Alignment.TopCenter).background(panel)){
+            Label("移动画面",14,accent,true,Modifier.clickable { moveScreen = true }.padding(12.dp))
             Label("重置",14,ink,true,Modifier.clickable{
                 prefs.edit().apply{positions.keys.forEach{remove("$keyPrefix.$it.x");remove("$keyPrefix.$it.y")}}.apply()
                 positions=emptyMap()

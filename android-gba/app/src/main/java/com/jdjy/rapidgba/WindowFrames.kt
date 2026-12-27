@@ -19,8 +19,9 @@ internal class WindowFrames(private val window: Window, private val stretch: Boo
     private fun dimension(px: Int) = (px * scale / 8).roundToInt().coerceIn(30, 120) * 8
     val width = dimension(sourceWidth)
     val height = dimension(sourceHeight)
+    private val placement = ScreenPlacement(window.context, "gba", sourceHeight > sourceWidth)
     fun gameBounds(fit: Boolean): IntRect {
-        val lcd = lcdBounds(sourceWidth, sourceHeight, fit, stretch, zoom)
+        val lcd = placement.place(lcdBounds(sourceWidth, sourceHeight, fit, stretch, zoom), sourceWidth, sourceHeight)
         fun x(px: Int) = (px * width.toFloat() / sourceWidth).roundToInt()
         fun y(px: Int) = (px * height.toFloat() / sourceHeight).roundToInt()
         return IntRect(x(lcd.left), y(lcd.top), x(lcd.right), y(lcd.bottom))

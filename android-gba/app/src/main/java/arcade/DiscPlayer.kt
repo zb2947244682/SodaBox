@@ -299,12 +299,18 @@ class DiscPlayer : ComponentActivity() {
             if(hasView) BoxWithConstraints(Modifier.fillMaxSize()) {
                 val w=minOf(maxWidth,maxHeight*system.aspect)
                 val h=w/system.aspect
-                val align=if(maxHeight>maxWidth) Alignment.TopCenter else Alignment.Center
-                Box(Modifier.size(w,h).align(align)) {
+                val placement = rememberScreenPlacement(system.id, maxHeight > maxWidth)
+                val width = constraints.maxWidth
+                val height = constraints.maxHeight
+                val sizePx = with(androidx.compose.ui.platform.LocalDensity.current) { IntSize(w.roundToPx(), h.roundToPx()) }
+                val base = IntRect(IntOffset((width-sizePx.width)/2, if (height > width) 0 else (height-sizePx.height)/2), sizePx)
+                val screen = placement.place(base, width, height)
+                Box(Modifier.absoluteOffset { screen.topLeft }.size(w,h)) {
                     var size by remember { mutableStateOf(IntSize.Zero) }
                     AndroidView({ view },Modifier.fillMaxSize().onSizeChanged { size=it })
                     if(size.width>0) ScreenOverlay(rememberOverlay(),listOf(IntRect(IntOffset.Zero,size)))
                 }
+                if (sheet == "position") ScreenMover(placement, base, width, height) { menu("menu") }
             }
             if(ready && sheet.isEmpty()) {
                 if(showKeys) DiscControls(system,pad.game,{ i,pressed ->
@@ -330,6 +336,7 @@ class DiscPlayer : ComponentActivity() {
                 MenuAction("快存") { command("快存") }
                 MenuAction("快读") { command("快读") }
                 }
+                MenuAction("移动画面") { menu("position") }
                 MenuAction("按键映射") { menu("map") }
                 MenuAction("按键宏") { menu("macro") }
                 MenuAction(if(showKeys) "隐藏触控按键" else "显示触控按键") { showKeys=!showKeys; menu("") }

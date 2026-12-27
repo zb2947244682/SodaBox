@@ -124,6 +124,7 @@ internal fun GameDeck(
     flat: Boolean = false,
     stretch: Boolean = false,
     zoom: Int = 0,
+    placement: ScreenPlacement,
     portrait: Boolean = false,
     stripHint: String = "",
     dockBottom: Float = 0f,
@@ -184,7 +185,8 @@ internal fun GameDeck(
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize().then(touches)) {
-        val lcd = lcdBounds(constraints.maxWidth, constraints.maxHeight, fit, stretch, zoom)
+        val baseScreen = lcdBounds(constraints.maxWidth, constraints.maxHeight, fit, stretch, zoom)
+        val lcd = placement.place(baseScreen, constraints.maxWidth, constraints.maxHeight)
         val width = constraints.maxWidth.toFloat()
         val height = constraints.maxHeight.toFloat()
         if (width <= 0 || height <= 0) return@BoxWithConstraints
@@ -202,7 +204,7 @@ internal fun GameDeck(
         val showTimer = recording && !edit
         if (showTimer || stripHint.isNotEmpty()) {
             val unit = min(width, hinge) / 100f
-            val stripTop = lcd.bottom + bezelBelowLcd * unit
+            val stripTop = baseScreen.bottom + bezelBelowLcd * unit
             val stripBottom = hinge - hingeRadius * unit
             val timerWidth = if (folding) min(width * .30f, (stripBottom - stripTop).coerceAtLeast(0f) * 3f)
                 else min(25f * base, lcd.width * .19f)
@@ -339,7 +341,10 @@ internal fun GameDeck(
                 else KeyCap(text, b.mask, down)
             }
         }
-        if (edit) {
+        var moveScreen by remember(edit) { mutableStateOf(false) }
+        if (edit && moveScreen) {
+            ScreenMover(placement, baseScreen, constraints.maxWidth, constraints.maxHeight) { moveScreen = false }
+        } else if (edit) {
             val size = keySize(selected)
             val transparencyKey = "$selected.transparency"
             val current = selectedTransparency
@@ -353,6 +358,7 @@ internal fun GameDeck(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
+                ConsoleAction("移动画面", true) { moveScreen = true }
                 if (!folding) ConsoleAction(if(compact) "切换经典布局" else "切换侧边布局") {
                     compact = !compact
                     selected = "方向"

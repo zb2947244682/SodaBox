@@ -47,7 +47,7 @@ internal fun lcdBounds(width: Int, height: Int, fit: Boolean, stretch: Boolean =
 }
 
 @Composable
-internal fun ConsoleShell(stretch: Boolean = false, fit:Boolean=false, zoom:Int=0) {
+internal fun ConsoleShell(stretch: Boolean = false, fit:Boolean=false, zoom:Int=0, placement: ScreenPlacement) {
     val shell = palette.shell
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
@@ -61,7 +61,7 @@ internal fun ConsoleShell(stretch: Boolean = false, fit:Boolean=false, zoom:Int=
             drawRect(deep,Offset(0f,hinge-u),Size(w,u*2))
             drawRect(Color.White.copy(alpha=.4f),Offset(0f,hinge+u),Size(w,u))
         }
-        val lcd = lcdBounds(w.toInt(),h.toInt(),fit,stretch,zoom)
+        val lcd = placement.place(lcdBounds(w.toInt(),h.toInt(),fit,stretch,zoom), w.toInt(), h.toInt())
         drawRoundRect(deep,Offset(lcd.left-u*2,lcd.top-u*2),
             Size(lcd.width+4*u,lcd.height+4*u),CornerRadius(2*u))
     }

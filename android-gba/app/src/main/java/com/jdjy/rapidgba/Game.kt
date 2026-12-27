@@ -941,7 +941,8 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         val windowPortrait = maxHeight > maxWidth
         val zoom = if (windowPortrait) portraitZoom else landscapeZoom
         val displayStretch = !tv && stretch && capture != true
-        ConsoleShell(displayStretch || tv && immersive, fit, zoom)
+        val placement = rememberScreenPlacement(if (tv) "tv" else "gba", windowPortrait)
+        ConsoleShell(displayStretch || tv && immersive, fit, zoom, placement)
         if (tv && !immersive && ready && !pause) {
             // Keep a dark bezel around the 3:2 LCD and the branding outside the image.
             Box(Modifier.fillMaxHeight(.86f).aspectRatio(1.5f)
@@ -982,7 +983,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         if (!pause || editing || maxHeight > maxWidth)
             GameDisplay(tv || fit, Modifier.focusRequester(gameFocus).focusable()
                 .then(if (tv && !immersive) Modifier.padding(vertical = maxHeight * .07f) else Modifier),
-                stretch = displayStretch, zoom = zoom, smooth = com.jdjy.feedback.DisplayFilters.smooth(filter)) { display.draw() }
+                stretch = displayStretch, zoom = zoom, placement = placement, smooth = com.jdjy.feedback.DisplayFilters.smooth(filter)) { display.draw() }
         fun toggleMenu() {
             if (pause) {
                 configure = false
@@ -1047,7 +1048,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             dockBottom = dock?.bottom ?: 0f,
             flat = flat,
             portrait = maxHeight > maxWidth,
-            stretch = displayStretch, zoom = zoom,
+            stretch = displayStretch, zoom = zoom, placement = placement,
             hideKeys = hideKeys,
             autoHide = autoHide && lifecycle.currentStateFlow.collectAsState().value.isAtLeast(Lifecycle.State.RESUMED),
         ) { action ->
@@ -1566,12 +1567,13 @@ private fun GameDisplay(
     modifier: Modifier = Modifier,
     stretch: Boolean = false,
     zoom: Int = 0,
+    placement: ScreenPlacement,
     smooth: Boolean = false,
     frame: () -> Bitmap?,
 ) {
     val profile=LocalDeckOptions.current.overlay
     BoxWithConstraints(modifier.fillMaxSize()) {
-        val lcd=lcdBounds(constraints.maxWidth,constraints.maxHeight,fit,stretch,zoom)
+        val lcd=placement.place(lcdBounds(constraints.maxWidth,constraints.maxHeight,fit,stretch,zoom), constraints.maxWidth, constraints.maxHeight)
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color.Black, androidx.compose.ui.geometry.Offset(lcd.left.toFloat(), lcd.top.toFloat()),
                 androidx.compose.ui.geometry.Size(lcd.width.toFloat(), lcd.height.toFloat()))
@@ -1600,11 +1602,12 @@ internal fun WatchConsole(frame: Bitmap?, ended: Boolean, mode: String, reason: 
     GameViewport(if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) null else portrait)
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val zoom = if (maxHeight > maxWidth) prefs.getInt("portraitZoom", -1) else prefs.getInt("landscapeZoom", 0)
-        ConsoleShell(stretch, fit, zoom)
-        GameDisplay(fit, stretch = stretch, zoom = zoom) { frame }
+        val placement = rememberScreenPlacement("gba", maxHeight > maxWidth)
+        ConsoleShell(stretch, fit, zoom, placement)
+        GameDisplay(fit, stretch = stretch, zoom = zoom, placement = placement) { frame }
         // Read-only deck. Never attach GameKeys or a running emulator to a spectator.
         GameDeck(remember { AtomicInteger() }, hideKeys = LocalDeckOptions.current.hideAll, speed = 1, slot = 1, edit = false, fit = fit,
-            flat = flat, portrait = portrait, stretch = stretch, zoom = zoom,
+            flat = flat, portrait = portrait, stretch = stretch, zoom = zoom, placement = placement,
             enabled = false, paused = false, recording = false, recordedSeconds = 0) {}
         if (frame == null || ended) {
             Box(Modifier.background(Color.Black.copy(alpha = .84f)).padding(12.dp)) {

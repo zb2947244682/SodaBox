@@ -194,6 +194,51 @@ int main(int argc, char**) {
             }
             need(stopped);
         }
+        // Reproduce both a legacy wrapper and a newly packed folder with a matching name.
+        constexpr auto smart = pack::Layout::AvoidDuplicateRoot;
+        auto progress = [](uint64_t, uint64_t) {};
+        for (auto ext : {L".zip", L".7z", L".iso"}) {
+            auto area = path / (wstring(L"布局") + ext);
+            auto folder = area / L"素材.Test";
+            fs::create_directories(folder / L"empty");
+            std::ofstream(folder / L"01.png") << "abc";
+            auto archive = area / (wstring(L"素材.test") + ext);
+            auto legacy = pack::create({folder}, archive, progress);
+            fs::path none, dest = area / L"素材.test";
+            auto list = pack::read(legacy, dest, progress, {}, 0, {}, smart);
+            need(dest.filename() == L"素材.test (1)" && !fs::exists(dest / folder.filename()));
+            need(fs::file_size(dest / L"01.png") == 3 && fs::is_directory(dest / L"empty"));
+            need(fs::file_size(folder / L"01.png") == 3);
+            int index = -1;
+            for (int i = 0; i < int(list.size()); ++i)
+                if (list[i].name.filename() == L"01.png")
+                    index = i;
+            need(index >= 0);
+            auto partial = folder;
+            pack::read(legacy, partial, progress, {index}, 0, {}, smart);
+            need(fs::exists(partial / L"01.png") && !fs::exists(partial / L"empty"));
+            auto exact = folder;
+            pack::read(legacy, exact, progress);
+            need(fs::exists(exact / folder.filename() / L"01.png"));
+            auto flat = pack::create({folder}, archive, progress, smart);
+            auto entries = pack::read(flat, none, progress);
+            need(entries.size() == 2);
+            for (auto& entry : entries)
+                need(entry.name.parent_path().empty());
+            auto renamed = pack::create({folder}, area / (wstring(L"other") + ext), progress, smart);
+            auto other = area / L"other";
+            pack::read(renamed, other, progress, {}, 0, {}, smart);
+            need(fs::exists(other / folder.filename() / L"01.png"));
+            auto mixed = pack::create({folder, path / L"zero"}, archive, progress, smart);
+            auto multi = folder;
+            pack::read(mixed, multi, progress, {}, 0, {}, smart);
+            need(fs::exists(multi / folder.filename() / L"01.png") && fs::exists(multi / L"zero"));
+            auto empty = pack::create({folder / L"empty"}, area / (wstring(L"empty") + ext), progress, smart);
+            auto emptyOut = area / L"empty";
+            pack::read(empty, emptyOut, progress, {}, 0, {}, smart);
+            need(fs::is_directory(emptyOut) && fs::is_empty(emptyOut));
+        }
+        puts("Matched root, collision, partial, exact, mixed, renamed and empty layouts OK");
         auto bad = path / L"bad.zip";
         auto a = archive_write_new();
         auto e = archive_entry_new();

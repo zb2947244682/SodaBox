@@ -7,6 +7,9 @@ namespace pack {
 namespace {
 constexpr size_t limit = 200000;
 constexpr uint64_t maxBytes = 256ull << 30;
+bool sameName(const fs::path& a, const fs::path& b) {
+    return CompareStringOrdinal(a.c_str(), -1, b.c_str(), -1, TRUE) == CSTR_EQUAL;
+}
 struct Stage {
     fs::path dir;
     explicit Stage(const fs::path& parent) {
@@ -21,8 +24,18 @@ struct Stage {
         std::error_code ec;
         fs::remove_all(dir, ec);
     }
-    fs::path publish(const fs::path& target, bool folder) {
+    fs::path publish(const fs::path& target, bool folder, Layout layout = Layout::Preserve) {
         auto src = dir / L"content";
+        // Inspect the staged output so implicit folders and partial selections work too.
+        // Publish the child directly, keeping the same atomic no-overwrite rename.
+        if (folder && layout == Layout::AvoidDuplicateRoot) {
+            fs::directory_iterator it(src), end;
+            if (it != end && it->is_directory() && sameName(it->path().filename(), target.filename())) {
+                auto child = it->path();
+                if (++it == end)
+                    src = std::move(child);
+            }
+        }
         for (int i = 0; i < 10000; i++) {
             auto dest = target;
             if (i)
@@ -60,7 +73,7 @@ void ok(int code) {
         throw L"压缩包损坏、加密或格式不受支持";
 }
 } // namespace
-fs::path create(const vector<fs::path>& paths, fs::path target, Progress update) {
+fs::path create(const vector<fs::path>& paths, fs::path target, Progress update, Layout layout) {
     need(!paths.empty());
     // ISO9660 converts wide entry names through the thread locale.
     auto prev = _configthreadlocale(_ENABLE_PER_THREAD_LOCALE);
@@ -78,13 +91,15 @@ fs::path create(const vector<fs::path>& paths, fs::path target, Progress update)
         CharUpperBuffW(key.data(), DWORD(key.size()));
         if (!roots.insert(key).second)
             throw L"存在同名项目，请先移除重复项";
+        bool contents = layout == Layout::AvoidDuplicateRoot && paths.size() == 1 &&
+                        sameName(root.filename(), target.stem());
         auto add = [&](const fs::path& p) {
             update(0, 0);
             auto flags = GetFileAttributesW(p.c_str());
             if (flags == INVALID_FILE_ATTRIBUTES || (flags & FILE_ATTRIBUTE_REPARSE_POINT))
                 throw L"无法读取源文件或包含链接";
             bool folder = (flags & FILE_ATTRIBUTE_DIRECTORY) != 0;
-            auto name = p.lexically_relative(root.parent_path());
+            auto name = p.lexically_relative(contents && p != root ? root : root.parent_path());
             valid(name);
             if (!_wcsicmp(target.extension().c_str(), L".iso") && p.filename().native().size() > 103)
                 throw L"ISO 文件名不能超过 103 个字符，请缩短后重试";
@@ -95,9 +110,14 @@ fs::path create(const vector<fs::path>& paths, fs::path target, Progress update)
             files.emplace_back(p, Item{name, bytes, folder});
         };
         add(root);
-        if (fs::is_directory(root))
-            for (auto& e : fs::recursive_directory_iterator(root))
-                add(e.path());
+        if (fs::is_directory(root)) {
+            fs::recursive_directory_iterator it(root), end;
+            // Validate the root before traversing it. Keep its entry only if empty.
+            if (contents && it != end)
+                files.pop_back();
+            for (; it != end; ++it)
+                add(it->path());
+        }
     }
     Stage stage(target.parent_path());
     auto a = archive_write_new();
@@ -151,7 +171,7 @@ fs::path create(const vector<fs::path>& paths, fs::path target, Progress update)
     return stage.publish(target, false);
 }
 vector<Item> read(const fs::path& file, fs::path& target, Progress update, const vector<int>& selected,
-                  uint64_t expectedBytes, const wstring& password) {
+                  uint64_t expectedBytes, const wstring& password, Layout layout) {
     auto a = archive_read_new();
     need(a != nullptr);
     Finally release{[&] { archive_read_free(a); }};
@@ -178,7 +198,7 @@ vector<Item> read(const fs::path& file, fs::path& target, Progress update, const
         }
         auto result = lockedRead(file, base, update, selected, password, valid);
         if (stage)
-            target = stage->publish(target, true);
+            target = stage->publish(target, true, layout);
         return result;
     };
     if (!password.empty())
@@ -253,7 +273,7 @@ vector<Item> read(const fs::path& file, fs::path& target, Progress update, const
     ok(archive_read_close(a));
     update(done, expectedBytes);
     if (stage)
-        target = stage->publish(target, true);
+        target = stage->publish(target, true, layout);
     return items;
 }
 } // namespace pack

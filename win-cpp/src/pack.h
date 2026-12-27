@@ -7,9 +7,12 @@ struct Item {
     bool folder;
 };
 using Progress = std::function<void(uint64_t, uint64_t)>;
-fs::path create(const vector<fs::path>&, fs::path, Progress);
+// Drag-and-drop and game imports address entries by their exact archive path.
+enum class Layout { Preserve, AvoidDuplicateRoot };
+fs::path create(const vector<fs::path>&, fs::path, Progress, Layout = Layout::Preserve);
 vector<Item> read(const fs::path&, fs::path&, Progress, const vector<int>& selected = {},
-                  uint64_t expectedBytes = 0, const wstring& password = {});
+                  uint64_t expectedBytes = 0, const wstring& password = {},
+                  Layout layout = Layout::Preserve);
 struct PasswordRequired {};
 bool askPassword(HWND owner, wstring& value, bool retry);
 vector<Item> lockedRead(const fs::path&, const fs::path&, const Progress&, const vector<int>&,

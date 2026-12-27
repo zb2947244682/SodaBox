@@ -218,7 +218,7 @@ struct PackWindow final : ToolWindow {
                     }
                 };
                 if (file.empty())
-                    dest = pack::create(paths, dest, progress);
+                    dest = pack::create(paths, dest, progress, Layout::AvoidDuplicateRoot);
                 else {
                     modified = fs::last_write_time(file);
                     if (!listing && !scan && modified != expected)
@@ -230,7 +230,8 @@ struct PackWindow final : ToolWindow {
                         if (fs::last_write_time(file) != modified)
                             throw L"压缩包已更改，请重试";
                     }
-                    list = pack::read(file, dest, progress, selection, expectedBytes, password);
+                    list = pack::read(file, dest, progress, selection, expectedBytes, password,
+                                      drag >= 0 ? Layout::Preserve : Layout::AvoidDuplicateRoot);
                 }
             } catch (PasswordRequired&) {
                 prompt = true;

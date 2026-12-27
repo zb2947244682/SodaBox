@@ -53,7 +53,10 @@ class LibrarySavTest {
                 source.writeBytes(raw)
                 importLibrarySav(ctx, game, Uri.fromFile(source))
                 if (size in saveSizes) check(storage.load().contentEquals(raw))
-                else check(runCatching { storage.load() }.isFailure)
+                else {
+                    check(batteryType(size.toLong()) { error("unexpected ROM scan") } == "512 KiB · 不支持直接读取")
+                    check(runCatching { storage.load() }.exceptionOrNull() is SaveFailure)
+                }
                 check(folder.read(target, size).contentEquals(raw))
             }
             source.delete()

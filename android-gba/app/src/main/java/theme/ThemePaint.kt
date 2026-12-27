@@ -52,20 +52,6 @@ internal val LocalArt=staticCompositionLocalOf<ImageBitmap?> { null }
     }
 }
 
-@Composable internal fun ThemeEmblem(side:Int) {
-    val style=palette
-    Canvas(Modifier.size(side.dp)) {
-        val u=size.minDimension/8
-        run {
-            drawCircle(style.frame,u*3.8f)
-            drawCircle(style.trim,u*3.35f)
-            drawCircle(style.frame,u*3f)
-            drawLine(style.face,center-Offset(1.8f*u,0f),center+Offset(1.8f*u,0f),u)
-            drawLine(style.face,center-Offset(0f,1.8f*u),center+Offset(0f,1.8f*u),u)
-        }
-    }
-}
-
 @Composable internal fun Modifier.themeSurface(style:ResolvedTheme,fill:Color,pressed:Boolean=false):Modifier {
     if(style.finish=="flat") return background(fill)
     val images=LocalArtwork.current

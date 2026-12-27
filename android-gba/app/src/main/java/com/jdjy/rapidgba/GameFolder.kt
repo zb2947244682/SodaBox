@@ -130,7 +130,7 @@ internal fun batteryType(bytes: Long, tags: () -> Int): String = when (bytes) {
         4 -> "SRAM · 64 KiB"
         else -> "SRAM / Flash · 64 KiB"
     }
-    524288L -> "512 KiB"
+    524288L -> "512 KiB · 不支持直接读取"
     131072L -> "Flash · 128 KiB"
     131088L -> "Flash · 128 KiB + RTC"
     else -> "类型未确定"
@@ -292,8 +292,15 @@ internal class BatterySave(private val folder: GameFolder, private val name: Str
 
     fun importedAt(): Long? = folder.find("$name.imported")?.let(folder::modified)
 
-    private fun readDisk(uri: Uri): ByteArray = folder.read(uri, 131088).also {
-        if (it.size !in saveSizes) throw SaveFailure()
+    private fun readDisk(uri: Uri): ByteArray {
+        val data = try {
+            folder.read(uri, 131088)
+        } catch (_: IllegalArgumentException) {
+            // The bounded reader rejects oversized files before returning a buffer.
+            throw SaveFailure()
+        }
+        if (data.size !in saveSizes) throw SaveFailure()
+        return data
     }
 
     fun load(): ByteArray {

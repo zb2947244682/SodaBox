@@ -5,7 +5,7 @@
 | 目录 | 应用 | 在对应目录运行 |
 | --- | --- | --- |
 | [win-cpp](win-cpp/README.md) | Windows 汽水盒子 | `.\build.cmd core` |
-| [win-cpp](win-cpp/RapidGBA.md) | Windows 汽水游戏厅 | `.\build.cmd gba` |
+| [win-cpp](win-cpp/RapidGBA.md) | Windows 汽水游戏厅 | `.\build.cmd arcade` |
 | [android-gba](android-gba/README.md) | Android 汽水游戏厅（GBA、NDS、PSP、PS2、NES、SFC、PSX 和实验性 PS3） | `.\build.ps1` |
 | [android-core](android-core/README.md) | Android 汽水盒子 | `.\build.ps1` |
 
@@ -21,7 +21,7 @@ Windows 上的构建脚本统一使用系统 `%TEMP%` 存放一次性文件和�
 
 - Windows 11 x64 需要 Visual Studio 的 C++ 桌面开发工作负载、Windows 11 SDK、CMake、Ninja 和 Python 3。两个目标分别输出 `汽水盒子.exe`、`汽水游戏厅.exe`，各自同名的 `-说明.md` 会一并同步。汽水盒子单文件 EXE 已内嵌 7-Zip 解压组件及许可文本。
 - Android 使用 Android Studio JBR，设置 `JAVA_HOME` 和 `ANDROID_HOME`。准备 SDK 37、Build Tools 36.0.0、NDK 28.2.13676358 和 CMake 3.22.1。默认生成调试包，`.\build.ps1 -Variant Release` 生成发布包并签名，输出 `汽水盒子.apk`、`汽水游戏厅.apk` 到 `E:\Soda`。未签名包仍在各目录的 `app/build/outputs/apk`。
-- 汽水游戏厅通过 android-gba/ndscore 构建 NDS 核心。Android 还会使用 win-cpp 中的图标。Windows 投屏源码位于 `win-cpp/flash/upstream`。另见[联机服务](android-gba/relay/README.md)和[远程控制](win-cpp/remote/README.md)。
+- 汽水游戏厅通过 android-gba/ndscore 构建 NDS 核心。安卓盒子使用 Windows 的 `lite.ico`，两端游戏厅共用安卓的 `soda_pad.png`，详见[图标维护说明](win-cpp/icons/README.md)。Windows 投屏源码位于 `win-cpp/flash/upstream`。另见[联机服务](android-gba/relay/README.md)和[远程控制](win-cpp/remote/README.md)。
 
 ### Android 签名文件
 

@@ -57,7 +57,7 @@ private val colors @Composable get() = LocalGameColors.current ?: GameColors(tru
 private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }
     .filter { !it.isVirtual && it.pad() }.associate { it.identity() to it.name }
 
-@Composable internal fun MappingDialog(pad: Controller, close: () -> Unit, record: () -> Unit) {
+@Composable internal fun MappingDialog(pad: Controller, close: () -> Unit, record: (() -> Unit)? = null) {
     var pads by remember { mutableStateOf(devices()) }
     var device by remember { mutableStateOf(pads.keys.firstOrNull() ?: keyboard) }
     var pending by remember { mutableStateOf<String?>(null) }
@@ -71,11 +71,12 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
             device = next.keys.firstOrNull() ?: keyboard
             pending=null
             conflict=null
+            reset=false
         }
         pads=next
     }
     val actions = when(tab) {
-        0 -> pad.game.associateWith { it }
+        0 -> (if (pad.streaming && (!pad.television || pad.allowMenu)) pad.game + "菜单" else pad.game).associateWith { it }
         1 -> shortcuts.filterNot { pad.television && !pad.allowMenu && it=="菜单" }.associateWith {
             if(pad.layout.analog && it.endsWith(" 连发")) pad.game[if(it.startsWith("A")) 0 else 1]+" "+uiText("连发") else it
         }
@@ -153,12 +154,13 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
                                 val caption = if(same.size>1) "$label · ${same.keys.indexOf(id)+1}" else label
                                 Button(caption,selected=id==device) { device=id }
                             }
-                            ButtonRow {
+                            if (pad.streaming) Text("串流映射保存在接收设备，按手柄和平台分别记忆。")
+                            else ButtonRow {
                                 listOf("游戏键","快捷操作","按键宏","组合键").forEachIndexed { i,t ->
                                     Button(t,Modifier.weight(1f).fillMaxHeight(),tab==i) { tab=i }
                                 }
                             }
-                            if(tab==2) {
+                            if(tab==2 && record!=null) {
                                 Text("宏随游戏保存，可绑定已录制的宏。")
                                 Button("录制与管理宏",click=record)
                             }

@@ -45,6 +45,7 @@ class ScreenActivity: ComponentActivity() {
     private var system by mutableStateOf("")
     private var picture by mutableStateOf<Bitmap?>(null)
     private var options by mutableStateOf(false)
+    private var mapping by mutableStateOf(false)
     private var filters by mutableStateOf(false)
     private var showPad by mutableStateOf(false)
     private var mode by mutableIntStateOf(0)
@@ -120,7 +121,7 @@ class ScreenActivity: ComponentActivity() {
                     withContext(Dispatchers.Main) {
                         inputs.clear();current=Controls();physical=0;touchKeys=0
                         mode=getSharedPreferences("viewer",0).getInt(id,0).coerceIn(DisplayFilters.names.indices)
-                        pad=Controller(this@ScreenActivity,layout,Macros(getSharedPreferences("streamKeys",0),layout.gameMask).track).also { controller ->
+                        pad=Controller(this@ScreenActivity,layout,Macros(getSharedPreferences("streamKeys",0),layout.gameMask).track, streaming=true).also { controller ->
                             controller.television=tv
                             controller.output={ mask -> physical=mask;send() }
                             controller.shortcut={ name,down -> if(down && name=="菜单") menu() }
@@ -139,7 +140,7 @@ class ScreenActivity: ComponentActivity() {
                 socket=null;server=null
                 withContext(NonCancellable+Dispatchers.Main) {
                     pad?.clear();pad=null
-                    options=false;filters=false;picture=null;qr=null;system="";status=message
+                    options=false;mapping=false;filters=false;picture=null;qr=null;system="";status=message
                 }
             }
         }
@@ -212,6 +213,7 @@ class ScreenActivity: ComponentActivity() {
     @Composable private fun Screen() {
         BackHandler {
             when {
+                mapping -> mapping=false
                 filters -> filters=false
                 options -> options=false
                 system.isNotEmpty() -> menu()
@@ -292,12 +294,15 @@ class ScreenActivity: ComponentActivity() {
                     }
                 }
                 if(!tv && !options) MintButton("串流",Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(6.dp),fill=panel.copy(alpha=.75f)) { menu() }
-                if(filters) FilterPicker(mode,{filters=false}) {
+                if(mapping) pad?.let { controller ->
+                    MappingDialog(controller, close = { mapping=false })
+                } else if(filters) FilterPicker(mode,{filters=false}) {
                     mode=it
                     getSharedPreferences("viewer",0).edit().putInt(id,it).apply()
                 } else if(options) ConsoleDialog({options=false}) {
                     ConsolePanel {
                         TvButton("继续游戏",true) { options=false }
+                        TvButton("手柄映射") { mapping=true }
                         TvButton("滤镜 · "+DisplayFilters.names[mode]) { filters=true }
                         if (!tv) TvButton(if(showPad)"隐藏触控按键" else "显示触控按键") { showPad=!showPad;options=false }
                         TvButton("停止串流") { finish() }

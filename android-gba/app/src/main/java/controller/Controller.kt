@@ -77,10 +77,12 @@ internal val shortcuts = listOf("快读","快存","切换槽位","倍速","菜�
 internal fun reserved(code: Int) = code in listOf(KeyEvent.KEYCODE_BACK,KeyEvent.KEYCODE_POWER,
     KeyEvent.KEYCODE_HOME,KeyEvent.KEYCODE_VOLUME_UP,KeyEvent.KEYCODE_VOLUME_DOWN,KeyEvent.KEYCODE_UNKNOWN)
 
-internal class Controller(context: Context, val layout: PadLayout, val track: MacroTrack) {
+internal class Controller(context: Context, val layout: PadLayout, val track: MacroTrack, val streaming: Boolean = false) {
     val system = layout.id
     val game = layout.buttons
-    private val prefs = context.getSharedPreferences("input.$system",0)
+    // The receiver lives in :screen. Never write local-player preferences across processes.
+    private val local = context.getSharedPreferences("input.$system",0)
+    private val prefs = if (streaming) context.getSharedPreferences("stream.input.$system",0) else local
     private val profiles = mutableMapOf<String,Map<Int,String>>()
     private val legacy = context.getSharedPreferences(layout.legacyPrefs,0)
     var combos by mutableStateOf(readCombos())
@@ -125,7 +127,7 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
     fun defaults(id: String) = layout.defaults(id == keyboard)
 
     private fun stored(id: String): Map<Int,String> = profiles.getOrPut(id) {
-        val raw = prefs.getString(id,null)
+        val raw = prefs.getString(id,null) ?: if (streaming && !id.startsWith("rom.")) local.getString(id,null) else null
         if (raw == null) when {
             id.startsWith("rom.") -> emptyMap()
             id == keyboard -> layout.readKeyboard(legacy)
@@ -139,6 +141,7 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
     private fun macroKey(id: String) = "rom.${track.scope}.$id"
     fun bindings(id: String): Map<Int,String> {
         val base = stored(id)
+        if (streaming) return base.filterValues { it in game || it=="菜单" && (!television || allowMenu) }
         val overrides = stored(macroKey(id))
         return if (overrides.isEmpty()) base else base + overrides.filterValues { action ->
             track.items.any { "macro."+it.uid == action }

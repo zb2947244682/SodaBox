@@ -18,6 +18,8 @@ class ControllerTest {
 
     @After fun cleanup() {
         for (system in listOf("gba","nds")) {
+            ctx.getSharedPreferences("stream.input.$system",0).edit()
+                .remove(id).remove(id+"other").remove("rom.$file.$id").apply()
             val prefs=ctx.getSharedPreferences("input.$system",0)
             prefs.edit().remove(id).remove("rom.$file.$id").apply()
         }
@@ -47,6 +49,27 @@ class ControllerTest {
         Assert.assertTrue(controller.dispatch(id,2,KeyEvent.KEYCODE_DPAD_UP,true))
         Assert.assertTrue(controller.dispatch(id,2,a,true))
         controller.clear()
+    }
+
+    @Test fun streamProfilesFollowReceiverDeviceAndSystem() {
+        fun receiver(layout: PadLayout) = Controller(ctx,layout,track,streaming=true).apply { television=true }
+        pad().bind(id,x,"B")
+        val gba=receiver(PadLayout.GBA)
+        check(gba.bindings(id)[x]=="B")
+        gba.bind(id,x,"A")
+        receiver(PadLayout.NDS).bind(id,x,"Start")
+        val reconnected=receiver(PadLayout.GBA)
+        var mask=0
+        reconnected.output={ mask=it }
+        check(reconnected.dispatch(id,51,x,true) && mask==1)
+        check(reconnected.dispatch(id,51,x,false) && mask==0)
+        check(reconnected.dispatch(id,83,x,true) && mask==1)
+        check(x !in reconnected.bindings(id+"other"))
+        check(receiver(PadLayout.NDS).bindings(id)[x]=="Start")
+        check(pad().bindings(id)[x]=="B")
+        gba.reset(id)
+        check(x !in receiver(PadLayout.GBA).bindings(id))
+        check(receiver(PadLayout.NDS).bindings(id)[x]=="Start")
     }
 
     @Test fun defaultsAndIsolation() {

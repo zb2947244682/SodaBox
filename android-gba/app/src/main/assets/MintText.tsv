@@ -122,3 +122,4 @@ CRT 暗角	CRT vignette	ブラウン管
 可以锁屏或切到后台。返回本机游戏时会断开串流，存档保留在本机。	You can lock the screen or switch apps. Returning to the game ends streaming. Saves stay here.	画面ロックやアプリ切替が可能です。ゲームに戻ると配信が停止します。セーブはこの端末に残ります。
 允许手柄控制游戏厅 · 开	Gamepad navigation · On	パッドでメニュー操作 · オン
 允许手柄控制游戏厅 · 关	Gamepad navigation · Off	パッドでメニュー操作 · オフ
+串流映射保存在接收设备，按手柄和平台分别记忆。	Stream bindings are saved on this device for each gamepad and platform.	配信の設定は受信端末にパッドと機種ごとに保存されます。

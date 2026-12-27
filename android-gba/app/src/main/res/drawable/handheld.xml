@@ -1,2 +1,1 @@
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/soda_can" android:inset="19%"/>
+<bitmap xmlns:android="http://schemas.android.com/apk/res/android" android:src="@drawable/soda_layer" android:gravity="fill" android:filter="true"/>

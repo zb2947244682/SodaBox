@@ -26,14 +26,14 @@ class LibrarySavTest {
         val root = Docs.buildDocumentUriUsingTree(tree, "games")
         val base = "Import-" + UUID.randomUUID()
         val name = "$base.gba"
-        val rom = ctx.cacheDir.resolve("game.gba").readBytes()
+        val rom = ByteArray(524288)
         val uri = requireNotNull(Docs.createDocument(resolver, root, "application/octet-stream", name))
         val game = Cartridge(uri, name, rom.size.toLong())
         try {
             resolver.openOutputStream(uri)!!.use { it.write(rom) }
             val folder = GameFolder(resolver, uri, base)
-            val storage = BatterySave(folder, "$base.sav", rom)
-            val original = ctx.cacheDir.resolve("good").readBytes()
+            val storage = BatterySave(folder, "$base.sav")
+            val original = ByteArray(32768) { 17 }
             folder.writeState("$base.sav", original)
             folder.writeState("$base.auto.state", byteArrayOf(1))
             val source = ctx.cacheDir.resolve("名字不匹配.dat")
@@ -48,28 +48,13 @@ class LibrarySavTest {
             check(children(resolver, tree, Docs.getDocumentId(folder.parent)).any {
                 it.first.name.endsWith(".sav.bak") && folder.read(it.first.uri).contentEquals(original)
             })
-            val old = ctx.cacheDir.resolve("333")
-            importLibrarySav(ctx, game, Uri.fromFile(old))
-            val raw = storage.load()
-            check(raw.size == 32768 && old.readBytes().contentEquals(raw))
-            val upgraded = MineralDiary.prepare(rom, raw)
-            CartridgeSaves(rom).verify(upgraded)
-            storage.save(upgraded)
-            check(storage.load().contentEquals(upgraded))
-            check(children(resolver, tree, Docs.getDocumentId(folder.parent)).any {
-                it.first.name.startsWith("$base.sram-") && folder.read(it.first.uri).contentEquals(raw)
-            })
-            check(runCatching { storage.save(ctx.cacheDir.resolve("bad").readBytes()) }.isFailure)
-            check(folder.read(target).contentEquals(upgraded))
-            importLibrarySav(ctx, game, Uri.fromFile(old))
-            check(runCatching { storage.save(upgraded) }.isFailure)
-            check(folder.read(target).contentEquals(raw))
-            repeat(2) {
-                importLibrarySav(ctx, game, Uri.fromFile(old))
-                val sourceData = storage.load()
-                check(sourceData.contentEquals(raw))
-                storage.save(storage.profile.prepare(sourceData))
-                check(storage.load().contentEquals(upgraded))
+            for (size in listOf(32768, 131072, 524288)) {
+                val raw = ByteArray(size) { if (it < 32768) it.toByte() else -1 }
+                source.writeBytes(raw)
+                importLibrarySav(ctx, game, Uri.fromFile(source))
+                if (size in saveSizes) check(storage.load().contentEquals(raw))
+                else check(runCatching { storage.load() }.isFailure)
+                check(folder.read(target, size).contentEquals(raw))
             }
             source.delete()
         } finally {

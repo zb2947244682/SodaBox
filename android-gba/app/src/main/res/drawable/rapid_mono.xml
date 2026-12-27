@@ -1,3 +1,5 @@
-<inset xmlns:android="http://schemas.android.com/apk/res/android"
-    android:drawable="@drawable/rapid_notification"
-    android:inset="23.5%" />
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="100" android:viewportHeight="100">
+    <group android:scaleX=".58" android:scaleY=".58" android:translateX="21" android:translateY="22">
+        <path android:fillColor="#FFFFFF" android:fillType="evenOdd" android:pathData="M10 70 C14 50 21 36 34 40 C45 44 54 44 66 40 C80 36 87 51 90 70 C94 91 85 94 74 87 C65 80 61 77 50 77 C39 77 35 80 26 87 C15 94 6 91 10 70Z M20 56h7v-7h7v7h7v7h-7v7h-7v-7h-7Z M57 64a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M68 56a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M49 14a9 9 0 1 0 18 0a9 9 0 1 0 -18 0 M42 27a5 5 0 1 0 10 0a5 5 0 1 0 -10 0 M52 36a3 3 0 1 0 6 0a3 3 0 1 0 -6 0"/>
+    </group>
+</vector>

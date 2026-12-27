@@ -83,8 +83,8 @@ internal fun importLibrarySav(context: Context, game: Cartridge, source: Uri, st
             if (backup == null) folder.remove(target) else copy(backup, target)
         }
         if (state) return "已导入即时存档 · $name"
-        return if (backup != null || pending != null) "已导入 SAV 并备份原存档，启动游戏时自动转换"
-        else "已导入 SAV，启动游戏时自动转换"
+        return if (backup != null || pending != null) "已导入 SAV 并备份原存档"
+        else "已导入 SAV"
     } finally {
         spool.delete()
     }

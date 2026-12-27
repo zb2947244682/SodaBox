@@ -86,10 +86,10 @@ class TvTransferTest {
             transfer(LanPayload("litegba", name, rom.size.toLong(), hash, bytes.toByteArray()) { rom.inputStream() })
             val game = tvGames(tree, null) { scanFolder(resolver, it) }.received.single { it.name == name }
             val folder = GameFolder(resolver, game.uri, base)
-            check(BatterySave(folder, "$base.sav", rom).load().contentEquals(battery))
+            check(BatterySave(folder, "$base.sav").load().contentEquals(battery))
             check(InstantSlots(folder, base).read(3)!!.contentEquals(state))
             val saves = outgoing(ctx, SendRequest(SendKind.SAVES, game))
-            BatterySave(folder, "$base.sav", rom).save(ByteArray(32768) { 17 })
+            BatterySave(folder, "$base.sav").save(ByteArray(32768) { 17 })
             var asked = false
             // A rejected import must leave the local battery untouched.
             TvReceiver(ip).use { tv ->
@@ -99,13 +99,13 @@ class TvTransferTest {
                     val result = runCatching { receiveRom(resolver, tree, tv.awaitOffer(), confirmSaves = { false }) }
                     check(result.exceptionOrNull() is ReceiveFailure)
                     check(job.await().isFailure)
-                    check(BatterySave(folder, "$base.sav", rom).load().all { it == 17.toByte() })
+                    check(BatterySave(folder, "$base.sav").load().all { it == 17.toByte() })
                 }
             }
             check(Docs.deleteDocument(resolver, game.uri))
             transfer(saves) { asked = true; true }
             check(children(resolver, tree, "games").none { it.first.name == name })
-            check(asked && BatterySave(folder, "$base.sav", rom).load().contentEquals(battery))
+            check(asked && BatterySave(folder, "$base.sav").load().contentEquals(battery))
         } finally {
             for ((entry, dir) in children(resolver, tree, "games").filter { it.first.name in setOf(base, name) }) {
                 if (dir) children(resolver, tree, Docs.getDocumentId(entry.uri)).forEach {

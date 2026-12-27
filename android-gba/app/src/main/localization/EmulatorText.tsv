@@ -1127,7 +1127,6 @@ melonDS 1.1 · GPL v3\n使用自带的开源启动环境。请仅使用有权使
 暂无游戏内存档	No in-game save	ゲーム内セーブなし
 无法读取存档信息	Cannot read save info	セーブ情報を取得できません
 类型未确定	Unknown type	形式不明
-日记已升级至 128 KiB，原档已备份	Save upgraded to 128 KiB · Original backed up	128 KiB に変換し、元データをバックアップしました
 完全清空现有ROM	Remove existing ROM and data	既存のROMとデータをすべて削除
 清空并导入	Clear and import	削除して取込
 只覆盖同名文件，保留其他本地数据。	Replace matching files only. Keep other local data.	同名のファイルのみ上書きし、他のデータは保持します。
@@ -1175,11 +1174,6 @@ melonDS 1.1 · GPL v3\n使用自带的开源启动环境。请仅使用有权使
 系统文件选择器不可用	System file picker unavailable	ファイル選択画面を開けません
 正在导入 SAV…	Importing SAV…	SAV を取り込み中…
 导入 SAV 失败，请检查文件、游戏目录权限和剩余空间。	SAV import failed. Check the file, folder permissions and free space.	SAV を取り込めません。ファイル、フォルダの権限と空き容量をご確認ください。
-已导入 SAV 并备份原存档，启动游戏时自动转换	SAV imported and previous save backed up. Conversion runs at launch if needed.	元のデータをバックアップし、SAV を取り込みました。必要に応じて起動時に変換します。
-已导入 SAV，启动游戏时自动转换	SAV imported. Conversion runs at launch if needed.	SAV を取り込みました。必要に応じて起動時に変換します。
-自动备份原存档，启动游戏时再检查和转换	Backs up the old save. Checks and converts on launch.	元のデータをバックアップし、起動時に確認・変換します
-日记格式或校验不匹配，未改写存档	Diary format or checksum mismatch. Save left unchanged.	日記の形式またはチェックサムが一致しないため、上書きしませんでした
-已备份旧即时档并按 Flash 读取，请在游戏内写日记	Old state backed up and loaded with Flash. Save in the in-game diary.	以前のステートをバックアップし、Flash で読み込みました。ゲーム内で日記を書いてください
 存档与当前游戏不兼容，未改写存档	Incompatible save. File left unchanged.	セーブデータに互換性がないため、上書きしませんでした。
 横屏遥控操作，显示已授权目录和电视接收的游戏	Play games from your folder and TV transfers with a remote.	許可済みフォルダとテレビで受信したゲームをリモコンで操作
 管理	Manage	管理
@@ -1363,3 +1357,5 @@ B 连发	Turbo B	B 連射
 切换为单列	Switch to list	リスト表示に切替
 无法撤销	This cannot be undone.	この操作は取り消せません。
 删除失败，请检查文件和目录权限	Deletion failed. Check the file and folder permissions.	削除失敗。ファイルとフォルダーの権限を確認してください。
+已导入 SAV 并备份原存档	SAV imported and original backed up	元のセーブをバックアップして SAV を読み込みました
+已导入 SAV	SAV imported	SAV を読み込みました

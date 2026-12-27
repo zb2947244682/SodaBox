@@ -123,9 +123,8 @@ private val glyphs = mapOf(
 @Composable
 internal fun MintIcon(id:String, tint:Color=ink, side:Int=20) {
     if(com.jdjy.theme.Art(id,Modifier.size(side.dp))) return
-    if(id=="pet" && !palette.pixel) { ThemeEmblem(side); return }
     if(id=="pet") {
-        Image(androidx.compose.ui.res.painterResource(R.drawable.soda_can),null,Modifier.size(side.dp))
+        Image(androidx.compose.ui.res.painterResource(R.drawable.soda_pad),null,Modifier.size(side.dp))
         return
     }
     if(!palette.pixel) { ThemeIcon(id,tint,side); return }

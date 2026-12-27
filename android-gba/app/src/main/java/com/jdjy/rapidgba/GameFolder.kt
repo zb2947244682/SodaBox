@@ -286,79 +286,41 @@ internal class GameFolder(private val resolver: ContentResolver, private val rom
 
 internal data class RecordingStart(val movie: String, val uri: Uri)
 
-internal class BatterySave(private val folder: GameFolder, private val name: String, rom: ByteArray) {
-    val profile = CartridgeSaves(rom)
-    private var backedUp = false
+internal class BatterySave(private val folder: GameFolder, private val name: String) {
     private val pendingName = name.removeSuffix(".sav") + ".pending.sav"
-
-    private val expandedFlash = rom.size == GBA_ROM_LIMIT && Engine.mediaTags(rom) == 1
-    private var padded = false
     private var loaded: ByteArray? = null
 
-    private fun readDisk(uri: Uri): ByteArray {
-        val bytes=folder.read(uri, if(expandedFlash) 524288 else 131088)
-        if(bytes.size!=524288) return bytes
-        require(expandedFlash && (131072 until bytes.size).all { bytes[it]==(-1).toByte() }) {
-            "存档包含无法识别的扩展数据，未改写存档"
-        }
-        padded=true
-        return bytes.copyOf(131072)
-    }
-
-    private fun onDisk(bytes:ByteArray):ByteArray {
-        if(!padded) return bytes
-        require(bytes.size==131072 || bytes.size==131088)
-        return ByteArray(524288){ -1 }.also { bytes.copyInto(it,endIndex=131072) }
-    }
-
-    fun load(): ByteArray = readBattery().also { loaded = it }
-
-    // A raw library import must be offered to the cartridge before resuming any older state.
     fun importedAt(): Long? = folder.find("$name.imported")?.let(folder::modified)
 
-    private fun readBattery(): ByteArray {
+    private fun readDisk(uri: Uri): ByteArray = folder.read(uri, 131088).also {
+        if (it.size !in saveSizes) throw SaveFailure()
+    }
+
+    fun load(): ByteArray {
         val pending = folder.find(pendingName)
         val target = folder.find(name)
-        val current = target?.let { readDisk(it) }
-        if (pending != null) {
-            val recovery = readDisk(pending)
-            if (current == null || current.size !in saveSizes) {
-                require(recovery.size in saveSizes)
-                profile.prepare(recovery)
-                if (current != null && profile.protectedLayout)
-                    SaveBackup.backup(folder, name.removeSuffix(".sav"), current)
-                folder.writeState(name, onDisk(recovery))
-                folder.remove(pending)
-                return recovery
-            }
-            profile.prepare(current)
-            if (profile.protectedLayout && !current.contentEquals(recovery))
-                SaveBackup.backup(folder, name.removeSuffix(".sav"), recovery)
-            folder.remove(pending)
+        // Recover an interrupted write only when no primary file exists.
+        val bytes = when {
+            target != null -> readDisk(target)
+            pending != null -> readDisk(pending).also { folder.writeState(name, it) }
+            else -> byteArrayOf()
         }
-        if (current == null) return byteArrayOf()
-        require(current.size in saveSizes) { "不支持的游戏内存档大小" }
-        return current
+        if (pending != null) folder.remove(pending)
+        loaded = bytes
+        return bytes
     }
 
     fun save(data: ByteArray) {
         require(data.size in saveSizes)
-        if (profile.protectedLayout || padded) {
-            if (!profile.complete(data)) throw SaveFailure()
-            // A receiver or a second session may have replaced the save since this core opened.
-            val previous = loaded ?: throw SaveFailure()
-            val current = folder.find(name)?.let { readDisk(it) }
+        // A receiver or another session may have replaced the file since launch.
+        loaded?.let { previous ->
+            val current = folder.find(name)?.let(::readDisk)
             if (current == null && previous.isNotEmpty() ||
                 current != null && !current.contentEquals(previous)) throw SaveFailure()
-            if (!backedUp && previous.isNotEmpty()) {
-                SaveBackup.backup(folder, name.removeSuffix(".sav"), onDisk(previous))
-                backedUp = true
-            }
         }
-        val disk=onDisk(data)
-        folder.writeState(pendingName, disk)
-        folder.writeState(name, disk)
-        loaded = if(padded) data.copyOf(131072) else data
+        folder.writeState(pendingName, data)
+        folder.writeState(name, data)
+        loaded = data
         folder.find(pendingName)?.let { folder.remove(it) }
     }
 }

@@ -27,7 +27,6 @@ struct Player {
     struct Player *peer;
     bool host;
     bool flash1m;
-    bool forceFlash;
     unsigned mediaTags;
     unsigned busyTicks;
     struct mCore *c;
@@ -66,7 +65,7 @@ JNIEXPORT jint JNICALL JNI(mediaTags)(JNIEnv *e, jobject obj, jbyteArray rom) {
     return tags;
 }
 
-JNIEXPORT jlong JNICALL JNI(openCore)(JNIEnv *e, jobject obj, jbyteArray rom, jbyteArray save, jboolean forceFlash, jboolean expectSram) {
+JNIEXPORT jlong JNICALL JNI(open)(JNIEnv *e, jobject obj, jbyteArray rom, jbyteArray save) {
     int n = (*e)->GetArrayLength(e, rom);
     if (n < 192 || (n > 33554432 && n != 67108864) || (*e)->GetArrayLength(e, save) > 131088)
         return 0;
@@ -104,18 +103,14 @@ JNIEXPORT jlong JNICALL JNI(openCore)(JNIEnv *e, jobject obj, jbyteArray rom, jb
     c->reset(c);
     // A verified patched cartridge may share the original SRAM game's ID.
     struct GBA *gba = c->board;
-    if (forceFlash)
-        GBASavedataForceType(&gba->memory.savedata, SAVEDATA_FLASH1M);
     if (!gbaCheckMedia(c, f, (*e)->GetArrayLength(e, save))) {
         JNI(close)(e, obj, (jlong)(intptr_t)p);
         return 0;
     }
     p->flash1m = gba->memory.savedata.type == SAVEDATA_FLASH1M;
-    p->forceFlash = forceFlash;
     // Prefer database overrides. Otherwise bind an unambiguous SDK signature once
     // per open, even when the save is still blank and no chip access has occurred.
-    if (expectSram) p->mediaTags = 4;
-    else if (gba->memory.savedata.type == SAVEDATA_AUTODETECT)
+    if (gba->memory.savedata.type == SAVEDATA_AUTODETECT)
         p->mediaTags = gbaMediaTags((const uint8_t *)gba->memory.rom, gba->memory.romSize);
     return (jlong)(intptr_t)p;
 fail:
@@ -227,33 +222,6 @@ JNIEXPORT jbyteArray JNICALL JNI(dump)(JNIEnv *e, jobject obj, jlong h, jboolean
         p->save->unmap(p->save, ptr, n);
     return result;
 }
-// Manual recovery only. Never let mGBA deserialize SRAM into a Flash board.
-// Accept only the adapter-approved ROM and this core's idle SRAM serialization.
-JNIEXPORT jbyteArray JNICALL JNI(idleFlashCopy)(JNIEnv *e, jobject obj, jlong h, jbyteArray source, jint expectedCrc) {
-    struct Player *p = (void *)(intptr_t)h;
-    const struct GBA *gba = p->c->board;
-    if (!p->forceFlash || gba->romCrc32 != (uint32_t)expectedCrc || !source ||
-        gba->memory.savedata.type != SAVEDATA_FLASH1M ||
-        p->c->stateSize(p->c) != sizeof(struct GBASerializedState) ||
-        (*e)->GetArrayLength(e, source) != sizeof(struct GBASerializedState))
-        return NULL;
-    struct GBASerializedState *s = malloc(sizeof(*s));
-    if (!s) return NULL;
-    (*e)->GetByteArrayRegion(e, source, 0, sizeof(*s), (jbyte *)s);
-    jbyteArray result = NULL;
-    if (!(*e)->ExceptionCheck(e) && s->versionMagic == GBASavestateMagic + GBASavestateVersion &&
-        s->romCrc32 == gba->romCrc32 && s->savedata.type == SAVEDATA_SRAM) {
-        static const uint8_t idle[sizeof(s->savedata)] = { SAVEDATA_SRAM };
-        if (!memcmp(&s->savedata, idle, sizeof(idle))) {
-            s->savedata.type = SAVEDATA_FLASH1M;
-            result = (*e)->NewByteArray(e, sizeof(*s));
-            if (result) (*e)->SetByteArrayRegion(e, result, 0, sizeof(*s), (const jbyte *)s);
-        }
-    }
-    free(s);
-    return result;
-}
-
 static bool stateMediaMatches(const struct Player *p, const struct GBASerializedState *s) {
     const struct GBA *gba = p->c->board;
     const uint8_t type = s->savedata.type;
@@ -292,8 +260,6 @@ JNIEXPORT jboolean JNICALL JNI(restore)(JNIEnv *e, jobject obj, jlong h, jbyteAr
     // mGBA otherwise only warns about a mismatched ROM CRC.
     const struct GBASerializedState *snapshot = (const void *)ptr;
     bool compatible = stateMediaMatches(p, snapshot) && gbaCompatibleState(c, ptr);
-    if (p->forceFlash)
-        compatible = compatible && snapshot->versionMagic == GBASavestateMagic + GBASavestateVersion;
     bool ok = compatible && c->loadState(c, ptr);
     if (ok && extra) memcpy((uint8_t *)gba->memory.wram + SIZE_WORKING_RAM,
                             ptr + c->stateSize(c), extra);

@@ -37,13 +37,7 @@ internal object Engine {
     }
 
     external fun mediaTags(rom: ByteArray): Int
-    private external fun openCore(rom: ByteArray, save: ByteArray, forceFlash: Boolean, expectSram: Boolean): Long
-    fun open(rom: ByteArray, save: ByteArray): Long {
-        val profile = CartridgeSaves(rom)
-        return openCore(rom, profile.prepare(save), profile.hardware == SaveHardware.FLASH_1M,
-            profile.hardware == SaveHardware.SRAM)
-    }
-
+    external fun open(rom: ByteArray, save: ByteArray): Long
     external fun close(h: Long)
     external fun connect(h: Long, peer: Long, host: Boolean, epoch: Long, wireless: Boolean): Boolean
     external fun checksum(h: Long, full: Boolean): Int
@@ -61,7 +55,6 @@ internal object Engine {
 
     external fun dump(h: Long, instant: Boolean): ByteArray?
 
-    external fun idleFlashCopy(h: Long, source: ByteArray, expectedCrc: Int): ByteArray?
     external fun restore(h: Long, state: ByteArray?): Boolean
 }
 
@@ -397,23 +390,15 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                     val base = gameBase(name)
                     title = base
                     val folder = GameFolder(ctx.contentResolver, file, base)
-                    val sav = BatterySave(folder, "$base.sav", bytes)
+                    val sav = BatterySave(folder, "$base.sav")
                     val slots = InstantSlots(folder, base)
                     val migration = runCatching { slots.scan() }
                     occupied = migration.getOrDefault(emptySet())
-                    val profile = sav.profile
-                    val original = sav.load()
                     var importedSave = false
-                    var last = profile.prepare(original)
-                    val upgraded = last !== original
-                    if (upgraded) {
-                        profile.verify(last)
-                        sav.save(last)
-                    }
+                    var last = sav.load()
                     // A later auto-detection by the core must not silently resize a
                     // pre-existing, unidentified save.
                     val expectedSize = last.size
-                    val protectedLayout = profile.protectedLayout
                     val writer = BatteryWriter(last) { snapshot ->
                         if (expectedSize != 0 && snapshot.size != expectedSize &&
                             !(expectedSize == 131072 && snapshot.size == 131088)) throw SaveFailure()
@@ -447,11 +432,10 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                             "MP4 已保存到游戏同名文件夹"
                         }.getOrElse { "录像导出失败，请检查目录权限和可用空间" }
                     }
-                    val autoRead = !upgraded && link == null && prefs.getBoolean("autoReadState", true) &&
-                        (!protectedLayout || last.isNotEmpty() && !profile.empty(last))
+                    val autoRead = link == null && prefs.getBoolean("autoReadState", true)
                     val candidates = if (autoRead && occupied.isNotEmpty())
                         runCatching {
-                            val after = if (protectedLayout) folder.find("$base.sav")?.let(folder::modified) else sav.importedAt()
+                            val after = sav.importedAt()
                             slots.recent(includeAuto = true, after = after)
                         }.getOrDefault(emptySequence())
                     else emptySequence()
@@ -461,14 +445,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                     } else null
                     var h = resumed?.first ?: 0L
                     var speaker: AudioTrack? = null
-                    fun battery(): ByteArray? {
-                        val image = if (link != null) link.save() else Engine.dump(h, false)
-                        if (protectedLayout && image == null) throw SaveFailure()
-                        // No game save has been created yet. Do not persist an erased chip.
-                        if (protectedLayout && profile.empty(image!!) &&
-                            (last.isEmpty() || profile.empty(last))) return null
-                        return image
-                    }
+                    fun battery(): ByteArray? = if (link != null) link.save() else Engine.dump(h, false)
                     fun flush(force: Boolean = false) {
                         last = writer.flush(battery(), force)
                     }
@@ -488,7 +465,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                         if (link != null) {
                             if (last.isNotEmpty()) folder.writeState("$base.before-link.sav", last)
                             msg = "正在连接…"
-                            if (!upgraded) link.snapshots = slots::recent
+                            link.snapshots = slots::recent
                             if (link.host) link.roomPayload = gamePayload(name, bytes, folder,
                                 if (link.online && !link.shareSaves) SendKind.ROM else SendKind.BOTH)
                             link.start(bytes, last) {
@@ -527,8 +504,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                             .apply()
                         var phase = 0
                         ready = true
-                        msg = if (upgraded) com.jdjy.feedback.DIARY_UPGRADE_HINT
-                        else if (link != null && link.resumedSlot != 0) "联机已读取槽位 ${link.resumedSlot}"
+                        msg = if (link != null && link.resumedSlot != 0) "联机已读取槽位 ${link.resumedSlot}"
                         else if (resumed?.second == AUTO_SLOT) "已自动读取 · 离开时的进度"
                         else if (resumed != null && resumed.second > 0) "已自动读取 · 槽位 ${resumed.second}"
                         else if (migration.isFailure) "即时存档扫描失败，请检查目录写入权限"
@@ -667,18 +643,12 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                                             } else {
                                                 occupied = occupied + number
                                                 filterFrames.reset()
-                                                val copy = profile.recoverState(h, state)
-                                                if (copy != null) {
-                                                    SaveBackup.backup(folder, "$base.slot-$number", state)
-                                                    flush()
-                                                }
-                                                if (Engine.restore(h, copy ?: state)) {
+                                                if (Engine.restore(h, state)) {
                                                     output?.reset()
                                                     tools.history.clear()
                                                     tools.matches = null
                                                     leave.changed()
-                                                    if (copy != null) "已备份旧即时档并按 Flash 读取，请在游戏内写日记"
-                                                    else if (number == AUTO_SLOT) "已读取 · 离开时的进度" else "已读取 · 槽位 $number"
+                                                    if (number == AUTO_SLOT) "已读取 · 离开时的进度" else "已读取 · 槽位 $number"
                                                 }
                                                 else "即时存档不兼容"
                                             }
@@ -828,11 +798,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                             val periodic = SystemClock.elapsedRealtime() - saved > 2000
                             val due = if (link == null) Engine.batteryDue(h, periodic) else periodic
                             if (due) {
-                                writer.offer {
-                                    val next = battery()
-                                    // An intermediate sector is not a completed game save. Retry after settling.
-                                    if (protectedLayout && next != null && !profile.complete(next)) null else next
-                                }
+                                writer.offer { battery() }
                                 saved = SystemClock.elapsedRealtime()
                             }
                             next += 16742706L

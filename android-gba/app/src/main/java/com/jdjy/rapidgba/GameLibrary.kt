@@ -1437,6 +1437,7 @@ internal fun SettingRow(title: String, description: String, checked: Boolean? = 
         .mintClick(palette.raised, role=if(checked==null) Role.Button else Role.Switch, action=onClick)
         .padding(horizontal=12.dp, vertical=9.dp),
         verticalAlignment=Alignment.CenterVertically, horizontalArrangement=Arrangement.spacedBy(10.dp)) {
+        com.jdjy.theme.ActionMark(title,26,"settings")
         Column(Modifier.weight(1f), verticalArrangement=Arrangement.spacedBy(2.dp)) {
             Label(title,16,ink,true)
             Label(description,13,sub)
@@ -1445,7 +1446,7 @@ internal fun SettingRow(title: String, description: String, checked: Boolean? = 
         else Box(Modifier.size(44.dp,26.dp).background(if(checked) mint else panel,square)
             .border(2.dp,palette.edge,square).padding(5.dp),
             contentAlignment=if(checked) Alignment.CenterEnd else Alignment.CenterStart) {
-            Box(Modifier.size(16.dp).background(if(checked) deep else sub))
+            if(!com.jdjy.theme.Art(if(checked)"check" else "close",Modifier.size(16.dp))) Box(Modifier.size(16.dp).background(if(checked) deep else sub))
         }
     }
 }
@@ -1550,8 +1551,9 @@ internal fun AppearanceSelector() {
     Label("深色模式", 16, ink, true)
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Appearance.entries.forEach { option ->
-            Box(Modifier.weight(1f).background(
-                if (mode == option) palette.primary else palette.raised, RoundedCornerShape(12.dp))
+            val fill=if(mode==option) palette.primary else palette.raised
+            Box(Modifier.weight(1f).then(if(palette.artPath!=null) Modifier.plate(fill)
+                else Modifier.background(fill,RoundedCornerShape(12.dp)))
                 .selectable(mode == option, role = Role.RadioButton) { change(option) }
                 .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
                 Label(option.title, 14, if (mode == option) palette.onPrimary else ink, true)

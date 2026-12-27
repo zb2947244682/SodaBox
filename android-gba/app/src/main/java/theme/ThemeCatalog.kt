@@ -83,9 +83,12 @@ internal class ResolvedTheme(val spec:ThemeSpec,val dark:Boolean,window:ThemeWin
     val depth=number("depth",3,6)
     val ring=number("ring",if(window.tv) 4 else 3,6).coerceAtLeast(2)
     val outset=number("outset",6,16)
+    val displayFont=tokens["displayFont"]
     val pixelFont=tokens["font"]!="system"
     val finish=tokens["finish"]?.takeIf { it in setOf("metal","prism") } ?: "flat"
     val pixel=finish=="flat"
+    val artAliases=tokens.filterKeys { it.startsWith("icon.") }.mapKeys { it.key.removePrefix("icon.") }
+    val artPath=if(tokens["art"]=="art") "themes/${spec.folder}/art" else null
     val wallpaper=tokens["wallpaper"]?.takeIf { it.matches(Regex("[a-z0-9_-]+\\.webp")) }
         ?.let { "themes/${spec.folder}/$it" }
     val opacity=number("opacity",if(dark) 16 else 12,65)/100f

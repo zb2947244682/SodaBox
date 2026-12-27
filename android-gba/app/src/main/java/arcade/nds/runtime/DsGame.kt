@@ -323,6 +323,7 @@ internal fun DsGame(
         fun box(rect: Rect) = Modifier.offset { IntOffset(rect.left.roundToInt(),rect.top.roundToInt()) }
             .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
         val style=com.jdjy.rapidgba.palette
+        val lcd=LocalArtwork.current["frame_lcd"]
         Canvas(Modifier.fillMaxSize().themeShell(style).pointerInteropFilter { e ->
             if(s.menu=="布局"){
                 val pt=Offset(e.x,e.y)
@@ -373,8 +374,12 @@ internal fun DsGame(
                 if (skin?.framed!=false && (!g.joined || index == 0)) {
                     val frame = if (g.joined) Rect(g.top.topLeft,g.bottom.bottomRight) else r
                     val border = frame.inflate(if(style.pixel) 1.2f*u else minOf(1.2f*u,style.outset.dp.toPx()))
+                    if(lcd!=null) drawImage(lcd,dstOffset=IntOffset(border.left.roundToInt(),border.top.roundToInt()),
+                        dstSize=IntSize(border.width.roundToInt(),border.height.roundToInt()))
+                    else {
                     drawRoundRect(style.frame,border.topLeft,border.size,CornerRadius(1.2f*u))
                     drawRoundRect(style.trim,border.topLeft,border.size,CornerRadius(1.2f*u),style=Stroke(.18f*u))
+                    }
                 }
                 drawRect(Color.Black,r.topLeft,r.size)
                 if (s.frame > 0) {

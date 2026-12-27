@@ -37,6 +37,7 @@ internal const val hingeRadius = 3f
 
 @Composable
 internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
+    if(com.jdjy.theme.ArtControl(text,mask,down,held)) return
     val style=palette
     val night = style.dark
     val button = when(mask) {

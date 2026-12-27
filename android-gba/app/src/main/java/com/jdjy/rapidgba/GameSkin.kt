@@ -109,12 +109,16 @@ private fun ConsoleTile(label: String, active: Boolean, modifier: Modifier, onCl
     Box(modifier.mintClick(if(active) mint else palette.raised,action=onClick)
         .defaultMinSize(minWidth=38.dp,minHeight=40.dp).padding(horizontal=10.dp,vertical=6.dp),
         contentAlignment=Alignment.Center) {
-        PixelText(label,14,if(active) deep else ink,lines=4)
+        Row(verticalAlignment=Alignment.CenterVertically) {
+            if(label.length in 2..10 && com.jdjy.theme.ActionMark(label,16)) Spacer(Modifier.width(4.dp))
+            if(!com.jdjy.theme.WordArt(label,20)) PixelText(label,14,if(active) deep else ink,strong=displayFace,lines=4)
+        }
     }
 }
 
 @Composable
 internal fun Rocker(mask: Int) {
+    if(com.jdjy.theme.ArtControl("方向",240,false,mask)) return
     val style=palette
     val pressedColor=mint
     Canvas(Modifier.fillMaxSize()) {
@@ -138,6 +142,7 @@ internal fun Rocker(mask: Int) {
 
 @Composable
 internal fun KeyCap(text: String, mask: Int, down: Boolean) {
+    if(com.jdjy.theme.ArtControl(text,mask,down)) return
     val style=palette
     val face = mask == 1 || mask == 2
     val color = when {
@@ -252,7 +257,7 @@ internal fun LandscapeMenu(
             Column(Modifier.fillMaxWidth().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BasicText(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily=mintFont, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    style = TextStyle(fontFamily=headingFont, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
                 key(selected) {
                     GameGrid(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content)
                 }
@@ -260,7 +265,7 @@ internal fun LandscapeMenu(
                     pages.forEachIndexed { i, name ->
                         Box(Modifier.weight(if (name.length > 3) 1.65f else 1f)
                             .background(if (selected == i) palette.selected else Color.Transparent, square)
-                            .mintClick { select(i) }.heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                            .mintClick(if(palette.artPath!=null) { if(selected==i) palette.selected else panel } else null) { select(i) }.heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
                             Label(name, 14, if (selected == i) palette.highlight else ink, selected == i)
                         }
                     }
@@ -277,7 +282,7 @@ internal fun LandscapeMenu(
                     pages.forEachIndexed { i, text ->
                         val active = selected == i
                         Box(Modifier.fillMaxWidth().background(if (active) palette.selected else Color.Transparent,
-                            square).mintClick { select(i) }.heightIn(min = 42.dp)
+                            square).mintClick(if(palette.artPath!=null) { if(selected==i) palette.selected else panel } else null) { select(i) }.heightIn(min = 42.dp)
                             .padding(horizontal = 6.dp), contentAlignment = Alignment.Center) {
                             Label(text, 15, if (active) palette.highlight else ink, active)
                         }
@@ -288,7 +293,7 @@ internal fun LandscapeMenu(
             Spacer(Modifier.width(1.dp).fillMaxHeight().background(Color(0x448c87ce)))
             Column(Modifier.weight(1f)) {
                 BasicText(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily=mintFont, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    style = TextStyle(fontFamily=headingFont, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
                 Spacer(Modifier.height(10.dp))
                 key(selected) {
                     GameGrid(Modifier.verticalScroll(rememberScrollState()), content)

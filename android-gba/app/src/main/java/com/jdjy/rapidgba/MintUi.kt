@@ -27,6 +27,9 @@ import androidx.compose.ui.unit.*
 import com.jdjy.feedback.uiText
 
 internal val pixelFamily = FontFamily(Font(R.font.mint_pixel))
+private val smileyFamily=FontFamily(Font(R.font.smiley_oblique))
+internal val displayFace @Composable get() = palette.displayFont=="smiley"
+internal val headingFont @Composable get() = if(displayFace) smileyFamily else mintFont
 internal val mintFont @Composable get() = if(palette.pixelFont) pixelFamily else FontFamily.SansSerif
 internal val mint @Composable get() = palette.key
 internal val butter = Color(0xffffce56)
@@ -98,9 +101,19 @@ internal fun mintText(value:String):String {
 @Composable
 internal fun PixelText(value:String, size:Int=16, color:Color=ink, modifier:Modifier=Modifier,
                        strong:Boolean=false, lines:Int=1, literal:Boolean=false) {
-    BasicText(if(literal) value else mintText(value), modifier, maxLines=lines,overflow=TextOverflow.Ellipsis,
-        style=TextStyle(fontFamily=mintFont,fontSize=size.sp,lineHeight=(size+5).sp,color=color,
-            fontWeight=if(strong) FontWeight.Bold else FontWeight.Normal))
+    val display=strong && displayFace
+    val title=display && literal && size>=15
+    val night=color.luminance()>.5f
+    val shine=if(night) Color(0xff63dfff) else Color(0xff604093)
+    val style=TextStyle(fontFamily=if(display) headingFont else mintFont,
+        fontSize=(if(title) size+1 else size).sp,lineHeight=(size+5).sp,color=color,
+        fontWeight=if(strong && !display) FontWeight.Bold else FontWeight.Normal)
+    val decorated=if(title) style.copy(
+        brush=Brush.verticalGradient(listOf(color,lerp(color,shine,.32f),color)),
+        shadow=Shadow(if(night) Color(0x990e0d34) else Color(0xccffffff),Offset(0f,1.5f),1f),
+        letterSpacing=.35.sp) else style
+    BasicText(if(literal) value else mintText(value), if(display) modifier.padding(end=2.dp) else modifier, maxLines=lines,overflow=TextOverflow.Ellipsis,
+        style=decorated)
 }
 
 // One grid cell is one square pixel, including the small handheld mascot.
@@ -122,6 +135,7 @@ private val glyphs = mapOf(
 
 @Composable
 internal fun MintIcon(id:String, tint:Color=ink, side:Int=20) {
+    if(com.jdjy.theme.Art(id,Modifier.size(side.dp))) return
     if(id=="pet" && !palette.pixel) { ThemeEmblem(side); return }
     if(id=="pet") {
         Image(androidx.compose.ui.res.painterResource(R.drawable.soda_can),null,Modifier.size(side.dp))
@@ -146,13 +160,13 @@ internal fun MintButton(text:String, modifier:Modifier=Modifier, icon:String?=nu
     Row(modifier.mintClick(fill,action=action)
         .heightIn(min=42.dp).padding(horizontal=9.dp,vertical=5.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(6.dp,Alignment.CenterHorizontally)) {
-        icon?.let { MintIcon(it,color,17) }
-        PixelText(text,15,color,strong=true,lines=2)
+        if(icon!=null) MintIcon(icon,color,if(palette.artPath==null)17 else 22)
+        else if(text.length in 2..12) com.jdjy.theme.ActionMark(text,17)
+        if(icon=="play" && text.startsWith("继续游戏 · ") && com.jdjy.theme.WordArt("继续游戏",21))
+            PixelText(text.removePrefix("继续游戏 · "),15,color,strong=true,literal=true)
+        else if(!com.jdjy.theme.WordArt(text,20)) PixelText(text,15,color,strong=true,lines=2)
     }
 }
-
-// A single decoded bitmap per atlas, shared by every visible card and detail sheet.
-private val coverSheets=android.util.LruCache<Int,ImageBitmap>(2)
 
 // Shared by all platforms in the arcade, independent of emulator screen geometry.
 @Composable
@@ -162,26 +176,7 @@ internal fun CartridgeCover(index: Int, modifier: Modifier) {
 
 @Composable
 internal fun MintArt(index:Int,modifier:Modifier) {
-    val covers=index>=4
-    val id=if(covers) R.drawable.mint_covers else R.drawable.mint_worlds
-    val resources=androidx.compose.ui.platform.LocalContext.current.resources
-    val atlas=remember(id) {
-        coverSheets.get(id) ?: android.graphics.BitmapFactory.decodeResource(resources,id)
-            .asImageBitmap().also { coverSheets.put(id,it) }
-    }
-    val columns=if(covers) 4 else 2
-    val tile=if(covers) index-4 else index
-    val inset=if(covers) 3 else 0
-    Canvas(modifier.clipToBounds()) {
-        val w=atlas.width/columns-2*inset
-        val h=atlas.height/columns-2*inset
-        val scale=maxOf(size.width/w,size.height/h)
-        val dw=kotlin.math.ceil(w*scale).toInt()
-        val dh=kotlin.math.ceil(h*scale).toInt()
-        drawImage(atlas,IntOffset(tile%columns*(w+2*inset)+inset,tile/columns*(h+2*inset)+inset),IntSize(w,h),
-            IntOffset((size.width.toInt()-dw)/2,(size.height.toInt()-dh)/2),
-            IntSize(dw,dh),filterQuality=FilterQuality.None)
-    }
+    ArcadeImage(localCoverKey(index),modifier)
 }
 
 @Composable
@@ -191,8 +186,10 @@ internal fun MintHeader(tab:Int, tabs: ((Int)->Unit)? = null, platform:()->Unit)
     val narrow = androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp < 340
     Row(Modifier.fillMaxWidth().padding(horizontal=if(narrow) 9.dp else 15.dp,vertical=8.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(narrow) 5.dp else 9.dp)) {
-        if(!narrow) MintIcon("pet",side=33)
-        PixelText(listOf("汽水游戏厅","发现游戏","游戏库","联机中心","我的")[tab],if(narrow) 16 else 21,ink,Modifier.weight(1f),true)
+        val heading=listOf("汽水游戏厅","发现游戏","游戏库","联机中心","我的")[tab]
+        if(!narrow && !com.jdjy.theme.hasWordArt(heading)) MintIcon("pet",side=33)
+        if(!com.jdjy.theme.WordArt(heading,32,Modifier.weight(1f)))
+            PixelText(heading,if(narrow) 16 else 21,ink,Modifier.weight(1f),true)
         if (tabs != null) {
             Row(Modifier.fillMaxWidth(.62f), horizontalArrangement=Arrangement.spacedBy(6.dp)) {
                 listOf("首页","发现","游戏库","联机","我的").forEachIndexed { i, name ->
@@ -203,12 +200,12 @@ internal fun MintHeader(tab:Int, tabs: ((Int)->Unit)? = null, platform:()->Unit)
                         val tint = if(active) deep else ink
                         MintIcon(listOf("home","find","lib","net","me")[i],tint,17)
                         Spacer(Modifier.width(5.dp))
-                        PixelText(name,14,tint,strong=active)
+                        if(!com.jdjy.theme.WordArt(name,18)) PixelText(name,14,tint,strong=active)
                     }
                 }
             }
         }
-        if(tabs==null && tab!=2 && tab!=3 && !narrow && !palette.pixel)
+        if(tabs==null && tab!=2 && tab!=3 && !narrow && !palette.pixel && palette.artPath==null)
             Box(Modifier.size(105.dp,43.dp).clip(square).themeBackground(poster=true))
         if(tab==2 || tab==3) MintButton("GBA ▾",action=platform)
         Box(Modifier.mintClick(panel){
@@ -230,8 +227,8 @@ internal fun MintNav(tab:Int, select:(Int)->Unit) {
             Column(Modifier.weight(1f).then(if(active)Modifier else Modifier.padding(bottom=palette.depth.dp))
                 .mintClick(if(active) mint else null, Role.Tab){select(i)}.semantics {selected=active}.heightIn(min=51.dp).padding(vertical=5.dp),
                 horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
-                MintIcon(listOf("home","find","lib","net","me")[i],tint,21)
-                PixelText(name,if(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp<340) 11 else 13,tint,strong=active)
+                MintIcon(listOf("home","find","lib","net","me")[i],tint,if(palette.artPath!=null)29 else 21)
+                if(!com.jdjy.theme.WordArt(name,19)) PixelText(name,if(androidx.compose.ui.platform.LocalConfiguration.current.screenWidthDp<340) 11 else 13,tint,strong=active)
             }
         }
     }

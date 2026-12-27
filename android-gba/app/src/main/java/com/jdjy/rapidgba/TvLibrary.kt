@@ -46,7 +46,12 @@ internal fun TvButton(title: String, first: Boolean = false, manage: (() -> Unit
             else Modifier.combinedClickable(onClick = click, onLongClick = manage))
         .heightIn(min = 46.dp).padding(start=12.dp,top=10.dp,end=if(palette.pixel)12.dp else 26.dp,bottom=10.dp), contentAlignment = Alignment.CenterStart) {
         val tint = if (active) palette.onPrimary else ink
-        if (art == null) Label(title, 16, tint, true, literal = manage != null)
+        if (art == null) Row(verticalAlignment=Alignment.CenterVertically) {
+            val device=if(manage==null) com.jdjy.arcade.platforms.firstOrNull { it.title==title } else null
+            if(manage==null && (com.jdjy.theme.Art(device?.id.orEmpty(),Modifier.size(34.dp,26.dp)) ||
+                    com.jdjy.theme.ActionMark(title,26,"badge"))) Spacer(Modifier.width(8.dp))
+            if(manage!=null || !com.jdjy.theme.WordArt(title,25)) Label(title, 16, tint, true, literal = manage != null)
+        }
         else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CartridgeCover(art, Modifier.fillMaxWidth())
             PixelText(title,16,tint,strong=true,literal=true)
@@ -293,8 +298,8 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
             Column(Modifier.weight(if (screen.screenWidthDp >= 1100) 1.5f else 2f).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
-                    MintIcon("pet",side=32)
-                    Label("汽水游戏厅",23,ink,true)
+                    if(!com.jdjy.theme.hasWordArt("汽水游戏厅")) MintIcon("pet",side=32)
+                    if(!com.jdjy.theme.WordArt("汽水游戏厅",37)) Label("汽水游戏厅",23,ink,true)
                 }
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)) {

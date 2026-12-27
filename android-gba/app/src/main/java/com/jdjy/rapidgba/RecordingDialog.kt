@@ -116,7 +116,7 @@ internal fun GameCheckBox(label: String, checked: Boolean, change: (Boolean) -> 
                 .background(if (checked) accent else Color.Transparent, shape),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Label("✓", 14, panel, true)
+            if (checked && !com.jdjy.theme.Art("check",Modifier.size(19.dp))) Label("✓", 14, panel, true)
         }
         Label(label, 15, ink, true)
     }

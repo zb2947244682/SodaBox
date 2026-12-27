@@ -121,9 +121,9 @@ private fun ShelfSearch(query:String,change:(String)->Unit){
 @Composable
 private fun GameHeading(layout:CardLayout,name:String,more:String="",action:()->Unit={}){
     Row(Modifier.fillMaxWidth().heightIn(min=36.dp),verticalAlignment=Alignment.CenterVertically){
-        PixelText(name,17,ink,Modifier.weight(1f),true)
+        if(!com.jdjy.theme.WordArt(name,26,Modifier.weight(1f))) PixelText(name,17,ink,Modifier.weight(1f),true)
         if(more.isNotEmpty()) Box(Modifier.mintClick(action=action).padding(7.dp)){
-            PixelText(mintText(more)+" ›",14,accent)
+            if(!com.jdjy.theme.WordArt(more,21)) PixelText(mintText(more)+" ›",14,accent)
         }
         LayoutButton(layout)
     }

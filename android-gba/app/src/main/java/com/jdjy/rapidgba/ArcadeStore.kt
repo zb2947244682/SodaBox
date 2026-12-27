@@ -107,8 +107,8 @@ internal fun SystemTiles(select:(String)->Unit) {
                     val i=row*columns+col
                     Column(Modifier.weight(1f).mintClick(if(i==7) butter else panel){select(if(i==7) "" else systems[i])}
                         .padding(vertical=8.dp),horizontalAlignment=Alignment.CenterHorizontally) {
-                        if(i==7) MintIcon("find",deep,27) else HardwareIcon(i)
-                        PixelText(if(i==7)"更多" else systems[i],15,if(i==7) deep else ink,strong=true)
+                        if(i==7) { if(!com.jdjy.theme.Art("wand",Modifier.size(30.dp))) MintIcon("find",deep,27) } else HardwareIcon(i)
+                        if(i!=7 || !com.jdjy.theme.WordArt("更多",19)) PixelText(if(i==7)"更多" else systems[i],15,if(i==7) deep else ink,strong=true)
                     }
                 }
             }
@@ -165,7 +165,7 @@ internal fun Picks(title:String, games:List<Entry>,open:(Entry)->Unit) {
     if(games.isEmpty())return
     Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)){
         MintIcon("star",accent,18)
-        PixelText(title,18,ink,strong=true)
+        if(!com.jdjy.theme.WordArt(title,27)) PixelText(title,18,ink,strong=true)
     }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val cardWidth = ((maxWidth - 50.dp) / 6).coerceIn(144.dp, 300.dp)
@@ -228,6 +228,7 @@ internal fun StoreDetail(game:Entry,entries:List<Entry>,likes:Set<String>,toggle
 
 @Composable
 private fun HardwareIcon(i:Int) {
+    if(com.jdjy.theme.Art(systems[i].lowercase(),Modifier.size(46.dp,30.dp))) return
     val edge=Color(0xff192b42)
     val body=listOf(0xffaf91ff,0xffeafbff,0xff657991,0xff4658a0,0xffed6968,0xffc5cfd9,0xffaaa7d4)[i].let { Color(it) }
     val style=palette

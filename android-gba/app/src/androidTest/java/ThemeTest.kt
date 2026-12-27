@@ -16,6 +16,41 @@ class ThemeTest {
         return maxOf(x,y)/minOf(x,y)
     }
 
+    @Test fun coverAndAvatarSlots() {
+        fun dimensions(key:String,square:Boolean) {
+            val options=BitmapFactory.Options().apply { inJustDecodeBounds=true }
+            context.assets.open("arcade/$key.webp").use { BitmapFactory.decodeStream(it,null,options) }
+            check(options.outWidth>0 && if(square) options.outWidth==options.outHeight
+                else options.outWidth*2==options.outHeight*3) { key }
+        }
+        for(i in 0..79) dimensions("game$i",false)
+        for(i in 0..19) dimensions(com.jdjy.rapidgba.localCoverKey(i),false)
+        for(i in 0..15) dimensions("avatar$i",true)
+    }
+
+    @Test fun artworkPack() {
+        val spec=ThemeCatalog.find(themes,"soda.tiga")
+        val path=checkNotNull(ResolvedTheme(spec,true,ThemeWindow(390,780,false,"gba")).artPath)
+        val files=context.assets.list(path).orEmpty().toSet()
+        for(window in listOf(ThemeWindow(360,720,false,"gba"),ThemeWindow(960,600,false,"nds"),ThemeWindow(1280,720,true,"psp")))
+            for(dark in listOf(true,false)) {
+                val theme=ResolvedTheme(spec,dark,window)
+                check(theme.displayFont=="smiley")
+                check(theme.artAliases.keys.containsAll(listOf("home","find","lib","net","me")))
+                for(role in theme.artAliases.values) check("$role.webp" in files)
+            }
+        for(role in "a b turbo_a turbo_b dpad key_start key_select frame_panel frame_active frame_lcd title_picks title_all nav_home nav_find nav_lib nav_net nav_me wing badge lens radio".split(" "))
+            check("$role.webp" in files) { role }
+        var pixels=0L
+        for(name in files) {
+            val image=context.assets.open("$path/$name").use { checkNotNull(BitmapFactory.decodeStream(it)) }
+            check(image.hasAlpha() && image.width in 16..512 && image.height in 16..512) { name }
+            pixels+=image.width*image.height
+            image.recycle()
+        }
+        check(pixels<4000000)
+    }
+
     @Test fun builtinsAndLegacySelection() {
         for (id in listOf("MINT","BERRY","OCEAN","soda.alloy","soda.tiga"))
             check(ThemeCatalog.find(themes,id).id==id)

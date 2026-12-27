@@ -91,8 +91,11 @@ internal fun DrawScope.wings(at:Offset,u:Float) {
     }
 }
 
-internal fun Modifier.themeSurface(style:ResolvedTheme,fill:Color,pressed:Boolean=false):Modifier {
+@Composable internal fun Modifier.themeSurface(style:ResolvedTheme,fill:Color,pressed:Boolean=false):Modifier {
     if(style.finish=="flat") return background(fill)
+    val images=LocalArtwork.current
+    val frame=images[if(pressed || fill==style.primary || fill==style.key)"frame_active" else "frame_panel"]
+    if(frame!=null) return background(Brush.verticalGradient(listOf(lerp(fill,Color.White,.18f),fill,lerp(fill,Color.Black,.13f)))).trimArt(frame,large=images["frame_card"])
     return drawWithCache {
         val sheen=Brush.verticalGradient(listOf(lerp(fill,Color.White,if(pressed) .03f else .16f),fill,
             lerp(fill,Color.Black,if(pressed) .18f else .07f)))
@@ -116,7 +119,8 @@ internal fun Modifier.themeSurface(style:ResolvedTheme,fill:Color,pressed:Boolea
     }
 }
 
-internal fun Modifier.themeShell(style:ResolvedTheme):Modifier {
+@Composable internal fun Modifier.themeShell(style:ResolvedTheme):Modifier {
+    val timer=LocalArtwork.current["timer"]
     if(style.finish=="flat") return this
     return drawWithCache {
         val metal=style.finish=="metal"
@@ -139,15 +143,20 @@ internal fun Modifier.themeShell(style:ResolvedTheme):Modifier {
                     drawLine(silver,start-Offset(0f,u),end-Offset(0f,u),u*.7f)
                     drawLine(gold,start-Offset(0f,u*1.6f),end-Offset(0f,u*1.6f),u*.26f)
                 }
-                gem(Offset(center.x,axis),u*1.65f)
+                if(timer==null) gem(Offset(center.x,axis),u*1.65f)
+                else {
+                    val r=(u*2.2f).toInt()
+                    drawImage(timer,dstOffset=IntOffset(center.x.toInt()-r,axis.toInt()-r),dstSize=IntSize(2*r,2*r))
+                }
             }
         }
     }
 }
 
 // Draw outside the native viewport. Parent clipping removes decoration at the display edge.
-internal fun Modifier.themeFrame(style:ResolvedTheme,enabled:Boolean=true):Modifier {
+@Composable internal fun Modifier.themeFrame(style:ResolvedTheme,enabled:Boolean=true):Modifier {
     if(!enabled || style.outset==0) return this
+    LocalArtwork.current["frame_lcd"]?.let { return trimArt(it,style.outset) }
     return drawWithCache {
         val d=style.outset.dp.toPx()
         onDrawBehind {

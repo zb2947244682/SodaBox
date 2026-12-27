@@ -5,7 +5,7 @@
 :root.dark{--base:#182734;--ink:#f6ffe9;--edge:#0a1621;--muted:#b5cbd0;--panel:#263645;--accent:var(--mint);color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:var(--base);color:var(--ink);font:17px/1.45 Mint,"Microsoft YaHei",sans-serif;user-select:none}
-img,svg{image-rendering:pixelated;display:block}
+img,svg{image-rendering:auto;display:block}
 svg{width:21px;height:21px;flex:none}svg[aria-hidden]{fill:currentColor}
 aside{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--panel);border-right:3px solid var(--edge);padding:22px 16px;display:flex;flex-direction:column;overflow:auto}
 h1,h2,h3,p{margin:0;overflow-wrap:anywhere}

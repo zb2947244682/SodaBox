@@ -31,10 +31,10 @@ fun Label(
         color = c,
         style =
             TextStyle(
-                fontFamily = mintFont,
+                fontFamily = if(bold) headingFont else mintFont,
                 fontSize = size.sp,
                 lineHeight = (size + 7).sp,
-                fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
+                fontWeight = if (bold && !displayFace) FontWeight.Bold else FontWeight.Normal,
             ),
     )
 }

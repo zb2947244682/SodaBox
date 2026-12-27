@@ -21,6 +21,7 @@ internal fun nextSlot(slot: Int) = slot % SLOT_COUNT + 1
 // The parent owns hit testing, layout editing and opacity in both emulators.
 @Composable
 internal fun SlotButton(slot: Int, down: Boolean, flat: Boolean) {
+    if(com.jdjy.theme.ArtControl("槽位 $slot",0,down)) return
     val style=com.jdjy.rapidgba.palette
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val diameter = minOf(maxWidth, maxHeight)

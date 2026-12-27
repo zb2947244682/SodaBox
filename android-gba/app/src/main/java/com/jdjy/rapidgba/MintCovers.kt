@@ -3,7 +3,13 @@ package com.jdjy.rapidgba
 import java.text.Normalizer
 import java.util.Locale
 
-// 0..3 are the original scenery tiles. 4..19 follow mint_covers in row-major order.
+// Preserve saved tile IDs and reuse catalog illustrations for matching local ROMs.
+private val localCovers=listOf(
+    "game1","extra0","extra13","extra2","game0","extra3","extra4","extra5","extra6","game9",
+    "extra7","game3","extra8","game2","game7","game6","game4","game5","game43","game8"
+)
+internal fun localCoverKey(index:Int)=localCovers.getOrElse(index) { "extra1" }
+
 private val pokemonAliases = "宝可梦|寶可夢|口袋妖怪|口袋怪兽|口袋怪獸|口袋精靈|口袋妖精|口袋怪物|口袋精灵|神奇宝贝|神奇寶貝|宠物小精灵|寵物小精靈|精灵宝可梦|ポケットモンスター|ポケモン|pokemon|精靈寶可夢".split('|').sortedByDescending { it.length }
 private val titles = listOf(
     0 to "牧场物语|牧場物語|矿石镇|礦石鎮|ミネラルタウン|harvestmoon|friendsofmineraltown|bokujoumonogatari",

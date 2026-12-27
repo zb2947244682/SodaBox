@@ -1,5 +1,10 @@
 package com.jdjy.controller
 
+import com.jdjy.theme.themeSurface
+import com.jdjy.rapidgba.palette
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+
 import android.hardware.input.InputManager
 import android.view.*
 import androidx.compose.foundation.*
@@ -38,9 +43,10 @@ private val colors @Composable get() = LocalGameColors.current ?: GameColors(tru
 }
 @Composable private fun Button(value: String, m: Modifier = Modifier, selected: Boolean=false, click: () -> Unit) {
     var focus by remember { mutableStateOf(false) }
+    val shape=RoundedCornerShape(palette.radius.dp)
     Box(m.fillMaxWidth().onFocusChanged { focus=it.isFocused }
-        .background(if(selected) colors.primary else colors.raised)
-        .border(if(focus) 3.dp else 1.dp,if(focus) colors.highlight else colors.edge)
+        .clip(shape).themeSurface(palette,if(selected) colors.primary else colors.raised)
+        .border(if(focus) palette.ring.dp else 1.dp,if(focus) palette.focus else colors.edge,shape)
         .clickable(onClick=click).heightIn(min=43.dp).padding(horizontal=4.dp, vertical=8.dp),contentAlignment=Alignment.Center) {
         BasicText(uiText(value),style=TextStyle(fontFamily=ControllerFont.current,
             color=if(selected) colors.onPrimary else colors.text,fontSize=14.sp,

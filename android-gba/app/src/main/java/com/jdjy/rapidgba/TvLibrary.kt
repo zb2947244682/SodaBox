@@ -1,5 +1,8 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.theme.themeBackground
+import com.jdjy.theme.focusDetail
+
 import com.jdjy.controller.padNavigation
 import com.jdjy.controller.PAD_NAV
 
@@ -37,10 +40,11 @@ internal fun TvButton(title: String, first: Boolean = false, manage: (() -> Unit
     val shape = square
     Box(Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { active = it.isFocused }
         .plate(if (active) palette.primary else panel)
-        .border(2.dp, if (active) Color.White else Color.Transparent, shape)
+        .border(palette.ring.dp, if (active) palette.focus else Color.Transparent, shape)
+        .focusDetail(palette,active)
         .then(if (manage == null) Modifier.clickable(onClick = click)
             else Modifier.combinedClickable(onClick = click, onLongClick = manage))
-        .heightIn(min = 46.dp).padding(12.dp, 10.dp), contentAlignment = Alignment.CenterStart) {
+        .heightIn(min = 46.dp).padding(start=12.dp,top=10.dp,end=if(palette.pixel)12.dp else 26.dp,bottom=10.dp), contentAlignment = Alignment.CenterStart) {
         val tint = if (active) palette.onPrimary else ink
         if (art == null) Label(title, 16, tint, true, literal = manage != null)
         else Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -256,7 +260,7 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
     val screen = androidx.compose.ui.platform.LocalConfiguration.current
     val marginX = (screen.screenWidthDp * .035f).dp
     val marginY = (screen.screenHeightDp * .035f).dp
-    Row(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().padding(marginX, marginY),
+    Row(Modifier.fillMaxSize().themeBackground().safeDrawingPadding().padding(marginX, marginY),
         horizontalArrangement = Arrangement.spacedBy(marginX.coerceAtMost(28.dp)), verticalAlignment = Alignment.CenterVertically) {
         if (importing) {
             Label("正在处理文件…")

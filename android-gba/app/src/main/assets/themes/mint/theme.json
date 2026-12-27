@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "id": "MINT",
+  "title": "薄荷牧场",
+  "order": 0,
+  "base": {
+    "font": "pixel"
+  },
+  "variants": {
+    "light": {},
+    "dark": {}
+  }
+}

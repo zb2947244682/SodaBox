@@ -1,6 +1,7 @@
 package com.jdjy.feedback
 
 import android.graphics.Bitmap
+import com.jdjy.theme.themeSurface
 import com.jdjy.rapidgba.LayoutGrid
 import com.jdjy.rapidgba.gridAxis
 import com.jdjy.rapidgba.gridStep
@@ -31,16 +32,16 @@ import kotlin.math.roundToInt
 private val gold @Composable get() = LocalGameColors.current?.highlight ?: Color(0xffffdf94)
 private val white @Composable get() = LocalGameColors.current?.text ?: Color(0xfff1f5ff)
 private val dim @Composable get() = LocalGameColors.current?.muted ?: Color(0xffb8bad7)
-private val rounded = RoundedCornerShape(12.dp)
+private val rounded @Composable get() = com.jdjy.rapidgba.square
 
 @Composable private fun T(s: String, color: Color = white, big: Boolean = false, m: Modifier = Modifier, literal: Boolean = false) {
-    BasicText(if (literal) s else uiText(s), m, style = TextStyle(color=color, fontSize=if(big) 17.sp else 14.sp,
+    BasicText(if (literal) s else uiText(s), m, style = TextStyle(fontFamily=com.jdjy.rapidgba.mintFont,color=color, fontSize=if(big) 17.sp else 14.sp,
         fontWeight=if(big) FontWeight.Bold else FontWeight.Normal, lineHeight=21.sp))
 }
 
 @Composable private fun Button(s: String, active: Boolean = false, m: Modifier = Modifier.gameAction(), click: () -> Unit) {
     val shades = LocalGameColors.current?.let { if (active) it.action else it.button } ?: if (active) listOf(Color(0xffffebb5), Color(0xffffbf6e)) else listOf(Color(0xff49437f), Color(0xff2c2951))
-    Box(m.fillMaxWidth().clip(rounded).background(Brush.verticalGradient(shades))
+    Box(m.fillMaxWidth().clip(rounded).themeSurface(com.jdjy.rapidgba.palette,shades.first())
         .clickable(role=androidx.compose.ui.semantics.Role.Button, onClick=click)
         .heightIn(min=46.dp).padding(6.dp), contentAlignment=Alignment.Center) {
         T(s, if(active) LocalGameColors.current?.onPrimary ?: Color(0xff211931) else white)

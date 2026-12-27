@@ -1,5 +1,7 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.theme.*
+
 import android.content.SharedPreferences
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -61,7 +63,7 @@ internal fun CardTag(label: String, modifier: Modifier = Modifier) {
         "PS3", "射击", "潜行", "生存" -> 0xffffbe73
         else -> 0xffc8e6de
     }
-    PixelText(label, 12, deep, modifier.background(Color(tint)).padding(horizontal = 5.dp, vertical = 2.dp), true)
+    PixelText(label, 12, deep, modifier.background(if(palette.pixel) Color(tint) else androidx.compose.ui.graphics.lerp(Color(tint),mint,.36f),square).padding(horizontal = 5.dp, vertical = 2.dp), true)
 }
 
 @Composable
@@ -70,6 +72,7 @@ internal fun GameCardFrame(modifier: Modifier, system: String, single: Boolean,
     val art = @Composable {
         Box(Modifier.fillMaxWidth().aspectRatio(1.5f)) {
             cover()
+            CoverBadge(Modifier.align(Alignment.BottomEnd).padding(4.dp))
             CardTag(system, Modifier.align(Alignment.BottomStart).padding(5.dp).background(deep).padding(1.dp))
         }
     }

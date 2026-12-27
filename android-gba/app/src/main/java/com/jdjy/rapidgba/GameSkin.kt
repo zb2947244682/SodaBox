@@ -1,4 +1,6 @@
 package com.jdjy.rapidgba
+
+import com.jdjy.theme.*
 import com.jdjy.feedback.GameGrid
 import com.jdjy.feedback.gameAction
 
@@ -47,8 +49,13 @@ internal fun lcdBounds(width: Int, height: Int, fit: Boolean, stretch: Boolean =
 }
 
 @Composable
-internal fun ConsoleShell(stretch: Boolean = false, fit:Boolean=false, zoom:Int=0, placement: ScreenPlacement) {
-    val shell = palette.shell
+internal fun ConsoleShell() {
+    val style=palette
+    if (style.finish!="flat") {
+        Box(Modifier.fillMaxSize().themeShell(style))
+        return
+    }
+    val shell = style.shell
     Canvas(Modifier.fillMaxSize()) {
         val w = size.width
         val h = size.height
@@ -61,9 +68,6 @@ internal fun ConsoleShell(stretch: Boolean = false, fit:Boolean=false, zoom:Int=
             drawRect(deep,Offset(0f,hinge-u),Size(w,u*2))
             drawRect(Color.White.copy(alpha=.4f),Offset(0f,hinge+u),Size(w,u))
         }
-        val lcd = placement.place(lcdBounds(w.toInt(),h.toInt(),fit,stretch,zoom), w.toInt(), h.toInt())
-        drawRoundRect(deep,Offset(lcd.left-u*2,lcd.top-u*2),
-            Size(lcd.width+4*u,lcd.height+4*u),CornerRadius(2*u))
     }
 }
 
@@ -111,6 +115,7 @@ private fun ConsoleTile(label: String, active: Boolean, modifier: Modifier, onCl
 
 @Composable
 internal fun Rocker(mask: Int) {
+    val style=palette
     val pressedColor=mint
     Canvas(Modifier.fillMaxSize()) {
         val u = size.minDimension / 32
@@ -118,11 +123,11 @@ internal fun Rocker(mask: Int) {
             drawRect(c,Offset(x*u,y*u),Size(w*u,h*u))
         rect(10,0,12,32,deep)
         rect(0,9,32,14,deep)
-        val face = Color(0xff435269)
+        val face = if(style.pixel) Color(0xff435269) else style.frame
         rect(11,1,10,28,face)
         rect(1,10,30,10,face)
         rect(11,1,10,1,Color(0xff8295a3))
-        rect(13,12,6,6,deep)
+        if(style.finish=="prism") gem(Offset(16*u,15*u),4*u) else rect(13,12,6,6,deep)
         for(i in 0..3) rotate(90f*i,Offset(16*u,15*u)) {
             val pressed = mask and listOf(64,16,128,32)[i] != 0
             if(pressed) rect(12,2,8,7,deep)
@@ -133,22 +138,35 @@ internal fun Rocker(mask: Int) {
 
 @Composable
 internal fun KeyCap(text: String, mask: Int, down: Boolean) {
+    val style=palette
     val face = mask == 1 || mask == 2
     val color = when {
         down -> mint
-        face -> palette.skin.face
-        mask == 1024 || mask == 2048 -> palette.skin.turbo
+        face -> palette.face
+        mask == 1024 || mask == 2048 -> palette.turbo
+        !style.pixel && (mask==4 || mask==8) -> style.frame
+        !style.pixel -> style.utility
         mask == 4 || mask == 8 -> deep
         else -> Color(0xfffffce5)
     }
     BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val u = size.minDimension/20
-            val radius = if(face) 9*u else 2*u
-            drawRoundRect(deep,cornerRadius=CornerRadius(radius))
+            val radius = if(face || (!style.pixel && (mask==1024 || mask==2048))) 9*u else if(style.pixel) 2*u else 5*u
+            drawRoundRect(if(style.pixel) deep else style.frame,cornerRadius=CornerRadius(radius))
             drawRoundRect(color,Offset(u,if(down) 2*u else u),
                 Size(size.width-2*u,size.height-4*u),CornerRadius(radius-u))
-            drawRect(Color.White.copy(alpha=.45f),Offset(size.width*.32f,3*u),Size(size.width*.36f,u))
+            if(!style.pixel && radius<9*u) {
+                drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(.27f),Color.Transparent,Color.Black.copy(.19f))),
+                    Offset(u,if(down) 2*u else u),Size(size.width-2*u,size.height-4*u),CornerRadius(radius-u))
+                if(style.finish=="prism") {
+                    for(side in listOf(-1,1)) {
+                        val start=Offset(center.x+side*size.width*.24f,size.height-5*u)
+                        drawLine(style.trim,start,start+Offset(-side*3*u,2*u),u)
+                    }
+                }
+            } else if(!style.pixel && radius>=9*u) keyDetail(style,down)
+            else drawRect(Color.White.copy(alpha=.45f),Offset(size.width*.32f,3*u),Size(size.width*.36f,u))
         }
         if(text=="横竖屏") Canvas(Modifier.fillMaxSize(.66f).aspectRatio(1f)) { rotationIcon(deep) }
         else {
@@ -156,7 +174,7 @@ internal fun KeyCap(text: String, mask: Int, down: Boolean) {
             val width = label.sumOf { if(it.code<128) 6 else 10 } / 10f
             val font = minOf(if(face) 24f else 16f,maxHeight.value*.58f,maxWidth.value*.82f/width.coerceAtLeast(1f))
             BasicText(label,Modifier.offset(y=if(down) 0.dp else (-1).dp),
-                style=TextStyle(fontFamily=mintFont,color=if(color==deep) Color.White else deep,
+                style=TextStyle(fontFamily=mintFont,color=if(color==deep || color==style.frame) Color.White else deep,
                     fontSize=font.sp,fontWeight=FontWeight.Bold),maxLines=1)
         }
     }
@@ -281,7 +299,7 @@ internal fun LandscapeMenu(
 }
 
 @Composable private fun Modifier.consoleSurface() =
-    background(Brush.linearGradient(palette.card))
+    themeSurface(palette,panel)
 
 @Composable
 internal fun ConsoleDialog(

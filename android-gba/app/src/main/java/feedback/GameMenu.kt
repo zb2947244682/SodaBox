@@ -1,14 +1,8 @@
 package com.jdjy.feedback
 
 import android.content.res.Configuration
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
+import com.jdjy.rapidgba.*
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.Composable
@@ -59,16 +53,16 @@ internal fun GameGrid(modifier: Modifier = Modifier, content: @Composable () -> 
 @Composable
 internal fun GameNavigation(resume: () -> Unit, library: () -> Unit, stacked: Boolean = false) {
     @Composable
-    fun button(label: String, color: Color, modifier: Modifier, click: () -> Unit) {
-        Box(modifier.background(color, RoundedCornerShape(11.dp))
-            .clickable(onClick = click).heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
-            BasicText(uiText(label), style = TextStyle(color = LocalGameColors.current?.onPrimary ?: Color(0xff211d39), fontSize = 16.sp, fontWeight = FontWeight.Bold))
+    fun button(label:String, active:Boolean, modifier:Modifier, click:()->Unit) {
+        Box(modifier.mintClick(if(active) palette.primary else palette.raised,action=click)
+            .heightIn(min = 48.dp), contentAlignment = Alignment.Center) {
+            PixelText(label,16,if(active) palette.onPrimary else palette.text,strong=true)
         }
     }
     @Composable
     fun actions(modifier: Modifier) {
-        button("返回游戏库", LocalGameColors.current?.let { if (it.dark) it.selected else it.muted } ?: Color(0xffc4c0ff), modifier, library)
-        button("继续游戏", LocalGameColors.current?.primary ?: Color(0xffffd18a), modifier, resume)
+        button("返回游戏库", false, modifier, library)
+        button("继续游戏", true, modifier, resume)
     }
     if (stacked) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { actions(Modifier.fillMaxWidth()) }
     else Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) { actions(Modifier.weight(1f)) }

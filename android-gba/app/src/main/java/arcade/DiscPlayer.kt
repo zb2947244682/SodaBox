@@ -1,5 +1,7 @@
 package com.jdjy.arcade
 
+import com.jdjy.theme.*
+
 import com.jdjy.controller.blockPadUi
 
 import com.jdjy.stream.*
@@ -81,7 +83,8 @@ class DiscPlayer : ComponentActivity() {
             }
         }
         filter=getSharedPreferences("disc-filters",0).getInt(system.id,0).coerceIn(DisplayFilters.names.indices)
-        setContent { ConsoleTheme {
+        setContent { ConsoleTheme(intent.getStringExtra("skin"),intent.getStringExtra("appearance"),
+            intent.getStringExtra("language"),system.id) {
             if (streaming) {
                 val scan=cast.scanButton({ startGame() },{ finish() })
                 LaunchedEffect(Unit) { scan() }
@@ -345,7 +348,7 @@ class DiscPlayer : ComponentActivity() {
             }
         }
         BackHandler { if(!ready) finish() else menu("menu") }
-        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black).themeShell(palette)) {
             val placement = rememberScreenPlacement(if (television) system.id + ".tv" else system.id, maxHeight > maxWidth)
             if(hasView) {
                 val w=minOf(maxWidth,maxHeight*system.aspect)
@@ -355,11 +358,12 @@ class DiscPlayer : ComponentActivity() {
                 val sizePx = with(androidx.compose.ui.platform.LocalDensity.current) { IntSize(w.roundToPx(), h.roundToPx()) }
                 val base = IntRect(IntOffset((width-sizePx.width)/2, if (height > width) 0 else (height-sizePx.height)/2), sizePx)
                 val screen = placement.place(base, width, height)
-                Box(Modifier.absoluteOffset { screen.topLeft }.size(w,h)) {
+                val profile=rememberOverlay()
+                Box(Modifier.absoluteOffset { screen.topLeft }.size(w,h).themeFrame(palette,profile.allowsFrame() && !palette.pixel)) {
                     var size by remember { mutableStateOf(IntSize.Zero) }
                     AndroidView({ view },Modifier.fillMaxSize().onSizeChanged { size=it })
                     DiscFilter(view,size,filter,system.aspect)
-                    if(size.width>0) ScreenOverlay(rememberOverlay(),listOf(IntRect(IntOffset.Zero,size)))
+                    if(size.width>0) ScreenOverlay(profile,listOf(IntRect(IntOffset.Zero,size)))
                 }
                 if (sheet == "position") ScreenMover(placement, base, width, height) { menu("menu") }
             }

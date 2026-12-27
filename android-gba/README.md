@@ -1,6 +1,6 @@
 # 汽水游戏厅
 
-[主题系统设计提案](THEMES.md) · [可交互的皮肤实验室](ThemeLab.html)
+[主题使用与新增皮肤指南](THEMES.md) · [可交互的皮肤实验室](ThemeLab.html)
 
 [局域网串流、电视手柄和息屏使用说明](STREAMING.md)
 

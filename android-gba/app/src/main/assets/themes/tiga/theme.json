@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "id": "soda.tiga",
+  "title": "迪迦奥特曼",
+  "order": 2,
+  "base": {
+    "key": "#8beaff",
+    "face": "#79dfff",
+    "turbo": "#ff7169",
+    "font": "system",
+    "finish": "prism",
+    "radius": 6,
+    "stroke": 1,
+    "depth": 3,
+    "wallpaper": "wall.webp",
+    "anchor": 86,
+    "outset": 7,
+    "frame": "#211c48",
+    "trim": "#f4ca6f"
+  },
+  "variants": {
+    "light": {
+      "canvas": "#eff1ff",
+      "shell": "#acaed8",
+      "surface": "#f9faff",
+      "raised": "#d8e1ff",
+      "selected": "#c5cbff",
+      "text": "#211940",
+      "edge": "#493877",
+      "muted": "#453f6b",
+      "accent": "#5635a0",
+      "focus": "#b31741",
+      "opacity": 21
+    },
+    "dark": {
+      "canvas": "#100f29",
+      "shell": "#29245a",
+      "surface": "#201d46",
+      "raised": "#353060",
+      "selected": "#493780",
+      "text": "#f5f6ff",
+      "muted": "#ccc8ed",
+      "edge": "#7065a8",
+      "focus": "#ffdc76",
+      "opacity": 47
+    },
+    "tv": {
+      "ring": 5
+    },
+    "tablet": {
+      "radius": 9
+    },
+    "nds": {
+      "outset": 4
+    }
+  }
+}

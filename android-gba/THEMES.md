@@ -1,6 +1,22 @@
 # 汽水游戏厅 · Android 主题系统设计
 
-状态为架构提案。用浏览器打开 [交互样机](ThemeLab.html) 比较三种视觉风格和三类设备。样机只演示视觉与交互状态，游戏画面使用现有封面代替。下文的接口、预算和迁移步骤是拟议设计，尚未接入 APK。
+## 已接入 APK 的第一版
+
+手机和平板进入「我的 → 皮肤与语言」，选择后可以预览，点「完成」保存皮肤，取消或返回恢复先前皮肤。语言沿用独立设置。电视游戏库侧栏打开「皮肤」后直接选择。当前可选薄荷像素、银灰掌机、迪迦奥特曼，以及原有的莓果和海盐像素配色。
+
+「深色模式」独立保存为 SYSTEM、LIGHT 或 DARK。跟随系统在各设备进程根据当前系统状态解析，浅色或深色为固定覆盖。切换皮肤不会覆盖此偏好，也不会修改游戏滤镜、遮罩或手柄设置。应用自绘开屏使用当前主题，系统启动画面和系统权限窗口由 Android 控制。
+
+### 新增一套内置皮肤
+
+1. 复制 [alloy 目录](app/src/main/assets/themes/alloy/) 到 app/src/main/assets/themes 下的新目录，修改 theme.json 的 id、title、order。稳定 ID 不能复用。启动时 ThemeCatalog 自动扫描，无需修改枚举或业务页面。原有 MINT、BERRY、OCEAN 继续有效。title 可在 MintText.tsv 中添加翻译。
+2. 以 [实际清单](app/src/main/assets/themes/tiga/theme.json) 为准。schema 为 1。base 放日夜通用属性，variants 下可配 light、dark、phone、tablet、tv、portrait、landscape 和平台 ID。覆盖顺序是 base、日夜、设备、方向、平台、设备.方向、设备.日夜、平台.日夜。窗口宽度从 600dp 起采用 tablet 样式，电视标记优先。平台名称使用小写，如 nds.dark。
+3. 调色使用 #RRGGBB。canvas、surface、raised、selected、text、muted、edge、accent、onPrimary、highlight、focus、danger 区分明暗。缺值使用对应明暗默认，公共颜色不要写进仅适合浅色的 base。游戏专用 shell、frame、trim、face、turbo、utility 独立。圆角 radius、描边 stroke、按压 depth、焦点 ring 和框宽 outset 用 dp。
+4. font 选 pixel 或 system。finish 选 flat、metal、prism。新配色或现有材质组合只需清单。新增绘制语言需要扩展 [ThemePaint](app/src/main/java/theme/ThemePaint.kt) 和 [ThemeIcons](app/src/main/java/theme/ThemeIcons.kt)。wallpaper 使用同目录小写 WebP 文件名，建议最长边不超过 2048px。opacity 为内容页不透明百分比，anchor 为水平裁剪位置 0–100。开屏使用全亮版。缺图回退纯色。
+5. [ThemeTest](app/src/androidTest/java/ThemeTest.kt) 检查旧 ID、跨进程快照、明暗对比、资源尺寸、错误值和覆盖顺序。发布前实际检查手机、平板、电视及不同核心，特别是焦点、按下、宽屏裁剪和双屏触摸。面向公众分发前应核实第三方角色等素材的使用授权。
+
+## 设计蓝图与后续路线
+
+以下保留原设计目标。下面的嵌套清单是未来扩展草案，不是当前加载器格式。在线下载、用户混搭、通用九宫格和主题商店尚未实现。[交互样机](ThemeLab.html) 为早期设计比较，第三套云雾方案在 APK 中由迪迦主题替代。
 
 ## 1. 设计决策
 

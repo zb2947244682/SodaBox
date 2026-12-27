@@ -1,4 +1,6 @@
 package com.jdjy.litebox
+
+import com.jdjy.theme.*
 import com.jdjy.stream.scanButton
 
 import com.jdjy.rapidgba.GridToggle
@@ -228,6 +230,7 @@ private fun DsOpacity(value: Float, change: (Float) -> Unit) {
 // The host may supply its own shell and button artwork. Geometry and input stay in the DS runtime.
 internal class DsSkin(
     val shell: Color,
+    val framed:Boolean,
     val key: @Composable (String, Int, Int, Boolean, Boolean) -> Unit,
 )
 
@@ -319,7 +322,8 @@ internal fun DsGame(
         var grab by remember { mutableStateOf(Offset.Zero) }
         fun box(rect: Rect) = Modifier.offset { IntOffset(rect.left.roundToInt(),rect.top.roundToInt()) }
             .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
-        Canvas(Modifier.fillMaxSize().pointerInteropFilter { e ->
+        val style=com.jdjy.rapidgba.palette
+        Canvas(Modifier.fillMaxSize().themeShell(style).pointerInteropFilter { e ->
             if(s.menu=="布局"){
                 val pt=Offset(e.x,e.y)
                 when(e.actionMasked){
@@ -349,7 +353,7 @@ internal fun DsGame(
             val u = g.unit/100
             val axis = g.stripStart + g.hinge*.742f
             if (skin != null) {
-                drawRect(skin.shell)
+                if(style.pixel) drawRect(skin.shell)
                 val edge = Color(0xff18393a)
                 val seam = if (g.sideBySide) g.space - u else axis
                 drawRect(edge,Offset(0f,seam-u),Size(size.width,u))
@@ -366,11 +370,11 @@ internal fun DsGame(
                 drawCircle(Color(0xffffde85),.62f*u,Offset(size.width*.938f,axis))
             }
             for ((index,r) in listOf(g.top,g.bottom).withIndex()) {
-                if (!g.joined || index == 0) {
+                if (skin?.framed!=false && (!g.joined || index == 0)) {
                     val frame = if (g.joined) Rect(g.top.topLeft,g.bottom.bottomRight) else r
-                    val border = frame.inflate(1.2f*u)
-                    drawRoundRect(Color(0xff111d2a),border.topLeft,border.size,CornerRadius(1.2f*u))
-                    drawRoundRect(Color(0xffd3eaf6),border.topLeft,border.size,CornerRadius(1.2f*u),style=Stroke(.18f*u))
+                    val border = frame.inflate(if(style.pixel) 1.2f*u else minOf(1.2f*u,style.outset.dp.toPx()))
+                    drawRoundRect(style.frame,border.topLeft,border.size,CornerRadius(1.2f*u))
+                    drawRoundRect(style.trim,border.topLeft,border.size,CornerRadius(1.2f*u),style=Stroke(.18f*u))
                 }
                 drawRect(Color.Black,r.topLeft,r.size)
                 if (s.frame > 0) {

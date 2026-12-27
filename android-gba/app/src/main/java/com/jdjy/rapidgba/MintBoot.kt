@@ -1,5 +1,7 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.theme.*
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.runtime.*
@@ -18,7 +20,8 @@ internal fun MintBoot(finish:()->Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(palette.canvas).pointerInput(Unit) {
         awaitPointerEventScope { while(true) awaitPointerEvent().changes.forEach { it.consume() } }
     }) {
-        ArcadeImage("poster",Modifier.fillMaxSize())
+        if (palette.wallpaper==null) ArcadeImage("poster",Modifier.fillMaxSize())
+        else Box(Modifier.fillMaxSize().themeBackground(poster=true))
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(
             0f to Color.Transparent,.68f to Color.Transparent,1f to Color(0xff070e29))))
         val compact=maxHeight<440.dp

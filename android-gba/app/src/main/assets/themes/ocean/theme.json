@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "OCEAN",
+  "title": "海盐蓝",
+  "order": 4,
+  "base": {
+    "key": "#80d9ff"
+  },
+  "variants": {
+    "light": {
+      "canvas": "#e1f4ff",
+      "shell": "#91d5f2",
+      "accent": "#165583",
+      "surface": "#f2faff",
+      "raised": "#d3edff",
+      "selected": "#afe3ff"
+    },
+    "dark": {
+      "shell": "#24466f",
+      "canvas": "#152337",
+      "surface": "#20354c",
+      "raised": "#244567",
+      "selected": "#285580"
+    }
+  }
+}

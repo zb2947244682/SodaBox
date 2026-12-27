@@ -1,5 +1,7 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.theme.*
+
 import androidx.compose.foundation.*
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -24,52 +26,25 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jdjy.feedback.uiText
 
-internal val mintFont = FontFamily(Font(R.font.mint_pixel))
-internal val mint @Composable get() = palette.skin.key
+internal val pixelFamily = FontFamily(Font(R.font.mint_pixel))
+internal val mintFont @Composable get() = if(palette.pixelFont) pixelFamily else FontFamily.SansSerif
+internal val mint @Composable get() = palette.key
 internal val butter = Color(0xffffce56)
 internal val deep = Color(0xff18393a)
-internal val square = RoundedCornerShape(4.dp)
+internal val square @Composable get() = RoundedCornerShape(palette.radius.dp)
 
-internal enum class ArcadeSkin(val title:String,val key:Color,val base:Color,val shell:Color,
-    val night:Color,val focus:Color,val face:Color=butter,val turbo:Color=Color(0xffff746a)) {
-    MINT("薄荷牧场",Color(0xff6ce6b5),Color(0xffecf5db),Color(0xff9ee9bf),Color(0xff235552),Color(0xff11604a)),
-    BERRY("莓果汽水",Color(0xffffabc5),Color(0xffffe8ee),Color(0xffffb8cc),Color(0xff663951),Color(0xff902551)),
-    OCEAN("海盐蓝",Color(0xff80d9ff),Color(0xffe1f4ff),Color(0xff91d5f2),Color(0xff24466f),Color(0xff165583)),
-}
-
-internal class MintPalette(val dark:Boolean,val skin:ArcadeSkin=ArcadeSkin.MINT) {
-    val shell=if(dark) skin.night else skin.shell
-    private val classic=skin==ArcadeSkin.MINT
-    private fun tone(color:Color)=if(classic) color else lerp(color,if(dark) skin.night else skin.base,.43f)
-    private val mint=skin.key
-    val canvas = if(dark) tone(Color(0xff182734)) else skin.base
-    val surface = tone(if(dark) Color(0xff263645) else Color(0xfffffef1))
-    val raised = if(classic) { if(dark) Color(0xff374b56) else Color(0xffdef3db) } else lerp(surface,shell,.35f)
-    val selected = if(classic) { if(dark) Color(0xff22554e) else Color(0xffbaefd5) } else lerp(surface,shell,.72f)
-    val edge = if(dark) Color(0xff0a1621) else deep
-    val text = if(dark) Color(0xfff6ffe9) else deep
-    val muted = if(dark) Color(0xffb5cbd0) else Color(0xff47665d)
-    val accent = if(dark) mint else skin.focus
-    val highlight = if(dark) butter else Color(0xff764209)
-    val danger = if(dark) Color(0xffffad9e) else Color(0xff9b302e)
-    val positive = accent
-    val primary = if(dark) mint else skin.focus
-    val onPrimary = if(dark) deep else Color.White
-    val card = listOf(surface,surface)
-    val button = listOf(raised,raised)
-    val action = listOf(primary,primary)
-}
-
-internal val LocalMint = staticCompositionLocalOf { MintPalette(false) }
+internal val LocalMint = staticCompositionLocalOf { ResolvedTheme(ThemeCatalog.fallback,false,ThemeWindow(360,720,false,"gba")) }
 
 @Composable
 internal fun Modifier.plate(fill: Color = panel, pressed:Boolean=false): Modifier {
-    val edge = palette.edge
-    return this.padding(bottom=3.dp).graphicsLayer {
-        translationY = if(pressed) 3.dp.toPx() else 0f
+    val style=palette
+    val edge=style.edge
+    val depth=style.depth.dp
+    return this.padding(bottom=depth).graphicsLayer {
+        translationY = if(pressed) depth.toPx() else 0f
     }.drawBehind {
-        if (!pressed) drawRoundRect(edge, Offset(0f,3.dp.toPx()),size,CornerRadius(4.dp.toPx()))
-    }.clip(square).background(fill).border(2.dp,edge,square)
+        if (!pressed) drawRoundRect(edge, Offset(0f,depth.toPx()),size,CornerRadius(style.radius.dp.toPx()))
+    }.clip(square).themeSurface(style,fill,pressed).border(style.stroke.dp,edge,square)
 }
 
 private val mintCatalogs = java.util.concurrent.ConcurrentHashMap<Int,com.jdjy.updates.Catalog>()
@@ -95,7 +70,7 @@ internal fun Modifier.mintClick(fill:Color?=null,role:Role=Role.Button,
     val surface=if(fill!=null) plate(if(pressed) lerp(fill,if(palette.dark) Color.White else deep,.16f) else fill,pressed)
         else graphicsLayer { translationY=if(pressed) 2.dp.toPx() else 0f }
             .background(if(pressed) mint.copy(alpha=.28f) else Color.Transparent,square)
-    val target = if (focused) surface.border(3.dp, palette.accent, square) else surface
+    val target = if (focused) surface.border(palette.ring.dp, palette.focus, square) else surface
     return if(longPress==null) target.clickable(interactionSource=source,indication=null,role=role,onClick=action)
         else target.combinedClickable(interactionSource=source,indication=null,role=role,
             onLongClickLabel=longLabel,onLongClick=longPress,onClick=action)
@@ -147,10 +122,12 @@ private val glyphs = mapOf(
 
 @Composable
 internal fun MintIcon(id:String, tint:Color=ink, side:Int=20) {
+    if(id=="pet" && !palette.pixel) { ThemeEmblem(side); return }
     if(id=="pet") {
         Image(androidx.compose.ui.res.painterResource(R.drawable.soda_can),null,Modifier.size(side.dp))
         return
     }
+    if(!palette.pixel) { ThemeIcon(id,tint,side); return }
     val rows = glyphs.getValue(id)
     Canvas(Modifier.size(side.dp)) {
         val u=kotlin.math.floor(size.width/rows.size).coerceAtLeast(1f)
@@ -231,6 +208,8 @@ internal fun MintHeader(tab:Int, tabs: ((Int)->Unit)? = null, platform:()->Unit)
                 }
             }
         }
+        if(tabs==null && tab!=2 && tab!=3 && !narrow && !palette.pixel)
+            Box(Modifier.size(105.dp,43.dp).clip(square).themeBackground(poster=true))
         if(tab==2 || tab==3) MintButton("GBA ▾",action=platform)
         Box(Modifier.mintClick(panel){
             change(if(dark) Appearance.LIGHT else Appearance.DARK)
@@ -243,12 +222,12 @@ internal fun MintHeader(tab:Int, tabs: ((Int)->Unit)? = null, platform:()->Unit)
 @Composable
 internal fun MintNav(tab:Int, select:(Int)->Unit) {
     val edge=palette.edge
-    Row(Modifier.fillMaxWidth().background(panel).drawBehind { drawRect(edge,size=Size(size.width,2.dp.toPx())) }
+    Row(Modifier.fillMaxWidth().themeSurface(palette,panel).drawBehind { drawRect(edge,size=Size(size.width,2.dp.toPx())) }
         .padding(horizontal=9.dp,vertical=8.dp), horizontalArrangement=Arrangement.spacedBy(5.dp)) {
         listOf("首页","发现","游戏库","联机","我的").forEachIndexed { i,name ->
             val active=i==tab
             val tint=if(active)deep else ink
-            Column(Modifier.weight(1f).then(if(active)Modifier else Modifier.padding(bottom=3.dp))
+            Column(Modifier.weight(1f).then(if(active)Modifier else Modifier.padding(bottom=palette.depth.dp))
                 .mintClick(if(active) mint else null, Role.Tab){select(i)}.semantics {selected=active}.heightIn(min=51.dp).padding(vertical=5.dp),
                 horizontalAlignment=Alignment.CenterHorizontally,verticalArrangement=Arrangement.Center) {
                 MintIcon(listOf("home","find","lib","net","me")[i],tint,21)

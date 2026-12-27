@@ -1,5 +1,7 @@
 package com.jdjy.arcade
 
+import com.jdjy.theme.themeSnapshot
+
 import android.content.*
 import android.net.Uri
 import android.os.*
@@ -77,7 +79,7 @@ internal class DiscPlatform(
     }
     override fun launch(context:Context,folder:Uri,game:GameFile):Intent {
         val direct=if(context.managed(folder)) context.platformRoot(id) else null
-        return Intent(context,DiscPlayer::class.java).setData(game.uri)
+        return Intent(context,DiscPlayer::class.java).setData(game.uri).themeSnapshot(context)
             .putExtra("system",id).putExtra("name",game.name).putExtra("size",game.bytes)
             .putExtra("directory",direct?.path)
     }

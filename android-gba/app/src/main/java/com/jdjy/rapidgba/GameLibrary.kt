@@ -1,5 +1,7 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.theme.themeBackground
+
 import com.jdjy.stream.receiveGame
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.semantics
@@ -682,7 +684,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             MenuAction("返回"){lobbyExtras=false}
         }
     }
-    Column(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().imePadding(),
+    Column(Modifier.fillMaxSize().themeBackground().safeDrawingPadding().imePadding(),
         horizontalAlignment=Alignment.CenterHorizontally) {
         val window = androidx.compose.ui.platform.LocalConfiguration.current
         val inlineTabs = window.screenWidthDp >= 840 && window.fontScale <= 1.2f

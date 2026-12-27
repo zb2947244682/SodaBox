@@ -15,6 +15,7 @@ import com.jdjy.litebox.*
 import com.jdjy.overlay.*
 import com.jdjy.rapidgba.ConsoleTheme
 import com.jdjy.rapidgba.palette
+import com.jdjy.theme.allowsFrame
 import com.jdjy.rapidgba.Rocker
 import com.jdjy.rapidgba.KeyCap
 import com.jdjy.rapidgba.FlatControl
@@ -69,10 +70,11 @@ class NdsPlayer : ComponentActivity() {
             }
             val orientation = androidx.compose.ui.platform.LocalConfiguration.current.orientation
             LaunchedEffect(orientation) { profile.refresh(orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) }
-            ConsoleTheme(intent.getStringExtra("skin"),intent.getStringExtra("appearance"),intent.getStringExtra("language")) {
+            ConsoleTheme(intent.getStringExtra("skin"),intent.getStringExtra("appearance"),intent.getStringExtra("language"),"nds") {
                 val shell = palette.shell
-                val skin = remember(shell) {
-                    DsSkin(shell) { text, mask, held, down, flat ->
+                val framed=profile.allowsFrame()
+                val skin = remember(shell,framed) {
+                    DsSkin(shell,framed) { text, mask, held, down, flat ->
                         when {
                             flat -> FlatControl(text, mask, held, down)
                             mask == 240 -> Rocker(held)

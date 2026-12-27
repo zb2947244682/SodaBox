@@ -1,5 +1,7 @@
 package com.jdjy.arcade.nds
 
+import com.jdjy.theme.themeSnapshot
+
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -40,11 +42,7 @@ internal object NdsPlatform : LocalPlatform {
 
     override fun launch(context: Context, folder: Uri, game: GameFile): Intent {
         val profile = OverlayProfile(context)
-        val style = context.getSharedPreferences("library",0)
-        return Intent(context, NdsPlayer::class.java).setData(game.uri)
-            .putExtra("skin",style.getString("skin",null))
-            .putExtra("appearance",style.getString("appearance",null))
-            .putExtra("language",context.getSharedPreferences("appLanguage",0).getString("tag",""))
+        return Intent(context, NdsPlayer::class.java).setData(game.uri).themeSnapshot(context)
             .putExtra("folder", folder.toString()).putExtra("name", game.name).putExtra("bytes", game.bytes)
             .putExtra("mask", profile.mode.name).putExtra("opacity", profile.opacity).putExtra("full", profile.full)
     }

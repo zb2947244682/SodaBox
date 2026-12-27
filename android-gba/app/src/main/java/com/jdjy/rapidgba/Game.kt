@@ -1,4 +1,6 @@
 package com.jdjy.rapidgba
+
+import com.jdjy.theme.*
 import com.jdjy.stream.scanButton
 
 import com.jdjy.feedback.*
@@ -952,12 +954,9 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         val displayStretch = !tv && stretch && capture != true
         val placement = rememberScreenPlacement(if (tv) "tv" else "gba", windowPortrait)
         if (tv && immersive) Box(Modifier.fillMaxSize().background(Color.Black))
-        else ConsoleShell(displayStretch, tv || fit, zoom, placement)
+        else ConsoleShell()
         if (tv && !immersive && ready && !pause) {
-            // Keep a dark bezel around the 3:2 LCD and the branding outside the image.
-            Box(Modifier.fillMaxHeight(.86f).aspectRatio(1.5f)
-                .border(4.dp, Color(0xff191329), RoundedCornerShape(3.dp)))
-            Label("S O D A    •    G B A", 12, Color(0xffd0c7ed), true,
+            Label("S O D A    •    G B A", 12, palette.trim, true,
                 Modifier.align(Alignment.BottomCenter).padding(bottom = maxHeight * .012f))
         }
         if (!ready) {
@@ -993,7 +992,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         if (!pause || editing || maxHeight > maxWidth)
             GameDisplay(tv || fit, Modifier.focusRequester(gameFocus).focusable()
                 .then(if (tv && !immersive) Modifier.padding(vertical = maxHeight * .07f) else Modifier),
-                stretch = displayStretch, zoom = zoom, placement = placement, smooth = com.jdjy.feedback.DisplayFilters.smooth(filter)) { display.draw() }
+                stretch = displayStretch, zoom = zoom, placement = placement, framed = !(tv && immersive), smooth = com.jdjy.feedback.DisplayFilters.smooth(filter)) { display.draw() }
         fun toggleMenu() {
             if (pause) {
                 configure = false
@@ -1574,11 +1573,15 @@ private fun GameDisplay(
     zoom: Int = 0,
     placement: ScreenPlacement,
     smooth: Boolean = false,
+    framed: Boolean = true,
     frame: () -> Bitmap?,
 ) {
     val profile=LocalDeckOptions.current.overlay
     BoxWithConstraints(modifier.fillMaxSize()) {
         val lcd=placement.place(lcdBounds(constraints.maxWidth,constraints.maxHeight,fit,stretch,zoom), constraints.maxWidth, constraints.maxHeight)
+        val density=androidx.compose.ui.platform.LocalDensity.current
+        if(framed && profile.allowsFrame()) Box(Modifier.absoluteOffset { lcd.topLeft }
+            .size(with(density){lcd.width.toDp()},with(density){lcd.height.toDp()}).themeFrame(palette))
         Canvas(Modifier.fillMaxSize()) {
             drawRect(Color.Black, androidx.compose.ui.geometry.Offset(lcd.left.toFloat(), lcd.top.toFloat()),
                 androidx.compose.ui.geometry.Size(lcd.width.toFloat(), lcd.height.toFloat()))
@@ -1608,7 +1611,7 @@ internal fun WatchConsole(frame: Bitmap?, ended: Boolean, mode: String, reason: 
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         val zoom = if (maxHeight > maxWidth) prefs.getInt("portraitZoom", -1) else prefs.getInt("landscapeZoom", 0)
         val placement = rememberScreenPlacement("gba", maxHeight > maxWidth)
-        ConsoleShell(stretch, fit, zoom, placement)
+        ConsoleShell()
         GameDisplay(fit, stretch = stretch, zoom = zoom, placement = placement) { frame }
         // Read-only deck. Never attach GameKeys or a running emulator to a spectator.
         GameDeck(remember { AtomicInteger() }, hideKeys = LocalDeckOptions.current.hideAll, speed = 1, slot = 1, edit = false, fit = fit,

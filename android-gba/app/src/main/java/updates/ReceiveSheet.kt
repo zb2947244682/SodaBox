@@ -1,5 +1,7 @@
 package com.jdjy.updates
 
+import com.jdjy.theme.themeSurface
+
 import com.jdjy.feedback.LocalGameColors
 import android.content.Intent
 import android.net.Uri
@@ -43,8 +45,8 @@ private val meterLine = Regex("""(.+?)  (\d{1,3})%\n(.+?) · (.+/s)""")
 @Composable private fun RowScope.Action(name: String, primary: Boolean, click: () -> Unit) {
     val colors = LocalGameColors.current?.let { if (primary) it.action else it.button } ?: if (primary) listOf(Color(0xffffebb5), Color(0xffffbf6e))
         else listOf(Color(0xff49437f), Color(0xff2c2951))
-    val shape = RoundedCornerShape(12.dp)
-    Box(Modifier.weight(1f).clip(shape).background(Brush.verticalGradient(colors))
+    val shape = com.jdjy.rapidgba.square
+    Box(Modifier.weight(1f).clip(shape).themeSurface(com.jdjy.rapidgba.palette,colors.first())
         .border(1.dp, if (primary) gold else Color(0x688c87ce), shape)
         .clickable(role = Role.Button, onClick = click).heightIn(min = 48.dp).padding(8.dp),
         contentAlignment = Alignment.Center) {

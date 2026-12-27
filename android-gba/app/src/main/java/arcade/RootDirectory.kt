@@ -1,4 +1,6 @@
 package com.jdjy.arcade
+
+import com.jdjy.theme.themeBackground
 import com.jdjy.stream.receiveGame
 
 import android.content.*
@@ -113,7 +115,7 @@ private fun Context.physicalFolder(uri: Uri): File {
         choosing=true
     }) {
         if(!initial) key(version) { content() }
-        else Box(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().padding(top=48.dp),
+        else Box(Modifier.fillMaxSize().themeBackground().safeDrawingPadding().padding(top=48.dp),
             contentAlignment=androidx.compose.ui.Alignment.TopCenter) {
             Row(verticalAlignment=androidx.compose.ui.Alignment.CenterVertically) {
                 MintIcon("pet",side=34)

@@ -1,5 +1,7 @@
 package com.jdjy.arcade
 
+import com.jdjy.theme.*
+
 import android.view.KeyEvent
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -31,6 +33,7 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
 }
 
 @Composable internal fun DiscControls(system:DiscPlatform,names:List<String>,key:(Int,Boolean)->Unit,stick:(Int,Float,Float)->Unit) {
+    val style=com.jdjy.rapidgba.palette
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
         val d=minOf(58.dp,maxWidth/8.4f,maxHeight/7f)
         val y=maxHeight-d*2.95f
@@ -50,8 +53,9 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
             val (x,cy)=points[i]
             val w=if(i in 10..11) d*1.5f else d
             var down by remember { mutableStateOf(false) }
+            val cap=if(style.pixel) Color(0x99142739) else if(i<4) style.face.copy(.84f) else style.frame.copy(.78f)
             Box(Modifier.offset(x-w/2,cy-d/2).size(w,d).padding(2.dp)
-                .background(if(down) Color(0xDDFFBB55) else Color(0x99142739),CircleShape)
+                .background(if(down) style.key.copy(.87f) else cap,CircleShape)
                 .border(1.dp,Color.White.copy(.65f),CircleShape)
                 .pointerInput(i) {
                     awaitEachGesture {
@@ -62,8 +66,9 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
                         finally { down=false; key(index,false) }
                     }
                 },contentAlignment=Alignment.Center) {
+                if(i<4 && !style.pixel) Canvas(Modifier.fillMaxSize()){keyDetail(style,down)}
                 PixelText(listOf("↑","↓","←","→").getOrNull(i-4) ?: name,
-                    if(i<8) 20 else 12,Color.White)
+                    if(i<8) 20 else 12,if(down || (i<4 && !style.pixel)) Color.Black else Color.White)
             }
         }
         for(side in 0 until system.sticks) {
@@ -84,8 +89,8 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
                     } finally { delta=Offset.Zero; stick(source,0f,0f) }
                 }
             }) {
-                drawCircle(Color(0x99142739))
-                drawCircle(Color(0xBBCFFFE4),size.width*.24f,this.center+delta*(size.width*.24f))
+                drawCircle(style.frame.copy(.65f))
+                drawCircle(style.key.copy(.8f),size.width*.24f,this.center+delta*(size.width*.24f))
             }
         }
     }

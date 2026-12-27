@@ -1,5 +1,7 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.theme.*
+
 import android.graphics.Paint
 import android.graphics.Typeface
 import androidx.compose.foundation.Canvas
@@ -35,10 +37,11 @@ internal const val hingeRadius = 3f
 
 @Composable
 internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
-    val night = palette.dark
+    val style=palette
+    val night = style.dark
     val button = when(mask) {
-        1,2 -> palette.skin.face
-        1024,2048 -> palette.skin.turbo
+        1,2 -> palette.face
+        1024,2048 -> palette.turbo
         else -> null
     }
     val paint = remember {
@@ -80,6 +83,7 @@ internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
         val bounds = Size(w-2*edge,h-2*edge)
         drawRoundRect(if (down) light else button ?: dark.copy(.72f), inset, bounds, CornerRadius(h/2))
         drawRoundRect(if(button==null) light else deep, inset, bounds, CornerRadius(h/2), style = Stroke(edge))
+        if(button!=null) keyDetail(style,down)
         when (text) {
             "录制" -> drawCircle(ink, h*.23f)
             "停止录制" -> drawRect(ink, Offset(w*.31f,h*.31f), Size(w*.38f,h*.38f))

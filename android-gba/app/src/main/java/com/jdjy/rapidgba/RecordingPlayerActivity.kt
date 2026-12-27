@@ -1,6 +1,8 @@
 package com.jdjy.rapidgba
 
 import android.app.Activity
+import com.jdjy.theme.*
+import androidx.compose.ui.graphics.toArgb
 import android.content.pm.ActivityInfo
 import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
@@ -66,19 +68,34 @@ class RecordingPlayerActivity : Activity() {
             setShowPreviousButton(false)
         }
         root.addView(view, FrameLayout.LayoutParams(-1, -1))
+        val prefs=getSharedPreferences("library",0)
+        val config=resources.configuration
+        val night=when(prefs.getString("appearance","SYSTEM")) {
+            "DARK" -> true
+            "LIGHT" -> false
+            else -> config.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        }
+        val skin=ResolvedTheme(ThemeCatalog.find(ThemeCatalog.all(this),prefs.getString("skin",null)),night,
+            ThemeWindow(config.screenWidthDp,config.screenHeightDp,prefs.getBoolean("tvLayout",false),"video"))
         val bar = LinearLayout(this).apply {
             gravity = Gravity.CENTER_VERTICAL
             background = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(0xb0000000.toInt(), Color.TRANSPARENT))
+                intArrayOf(skin.frame.toArgb(), Color.TRANSPARENT))
         }
         fun dp(n: Int) = (n * resources.displayMetrics.density).toInt()
         fun button(label: String, action: () -> Unit) = TextView(this).apply {
             text = com.jdjy.feedback.uiText(label)
             textSize = 15f
-            setTextColor(Color.WHITE)
+            setTextColor(skin.text.toArgb())
             gravity = Gravity.CENTER
             setPadding(dp(16), 0, dp(16), 0)
-            setBackgroundResource(android.R.drawable.list_selector_background)
+            val fill=GradientDrawable().apply {
+                cornerRadius=dp(skin.radius).toFloat()
+                setColor(skin.surface.toArgb())
+                setStroke(dp(skin.stroke),skin.edge.toArgb())
+            }
+            background=android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(skin.focus.toArgb()),fill,null)
             setOnClickListener { action(); view.showController() }
             bar.addView(this, LinearLayout.LayoutParams(-2, dp(52)))
         }

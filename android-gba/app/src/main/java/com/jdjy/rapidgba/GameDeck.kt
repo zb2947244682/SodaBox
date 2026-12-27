@@ -356,7 +356,7 @@ internal fun GameDeck(
                 Modifier.align(if (bottom) Alignment.BottomCenter else Alignment.TopCenter)
                     .padding(6.dp)
                     .background(panel, RoundedCornerShape(16.dp))
-                    .border(1.dp, Color(0xffa89be1), RoundedCornerShape(16.dp))
+                    .border(1.dp, palette.trim, RoundedCornerShape(16.dp))
                     .horizontalScroll(rememberScrollState())
                     .padding(7.dp),
                 verticalAlignment = Alignment.CenterVertically,

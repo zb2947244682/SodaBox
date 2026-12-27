@@ -1,5 +1,7 @@
 package com.jdjy.stream
 
+import com.jdjy.theme.*
+
 import com.jdjy.controller.blockPadUi
 
 import android.content.*
@@ -35,7 +37,7 @@ import java.util.concurrent.ArrayBlockingQueue
 import kotlin.math.roundToInt
 
 internal fun Context.receiveGame(tv:Boolean=false) {
-    startActivity(Intent(this,ScreenActivity::class.java).tvInput(this,tv))
+    startActivity(Intent(this,ScreenActivity::class.java).tvInput(this,tv).themeSnapshot(this))
 }
 
 class ScreenActivity: ComponentActivity() {
@@ -67,7 +69,8 @@ class ScreenActivity: ComponentActivity() {
             hide(WindowInsetsCompat.Type.systemBars())
         }
         if(tv) requestedOrientation=android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        setContent { ConsoleTheme { Screen() } }
+        setContent { ConsoleTheme(intent.getStringExtra("skin"),intent.getStringExtra("appearance"),
+            intent.getStringExtra("language"),system) { Screen() } }
         if(Build.VERSION.SDK_INT>=37 && checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK)!=android.content.pm.PackageManager.PERMISSION_GRANTED) {
             registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {
                 if(it) listen() else { android.widget.Toast.makeText(this,"请允许访问局域网",android.widget.Toast.LENGTH_LONG).show();finish() }
@@ -220,7 +223,7 @@ class ScreenActivity: ComponentActivity() {
                 else -> finish()
             }
         }
-        BoxWithConstraints(Modifier.fillMaxSize().background(if(system.isEmpty()) palette.canvas else Color.Black),
+        BoxWithConstraints(Modifier.fillMaxSize().then(if(system.isEmpty()) Modifier.themeBackground() else Modifier.background(Color.Black).themeShell(palette)),
             contentAlignment=Alignment.Center) {
             val code=qr
             val id=system
@@ -258,7 +261,7 @@ class ScreenActivity: ComponentActivity() {
                 val height=width/aspect
                 val align=if(showPad && maxHeight>maxWidth) Alignment.TopCenter else Alignment.Center
                 picture?.let { bitmap ->
-                    Canvas(Modifier.size(width,height).align(align).pointerInput(nds,side) {
+                    Canvas(Modifier.size(width,height).align(align).themeFrame(palette,!palette.pixel).pointerInput(nds,side) {
                         if(nds) awaitEachGesture {
                             fun move(p:Offset) {
                                 val x=if(side) p.x*2/size.width-1 else p.x/size.width

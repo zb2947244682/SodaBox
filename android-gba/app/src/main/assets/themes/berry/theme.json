@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "id": "BERRY",
+  "title": "莓果汽水",
+  "order": 3,
+  "base": {
+    "key": "#ffabc5"
+  },
+  "variants": {
+    "light": {
+      "canvas": "#ffe8ee",
+      "shell": "#ffb8cc",
+      "accent": "#902551",
+      "surface": "#fff6f7",
+      "raised": "#ffdee6",
+      "selected": "#ffc8d8"
+    },
+    "dark": {
+      "shell": "#663951",
+      "canvas": "#392331",
+      "surface": "#462c40",
+      "raised": "#59344a",
+      "selected": "#723955"
+    }
+  }
+}

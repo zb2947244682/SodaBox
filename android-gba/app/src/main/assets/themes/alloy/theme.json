@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "id": "soda.alloy",
+  "title": "写实 · 银灰掌机",
+  "order": 1,
+  "base": {
+    "key": "#ffc16b",
+    "face": "#ffbc53",
+    "turbo": "#ff7669",
+    "font": "system",
+    "finish": "metal",
+    "radius": 11,
+    "stroke": 1,
+    "depth": 2,
+    "wallpaper": "wall.webp",
+    "anchor": 85,
+    "outset": 8,
+    "frame": "#20222b",
+    "trim": "#afbac7"
+  },
+  "variants": {
+    "light": {
+      "canvas": "#e2e5e8",
+      "shell": "#bec4c9",
+      "surface": "#f6f7fa",
+      "raised": "#d6dce1",
+      "selected": "#ffdfa1",
+      "text": "#202730",
+      "edge": "#626b74",
+      "muted": "#444953",
+      "accent": "#844100",
+      "focus": "#834000",
+      "opacity": 32
+    },
+    "dark": {
+      "canvas": "#191d24",
+      "surface": "#282d35",
+      "raised": "#393f48",
+      "selected": "#5d472f",
+      "edge": "#0e1116",
+      "shell": "#383c45",
+      "text": "#fffaf5",
+      "muted": "#c1c7cf",
+      "opacity": 10
+    },
+    "tv": {
+      "radius": 14,
+      "ring": 4
+    },
+    "nds": {
+      "outset": 4
+    }
+  }
+}

@@ -1,5 +1,7 @@
 package com.jdjy.arcade
 
+import com.jdjy.theme.themeBackground
+
 import com.jdjy.controller.tvInput
 
 import android.content.Intent
@@ -100,7 +102,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
     LaunchedEffect(query,last) { grid.scrollToItem(0) }
     if (choosing) PlatformPicker(platform) { choosing=false }
     BackHandler(busy) { conflict?.second?.complete(false) }
-    Column(Modifier.fillMaxSize().background(palette.canvas).safeDrawingPadding().imePadding()
+    Column(Modifier.fillMaxSize().themeBackground().safeDrawingPadding().imePadding()
         .padding(if(tv) 28.dp else 14.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
         Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)) {
             MintIcon("pet",side=30)

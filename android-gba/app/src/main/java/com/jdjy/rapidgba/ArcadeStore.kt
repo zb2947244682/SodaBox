@@ -230,13 +230,17 @@ internal fun StoreDetail(game:Entry,entries:List<Entry>,likes:Set<String>,toggle
 private fun HardwareIcon(i:Int) {
     val edge=Color(0xff192b42)
     val body=listOf(0xffaf91ff,0xffeafbff,0xff657991,0xff4658a0,0xffed6968,0xffc5cfd9,0xffaaa7d4)[i].let { Color(it) }
-    val paper=Color(0xffe9ebe4)
+    val style=palette
+    val paper=if(style.pixel) Color(0xffe9ebe4) else style.trim
     val red=Color(0xffff546a)
-    val glass=Color(0xff6cded2)
+    val glass=style.key
     Canvas(Modifier.size(42.dp,27.dp)) {
         val u=size.width/28f
         fun block(x:Int,y:Int,w:Int,h:Int,c:Color=edge) {
-            drawRect(c,androidx.compose.ui.geometry.Offset(x*u,y*u),androidx.compose.ui.geometry.Size(w*u,h*u))
+            val xy=androidx.compose.ui.geometry.Offset(x*u,y*u)
+            val sz=androidx.compose.ui.geometry.Size(w*u,h*u)
+            if(style.pixel) drawRect(c,xy,sz)
+            else drawRoundRect(if(c==body) style.trim else c,xy,sz,androidx.compose.ui.geometry.CornerRadius(minOf(w,h)*u*.18f))
         }
         fun case(x:Int,y:Int,w:Int,h:Int,c:Color) {
             block(x+1,y,w-2,h);block(x,y+1,w,h-2);block(x+1,y+1,w-2,h-2,c)

@@ -1,5 +1,7 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.theme.*
+
 import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.*
@@ -17,7 +19,7 @@ internal enum class Appearance(val title: String) {
 
 internal val LocalAppearance = compositionLocalOf { Appearance.SYSTEM }
 internal val LocalSetAppearance = staticCompositionLocalOf<(Appearance) -> Unit> { {} }
-internal val palette: MintPalette @Composable get() = LocalMint.current
+internal val palette: ResolvedTheme @Composable get() = LocalMint.current
 internal val ink @Composable get() = palette.text
 internal val sub @Composable get() = palette.muted
 internal val panel @Composable get() = palette.surface
@@ -28,6 +30,7 @@ fun ConsoleTheme(
     skinName: String? = null,
     appearanceName: String? = null,
     language: String? = null,
+    platform: String = "gba",
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -37,9 +40,12 @@ fun ConsoleTheme(
     ) }
     val system = isSystemInDarkTheme()
     val dark = if (mode == Appearance.SYSTEM) system else mode == Appearance.DARK
-    val identity=remember(context) { ArcadeIdentity(context.applicationContext as com.jdjy.feedback.EmulatorApp,skinName,language) }
-    val colors = remember(dark,identity.skin) { MintPalette(dark,identity.skin) }
+    val identity=remember(context,skinName,language) { ArcadeIdentity(context.applicationContext as com.jdjy.feedback.EmulatorApp,skinName,language) }
     val systemConfig=androidx.compose.ui.platform.LocalConfiguration.current
+    val activity=LocalActivity.current
+    val tv=(activity as? HomeActivity)?.television ?: (activity?.intent?.getBooleanExtra("television",false)==true)
+    val size=ThemeWindow(systemConfig.screenWidthDp,systemConfig.screenHeightDp,tv,platform)
+    val colors=remember(dark,identity.skin,size) { ResolvedTheme(identity.skin,dark,size) }
     val config=remember(systemConfig,identity.tag) {
         android.content.res.Configuration(systemConfig).apply {
             if(identity.tag.isNotEmpty()) setLocales(android.os.LocaleList.forLanguageTags(identity.tag))
@@ -58,8 +64,8 @@ fun ConsoleTheme(
     }
     val overlay = com.jdjy.overlay.rememberOverlay()
     val options = remember(overlay) { DeckOptions(context.applicationContext,overlay) }
-    CompositionLocalProvider(LocalIdentity provides identity,
-        com.jdjy.controller.ControllerFont provides mintFont,
+    CompositionLocalProvider(LocalIdentity provides identity, LocalArt provides themeArt(colors),
+        com.jdjy.controller.ControllerFont provides if(colors.pixelFont) pixelFamily else androidx.compose.ui.text.font.FontFamily.SansSerif,
         androidx.compose.ui.platform.LocalConfiguration provides config, LocalDeckOptions provides options, LocalAppearance provides mode, LocalSetAppearance provides change,
         LocalMint provides colors, LocalGameColors provides remember(colors) {
             with(colors) {
@@ -76,7 +82,7 @@ fun ConsoleTheme(
                 accent = colors.selected, border = colors.edge, input = colors.edge,
             ),
             primary = colors.primary,
-            metrics = ZuiMetrics(radius = 4.dp, cardRadius = 4.dp),
+            metrics = ZuiMetrics(radius = colors.radius.dp, cardRadius = colors.radius.dp),
             content = {
                 content()
                 DeckOptionsDialog(options)

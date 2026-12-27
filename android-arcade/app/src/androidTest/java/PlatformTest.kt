@@ -1,6 +1,7 @@
 package com.jdjy.arcade
 
 import com.jdjy.litebox.*
+import com.jdjy.rapidgba.streamGames
 import com.jdjy.arcade.nds.NdsPlatform
 import org.junit.Test
 import kotlin.math.abs
@@ -42,6 +43,13 @@ class PlatformTest {
             check(NdsPlatform.scan(ctx,ctx.platformTree("nds")).single().name=="Demo.nds")
             java.io.File(ctx.platformRoot("psp"),"Test.iso").writeBytes(ByteArray(800))
             val source=PSP.scan(ctx,ctx.platformTree("psp")).single()
+            check(ctx.streamGames(com.jdjy.arcade.gba.GbaPlatform).single().playerIntent(ctx, "test") == null)
+            for (platform in listOf(NdsPlatform, PSP).filter { it.unavailable() == null }) {
+                val item = ctx.streamGames(platform).single()
+                val intent = requireNotNull(item.playerIntent(ctx, "scanned"))
+                check(intent.data == item.game.uri && intent.getBooleanExtra("stream", false))
+                check(intent.getStringExtra(com.jdjy.stream.STREAM_CODE) == "scanned")
+            }
             val dest=ctx.platformTree("ps2")
             PS2.importFile(ctx,dest,source.uri) { false }
             check(PS2.scan(ctx,dest).single().bytes==800L)

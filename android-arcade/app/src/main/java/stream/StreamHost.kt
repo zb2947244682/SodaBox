@@ -1,6 +1,7 @@
 package com.jdjy.stream
 
 import android.app.*
+import com.jdjy.rapidgba.mintText
 import android.content.*
 import android.os.*
 import android.widget.Toast
@@ -81,32 +82,49 @@ internal class StreamHost(val activity:ComponentActivity, val system:String) : D
     }
 }
 
+internal const val STREAM_CODE = "com.jdjy.stream.DISPLAY_CODE"
+
 @Composable
-internal fun StreamHost.scanButton(started:()->Unit, ended:()->Unit={}):()->Unit {
+internal fun rememberStreamScanner(activity: ComponentActivity, cancelled: () -> Unit = {},
+                                   scanned: (String) -> Unit): () -> Unit {
+    val prompt = mintText("扫描接收设备「接收串流」二维码")
+    val invalid = mintText("请扫描「接收串流」页面的二维码")
+    val permission = mintText("请允许访问局域网")
     val launcher = rememberLauncherForActivityResult(ScanContract()) { result ->
-        result.contents?.let { connect(it, started, ended) } ?: ended()
+        val code = result.contents
+        if (code != null && runCatching { parseDisplayOffer(code) }.isSuccess) scanned(code)
+        else {
+            if (code != null) Toast.makeText(activity, invalid, Toast.LENGTH_LONG).show()
+            cancelled()
+        }
     }
     fun scan() {
         launcher.launch(ScanOptions().setDesiredBarcodeFormats(ScanOptions.QR_CODE)
-            .setOrientationLocked(false).setBeepEnabled(false).setPrompt("扫描接收设备「接收串流」二维码"))
+            .setOrientationLocked(false).setBeepEnabled(false).setPrompt(prompt))
     }
     val network=rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) {
         if(it) scan() else {
-            Toast.makeText(activity,"请允许访问局域网",Toast.LENGTH_LONG).show()
-            ended()
+            Toast.makeText(activity,permission,Toast.LENGTH_LONG).show()
+            cancelled()
         }
     }
+    return {
+        if(Build.VERSION.SDK_INT>=37 && activity.checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
+            network.launch(android.Manifest.permission.ACCESS_LOCAL_NETWORK)
+        else scan()
+    }
+}
+
+@Composable
+internal fun StreamHost.scanButton(started:()->Unit, ended:()->Unit={}):()->Unit {
+    val scan = rememberStreamScanner(activity, ended) { connect(it, started, ended) }
     DisposableEffect(this) {
         activity.lifecycle.addObserver(this@scanButton)
         onDispose { activity.lifecycle.removeObserver(this@scanButton); dispose() }
     }
     return {
         if (active) stop()
-        else if (!waiting) {
-            if(Build.VERSION.SDK_INT>=37 && activity.checkSelfPermission(android.Manifest.permission.ACCESS_LOCAL_NETWORK)!=android.content.pm.PackageManager.PERMISSION_GRANTED)
-                network.launch(android.Manifest.permission.ACCESS_LOCAL_NETWORK)
-            else scan()
-        }
+        else if (!waiting) scan()
     }
 }
 

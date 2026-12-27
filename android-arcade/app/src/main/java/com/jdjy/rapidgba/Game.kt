@@ -145,6 +145,15 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     val command = remember { AtomicInteger() }
     val display = remember(session) { GbaDisplay() }
     var ready by remember { mutableStateOf(false) }
+    var pendingStream by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(session, ready, rom) {
+        if (rom == null) pendingStream = null
+        val code = pendingStream ?: return@LaunchedEffect
+        if (ready) {
+            pendingStream = null
+            cast.connect(code, { pause = false }, { pause = true })
+        }
+    }
     var title by remember { mutableStateOf("") }
     var occupied by remember { mutableStateOf(emptySet<Int>()) }
     var mute by remember { mutableStateOf(prefs.getBoolean("mute", false)) }
@@ -862,7 +871,11 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
             TvLibrary(msg, exit, ::launch)
             return
         }
-        GameLibrary(msg, exit, incoming, consume, join = { uri, room ->
+        GameLibrary(msg, exit, incoming, consume, streamGame = { uri, code ->
+            consume()
+            launch(uri)
+            pendingStream = code
+        }, join = { uri, room ->
             address = room.substringBefore('#')
             guestPass = room.substringAfter('#', "")
             onlineRoom = onlineNumber.matches(address)

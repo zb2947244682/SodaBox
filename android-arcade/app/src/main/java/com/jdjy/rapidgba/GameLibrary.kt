@@ -103,7 +103,7 @@ internal fun scanFolder(resolver: ContentResolver, folder: Uri): List<Cartridge>
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, consume: () -> Unit, join: (Uri, String) -> Unit, hostGame: (Uri, Int, Boolean) -> Unit, launch: (Uri) -> Unit) {
+internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, consume: () -> Unit, join: (Uri, String) -> Unit, hostGame: (Uri, Int, Boolean) -> Unit, streamGame: (Uri, String) -> Unit, launch: (Uri) -> Unit) {
     val ctx = LocalContext.current
     var support by remember { mutableStateOf(false) }
     if (support) ConsoleDialog({ support = false }) {
@@ -537,6 +537,11 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
         receive()
     }
     val home = androidx.activity.compose.LocalActivity.current as HomeActivity
+    var displayCode by remember { mutableStateOf<String?>(null) }
+    val scanStream = com.jdjy.stream.rememberStreamScanner(home) { displayCode = it }
+    displayCode?.let { code ->
+        StreamGamePicker(home, code, { displayCode = null }, streamGame)
+    }
     val shortcut = home.receiveShortcut
     LaunchedEffect(shortcut, lifecycleState) {
         if (shortcut == null || lifecycleState != Lifecycle.State.RESUMED) return@LaunchedEffect
@@ -763,7 +768,10 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                             AppearanceSelector()
                             IdentitySelector()
                             if(settingGroup==0){
-                                MintButton("接收串流",Modifier.fillMaxWidth(),"net",mint){home.receiveGame()}
+                                Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
+                                    MintButton("扫码串流",Modifier.weight(1f),"scan",mint,scanStream)
+                                    MintButton("接收串流",Modifier.weight(1f),"net",panel){home.receiveGame()}
+                                }
                                 MintButton("核心管理",Modifier.fillMaxWidth(),"lib"){showCore=true}
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     MenuTile("全局遮罩"){deckOptions.show(true)}

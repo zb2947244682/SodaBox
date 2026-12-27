@@ -104,7 +104,7 @@ internal fun CoreChooser(close:()->Unit) {
 }
 
 @Composable
-private fun ShelfSearch(query:String,change:(String)->Unit){
+internal fun ShelfSearch(query:String,change:(String)->Unit){
     Row(Modifier.fillMaxWidth().plate().heightIn(min=47.dp).padding(horizontal=12.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){
         MintIcon("find",sub,19)

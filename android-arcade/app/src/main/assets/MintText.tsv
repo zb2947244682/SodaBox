@@ -112,7 +112,14 @@ CRT 暗角	CRT vignette	ブラウン管
 二维码已过期	QR code expired	QR コードの有効期限が切れました
 串流连接超时	Connection timed out	接続がタイムアウトしました
 二维码两分钟内有效，仅供自己的设备扫描。	Scan only with your own device within two minutes.	2 分以内に自分の端末で読み取ってください。
-两台设备连接同一局域网。在手机或平板上打开游戏，选择「扫码串流」。其他核心可从游戏库卡片选择「串流」。	Use the same network. On your phone or tablet choose Scan to stream in game, or Stream on the library card for other cores.	同じネットワークで、スマホやタブレットのゲーム内から「スキャンして配信」、他のコアではライブラリから「配信」を選択します。
+两台设备连接同一局域网。在另一台手机或平板上打开「我的」→「扫码串流」，扫描此码后选择游戏。	Connect both devices to the same network. On your phone or tablet, open Profile → Scan to stream, scan this code and choose a game.	同じネットワークに接続し、別のスマホやタブレットの「マイページ」→「スキャンして配信」でこのコードを読み取り、ゲームを選んでください。
+选择串流游戏	Choose a game to stream	配信するゲームを選択
+正在读取本地游戏…	Loading local games…	ローカルゲームを読み込み中…
+没有可串流的游戏。请检查游戏目录、核心和访问权限，导入游戏后重新扫码。	No games available. Check your folders, cores and permissions, then import a game and scan again.	配信できるゲームがありません。フォルダー、コア、権限を確認し、ゲームを追加して再スキャンしてください。
+未找到匹配的游戏，试试平台名称或文件名。	No matches. Try a platform or file name.	ゲームが見つかりません。機種名やファイル名で検索してください。
+无法打开游戏，请检查核心和游戏目录	Cannot open the game. Check the core and game folder.	ゲームを開けません。コアとフォルダーを確認してください。
+请扫描「接收串流」页面的二维码	Scan the QR code on the Receive stream screen.	「ストリームを受信」画面の QR コードをスキャンしてください。
+扫描接收设备「接收串流」二维码	Scan the QR code on the receiving device	受信端末の QR コードをスキャンしてください
 电视游戏仅支持手柄，请先连接手柄。	Connect a gamepad to play on TV.	テレビで遊ぶにはゲームパッドを接続してください。
 游戏请使用手柄，遥控器仅操作菜单	Play with a gamepad. The remote only controls menus.	ゲームはパッドで操作し、リモコンはメニュー専用です。
 无法连接，请确认两台设备在同一局域网	Check that both devices are on the same network.	両方の端末が同じネットワークにあるか確認してください。

@@ -318,6 +318,13 @@ internal fun DsGame(
         if (!s.busy && s.ready) show(if (s.menu.isEmpty()) "菜单" else "")
     }
     val castAction=s.cast.scanButton({show("")},{show("菜单")})
+    LaunchedEffect(s, s.ready) {
+        if (television || !s.ready) return@LaunchedEffect
+        val intent = s.cast.activity.intent
+        val code = intent.getStringExtra(com.jdjy.stream.STREAM_CODE) ?: return@LaunchedEffect
+        intent.removeExtra(com.jdjy.stream.STREAM_CODE)
+        s.cast.connect(code, { show("") }, { show("菜单") })
+    }
     val track=tools.macros.track
     com.jdjy.controller.WatchPads(s.controls)
     val dock=s.menu.isEmpty() && (track.capturing || track.items.any{it.visible} || track.playing>=0)

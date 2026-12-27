@@ -82,7 +82,9 @@ internal class Offer: Closeable {
     }
 }
 
-internal fun connectDisplay(code:String, system:String): SSLSocket {
+internal data class DisplayOffer(val ip: Inet4Address, val port: Int, val fingerprint: String, val secret: String)
+
+internal fun parseDisplayOffer(code:String): DisplayOffer {
     require(code.startsWith(PREFIX) && code.length < 200)
     val parts = code.removePrefix(PREFIX).split(':')
     require(parts.size == 4 && parts[0].matches(Regex("""[0-9]{1,3}(\.[0-9]{1,3}){3}""")))
@@ -90,12 +92,18 @@ internal fun connectDisplay(code:String, system:String): SSLSocket {
     require(ip is Inet4Address && ip.isSiteLocalAddress && ip.hostAddress==parts[0])
     val port = parts[1].toInt()
     require(port in 1024..65535 && parts[2].length==43 && parts[3].length==32)
+    require(parts.drop(2).all { it.matches(Regex("[A-Za-z0-9_-]+")) })
+    return DisplayOffer(ip, port, parts[2], parts[3])
+}
+
+internal fun connectDisplay(code:String, system:String): SSLSocket {
+    val (ip, port, expected, secret) = parseDisplayOffer(code)
     // Only this connection trusts the specific certificate scanned on the receiving device.
     val pin = object:X509TrustManager {
         override fun getAcceptedIssuers() = emptyArray<X509Certificate>()
         override fun checkClientTrusted(chain:Array<out X509Certificate>, auth:String) { throw CertificateException() }
         override fun checkServerTrusted(chain:Array<out X509Certificate>, auth:String) {
-            if (chain.isEmpty() || fingerprint(chain.first()) != parts[2]) throw CertificateException()
+            if (chain.isEmpty() || fingerprint(chain.first()) != expected) throw CertificateException()
         }
     }
     val tls = SSLContext.getInstance("TLS").apply { init(null,arrayOf(pin),null) }
@@ -107,7 +115,7 @@ internal fun connectDisplay(code:String, system:String): SSLSocket {
         peer.connect(InetSocketAddress(ip,port),4500)
         peer.startHandshake()
         DataOutputStream(peer.outputStream).apply {
-            writeInt(MAGIC); writeUTF(parts[3]); writeUTF(system); flush()
+            writeInt(MAGIC); writeUTF(secret); writeUTF(system); flush()
         }
         check(DataInputStream(peer.inputStream).readInt() == MAGIC)
         return peer

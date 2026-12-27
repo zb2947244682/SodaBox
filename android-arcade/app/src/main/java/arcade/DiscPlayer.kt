@@ -87,7 +87,11 @@ class DiscPlayer : ComponentActivity() {
             intent.getStringExtra("language"),system.id) {
             if (streaming) {
                 val scan=cast.scanButton({ startGame() },{ finish() })
-                LaunchedEffect(Unit) { scan() }
+                LaunchedEffect(Unit) {
+                    val code = intent.getStringExtra(com.jdjy.stream.STREAM_CODE)
+                    intent.removeExtra(com.jdjy.stream.STREAM_CODE)
+                    if (code == null) scan() else cast.connect(code, { startGame() }, { finish() })
+                }
                 if(sheet=="error") ConsoleDialog({ finish() }) { ConsolePanel { Label(status); MenuAction("返回游戏库") { finish() } } }
                 else if (cast.active) SourcePanel(cast)
                 else Box(Modifier.fillMaxSize().background(palette.canvas),contentAlignment=Alignment.Center) { Label("正在连接…") }

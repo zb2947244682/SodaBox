@@ -233,7 +233,7 @@ class ScreenActivity: ComponentActivity() {
                 val help:@Composable ()->Unit={
                     Column(Modifier.widthIn(max=360.dp).padding(16.dp),verticalArrangement=Arrangement.spacedBy(12.dp)) {
                         Label("接收串流",23,ink,true)
-                        Label("两台设备连接同一局域网。在手机或平板上打开游戏，选择「扫码串流」。其他核心可从游戏库卡片选择「串流」。")
+                        Label("两台设备连接同一局域网。在另一台手机或平板上打开「我的」→「扫码串流」，扫描此码后选择游戏。")
                         Label("二维码两分钟内有效，仅供自己的设备扫描。",14,sub)
                         if (tv) Label("游戏请使用手柄，遥控器仅操作菜单",14,sub)
                         TvButton("返回",true) { finish() }

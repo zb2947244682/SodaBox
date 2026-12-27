@@ -1,5 +1,7 @@
 # 汽水游戏厅
 
+[主题系统设计提案](THEMES.md) · [可交互的皮肤实验室](ThemeLab.html)
+
 [局域网串流、电视手柄和息屏使用说明](STREAMING.md)
 
 在本目录运行 `.\build.ps1` 生成调试 APK，或运行 `.\build.ps1 -Variant Release` 签名发布。发布包以 `汽水游戏厅.apk` 输出到 `E:\Soda`，可用 `-OutputDir` 改写；未签名原包留在 `app/build/outputs/apk`。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。

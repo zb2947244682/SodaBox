@@ -183,8 +183,15 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                         MintButton("删除") { if(!busy) deleting=game }
                     }
                     PixelText(title,16,if(focused) deep else ink,Modifier,true,2,true)
-                    PixelText(if(plugin==null) "未安装核心" else if(game.uri.toString()==last)"继续游戏" else "启动",14,if(focused) deep else accent,
-                        Modifier)
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        PixelText(if(plugin==null) "未安装核心" else if(game.uri.toString()==last)"继续游戏" else "启动",14,if(focused) deep else accent,
+                            Modifier.weight(1f))
+                        if (!tv && platform is DiscPlatform && plugin!=null)
+                            MintButton("串流") {
+                                if (!busy) context.startActivity(platform.launch(context,requireNotNull(tree),game)
+                                    .putExtra("stream",true))
+                            }
+                    }
                 }
             }
         }

@@ -1,4 +1,5 @@
 package com.jdjy.arcade
+import com.jdjy.stream.receiveGame
 
 import android.content.*
 import android.net.Uri
@@ -121,6 +122,8 @@ private fun Context.physicalFolder(uri: Uri): File {
         }
         if(choosing) ConsoleDialog({ if(!busy && !initial) choosing=false }) {
             ConsolePanel {
+                val tv = (androidx.activity.compose.LocalActivity.current as? com.jdjy.rapidgba.HomeActivity)?.television == true
+                if (initial && tv) com.jdjy.rapidgba.TvButton("接收串流",true) { ctx.receiveGame(true) }
                 Label("游戏根目录",20,ink,true)
                 Label(path,16,accent,literal=true)
                 for(row in platforms.chunked(4)) Label(row.joinToString("  ·  ") { it.id.uppercase() },15,ink,true)

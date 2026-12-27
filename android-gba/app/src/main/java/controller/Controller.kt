@@ -1,6 +1,7 @@
 package com.jdjy.controller
 
 import android.content.Context
+import android.view.InputEvent
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
@@ -203,11 +204,15 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
         publish()
         if (speeding) shortcut("倍速",false)
     }
+    // D-pad events from a real controller can have SOURCE_DPAD, just like a TV remote.
+    fun accepts(event: InputEvent) = !television || event.device?.let { !it.isVirtual && it.pad() } == true
     fun key(e: KeyEvent): Boolean {
+        if (!accepts(e)) return false
         if (reserved(e.keyCode) || e.action !in KeyEvent.ACTION_DOWN..KeyEvent.ACTION_UP) return false
         return dispatch(e.profileId(),e.deviceId,e.keyCode,e.action==KeyEvent.ACTION_DOWN,false,e.isShiftPressed,e.repeatCount>0)
     }
     fun motion(e: MotionEvent) {
+        if (!accepts(e)) return
         val id = e.device?.identity() ?: "pad:unknown"
         val next = axes(e)
         val old = analog.put(e.deviceId,next).orEmpty()
@@ -216,6 +221,7 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
     }
     fun dispatch(id: String, device: Int, code: Int, down: Boolean, axis: Boolean=false,
                  shift: Boolean=false, repeat: Boolean=false): Boolean {
+        if (television && id==keyboard) return false
         val source = Source(device,code,axis)
         if (!down) {
             val released = held.remove(source) ?: return false
@@ -230,15 +236,7 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
         if (repeat) return false
         val map = bindings(id)
         val macro = track.items.indexOfFirst { map[code]=="macro."+it.uid }
-        val action = map[code] ?: if (television && id==keyboard) when(code) {
-            KeyEvent.KEYCODE_DPAD_CENTER -> if ("A" in game) "A" else "×"
-            KeyEvent.KEYCODE_MENU -> "菜单"
-            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE -> "Start"
-            KeyEvent.KEYCODE_MEDIA_REWIND -> "Select"
-            KeyEvent.KEYCODE_MEDIA_FAST_FORWARD -> if ("B" in game) "B" else "○"
-            else -> null
-        } else null
-        if (action == null) return false
+        val action = map[code] ?: return false
         val name = when {
             shift && action=="快读" && id==keyboard -> "快存"
             shift && action=="倍速" && id==keyboard && layout.shiftSpeedLock -> "锁定"

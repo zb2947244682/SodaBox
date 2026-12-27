@@ -37,3 +37,7 @@ add_library(litegba SHARED gba_cable.c bridge.c filters.c window_yuv.c)
 target_link_libraries(litegba PRIVATE mgba m log)
 add_library(play_vm SHARED play_vm.c)
 target_link_libraries(play_vm PRIVATE dl)
+
+# Stream-only libretro frontend adapter. Local games use the original core directly.
+add_library(streamcore SHARED stream_core.c)
+target_link_libraries(streamcore PRIVATE dl)

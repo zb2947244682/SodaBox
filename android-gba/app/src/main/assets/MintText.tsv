@@ -103,3 +103,20 @@ CRT 暗角	CRT vignette	ブラウン管
 无法读取目录，请重新授权	Cannot read folder. Grant access again.	フォルダへのアクセスを再許可してください。
 请授予目录读写权限	Allow read and write access to the folder.	フォルダの読み書きを許可してください。
 导入完成	Imported	追加完了
+接收串流	Receive stream	ストリームを受信
+串流	Stream	配信
+扫码串流	Scan to stream	スキャンして配信
+停止串流	Stop streaming	配信を停止
+串流已结束	Stream ended	配信が終了しました
+重新连接	Reconnect	再接続
+正在准备二维码…	Preparing QR code…	QR コードを準備中…
+已连接，等待游戏画面…	Connected. Waiting for video…	接続済み。映像を待っています…
+二维码已过期	QR code expired	QR コードの有効期限が切れました
+串流连接超时	Connection timed out	接続がタイムアウトしました
+二维码两分钟内有效，仅供自己的设备扫描。	Scan only with your own device within two minutes.	2 分以内に自分の端末で読み取ってください。
+两台设备连接同一局域网。在手机或平板上打开游戏，选择「扫码串流」。其他核心可从游戏库卡片选择「串流」。	Use the same network. On your phone or tablet choose Scan to stream in game, or Stream on the library card for other cores.	同じネットワークで、スマホやタブレットのゲーム内から「スキャンして配信」、他のコアではライブラリから「配信」を選択します。
+电视游戏仅支持手柄，请先连接手柄。	Connect a gamepad to play on TV.	テレビで遊ぶにはゲームパッドを接続してください。
+游戏请使用手柄，遥控器仅操作菜单	Play with a gamepad. The remote only controls menus.	ゲームはパッドで操作し、リモコンはメニュー専用です。
+无法连接，请确认两台设备在同一局域网	Check that both devices are on the same network.	両方の端末が同じネットワークにあるか確認してください。
+请允许访问局域网	Allow local network access	ローカルネットワークへのアクセスを許可してください
+可以锁屏或切到后台。返回本机游戏时会断开串流，存档保留在本机。	You can lock the screen or switch apps. Returning to the game ends streaming. Saves stay here.	画面ロックやアプリ切替が可能です。ゲームに戻ると配信が停止します。セーブはこの端末に残ります。

@@ -107,13 +107,13 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
             val old=window?.callback
             if(old!=null) window.callback=object : Window.Callback by old {
                 override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-                    if(pending==null || reserved(event.keyCode)) return old.dispatchKeyEvent(event)
+                    if(pending==null || !pad.accepts(event) || reserved(event.keyCode)) return old.dispatchKeyEvent(event)
                     if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0 && device==event.profileId())
                         onInput(event.keyCode)
                     return true
                 }
                 override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
-                    if(pending!=null && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
+                    if(pending!=null && pad.accepts(event) && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
                         if(device==event.device?.identity()) axes(event).singleOrNull()?.let(onInput)
                         return true
                     }
@@ -135,6 +135,7 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
                     val waiting = pending
                     val change = conflict
                     when {
+                        pad.television && pads.isEmpty() -> Text("电视游戏仅支持手柄，请先连接手柄。")
                         edit!=null -> ComboEditor(pad,edit) { editing=null }
                         waiting!=null -> {
                             Text((pads[device] ?: uiText("键盘"))+" · "+title(waiting),true)
@@ -147,7 +148,7 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
                         reset -> Button("确认恢复当前设备默认映射") { pad.reset(device); reset=false }
                         else -> {
                             if(pads.isEmpty()) Text("未检测到手柄，连接后可单独设置。")
-                            for((id,label) in pads + (keyboard to uiText("键盘"))) {
+                            for((id,label) in if (pad.television) pads else pads + (keyboard to uiText("键盘"))) {
                                 val same = pads.filterValues { it==label }
                                 val caption = if(same.size>1) "$label · ${same.keys.indexOf(id)+1}" else label
                                 Button(caption,selected=id==device) { device=id }

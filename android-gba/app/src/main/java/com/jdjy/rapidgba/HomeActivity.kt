@@ -126,6 +126,7 @@ class HomeActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        com.jdjy.stream.GameStreamService.owner.get()?.stop()
         showBoot = false
         setIntent(intent)
         receive(intent)

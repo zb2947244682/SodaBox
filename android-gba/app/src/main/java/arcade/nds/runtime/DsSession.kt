@@ -45,6 +45,7 @@ internal class DsSession(private val activity: Activity, val game: Cartridge) {
     val keys = AtomicInteger()
     val tools = com.jdjy.feedback.GbaTools(activity,nds=true)
     val feedback = com.jdjy.feedback.GbaFeedback(activity)
+    val cast = com.jdjy.stream.StreamHost(activity as androidx.activity.ComponentActivity,"nds")
     val controls = dsControls(activity)
     val hardware = AtomicInteger()
     @Synchronized fun hardwareInput(value:Int) {
@@ -254,7 +255,7 @@ internal class DsSession(private val activity: Activity, val game: Cartridge) {
                     } finally { busy = false }
                     deadline = System.nanoTime()
                 }
-                if (!foreground || menu.isNotEmpty()) {
+                if ((!foreground && cast.link==null) || menu.isNotEmpty()) {
                     if (!paused) {
                         paused = true
                         releaseInput()
@@ -270,13 +271,14 @@ internal class DsSession(private val activity: Activity, val game: Cartridge) {
                     paused = false
                     deadline = System.nanoTime()
                 }
+                val peer=cast.link
                 val pressed: Int
                 val stylus: Int
                 synchronized(this@DsSession) {
                     val pad = hardware.get()
                     val repeat = pad ushr 16 and 3
-                    pressed = tools.macros.track.sample((keys.get() or (pad and 4095) or pendingKeys or repeat or controls.sequences.sample()) and (if(count and 2==0)-1 else (rapid or repeat).inv()))
-                    stylus = if (pendingTouch >= 0) pendingTouch else touch.get()
+                    pressed = if (peer!=null) peer.buttons() and 4095 else tools.macros.track.sample((keys.get() or (pad and 4095) or pendingKeys or repeat or controls.sequences.sample()) and (if(count and 2==0)-1 else (rapid or repeat).inv()))
+                    stylus = peer?.controls?.touch ?: if (pendingTouch >= 0) pendingTouch else touch.get()
                     pendingKeys = 0
                     pendingTouch = -1
                 }
@@ -284,13 +286,15 @@ internal class DsSession(private val activity: Activity, val game: Cartridge) {
                 check(n >= 0) { "核心已停止运行" }
                 track?.let { speaker ->
                     try {
-                        speaker.write(audio, n, muted)
+                        speaker.write(audio, n, muted || peer!=null)
                     } catch (_: IllegalStateException) {
                         speaker.close()
                         track = runCatching { DsSpeaker() }.getOrNull()
                     }
                 }
                 if(tools.rewind && !recording)tools.history.tick(this,pixels){DsCore.dump(handle,true)}
+                peer?.video(pixels,256,384)
+                peer?.audio(audio,n)
                 val filtered=frames.render(pixels,256,384,filter)
                 val w=256*frames.scale
                 val h=384*frames.scale

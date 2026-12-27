@@ -24,6 +24,19 @@ class ControllerTest {
         ctx.getSharedPreferences(file,0).edit().clear().apply()
     }
 
+    @Test fun televisionSeparatesRemoteAndGamepad() {
+        val controller = pad().apply { television = true }
+        for (code in listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER,
+            KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE, KeyEvent.KEYCODE_MEDIA_FAST_FORWARD,
+            KeyEvent.KEYCODE_MEDIA_REWIND, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_BACK)) {
+            Assert.assertFalse(controller.dispatch(keyboard,1,code,true))
+            Assert.assertFalse(controller.key(KeyEvent(KeyEvent.ACTION_DOWN,code)))
+        }
+        Assert.assertTrue(controller.dispatch(id,2,KeyEvent.KEYCODE_DPAD_UP,true))
+        Assert.assertTrue(controller.dispatch(id,2,a,true))
+        controller.clear()
+    }
+
     @Test fun defaultsAndIsolation() {
         val p = pad()
         check(p.bindings(id).values.toSet()==p.game.toSet())

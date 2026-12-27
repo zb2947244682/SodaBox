@@ -237,6 +237,11 @@
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.Gba"/>
             </intent-filter>
         </activity>
+        <activity android:name="com.jdjy.stream.ScreenActivity" android:exported="false" android:process=":screen"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode"/>
+        <service android:name="com.jdjy.stream.GameStreamService" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <service android:name="com.jdjy.stream.DsStreamService" android:process=":nds" android:exported="false" android:foregroundServiceType="connectedDevice"/>
+        <service android:name="com.jdjy.stream.DiscStreamService" android:process=":disc" android:exported="false" android:foregroundServiceType="connectedDevice"/>
         <service android:name="com.jdjy.rapidgba.GbaSoloService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled continuous GBA emulation during app switching, until game exit" />
         </service>

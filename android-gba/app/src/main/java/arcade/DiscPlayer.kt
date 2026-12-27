@@ -1,5 +1,7 @@
 package com.jdjy.arcade
 
+import com.jdjy.stream.*
+
 import android.os.Bundle
 import android.view.*
 import android.widget.Toast
@@ -37,6 +39,11 @@ class DiscPlayer : ComponentActivity() {
     private var ready by mutableStateOf(false)
     private val television by lazy { intent.getBooleanExtra("television", false) }
     private var showKeys by mutableStateOf(true)
+    private val streaming by lazy { !television && intent.getBooleanExtra("stream",false) }
+    private val cast by lazy { StreamHost(this,system.id) }
+    private var offscreen:DiscOutput?=null
+    private var filter by mutableIntStateOf(0)
+    private var selecting by mutableStateOf(false)
     private var slot by mutableIntStateOf(1)
     private var hardware=0
     private var touch=0
@@ -71,7 +78,20 @@ class DiscPlayer : ComponentActivity() {
                 else if(down) command(action)
             }
         }
-        setContent { ConsoleTheme { Player() } }
+        filter=getSharedPreferences("disc-filters",0).getInt(system.id,0).coerceIn(DisplayFilters.names.indices)
+        setContent { ConsoleTheme {
+            if (streaming) {
+                val scan=cast.scanButton({ startGame() },{ finish() })
+                LaunchedEffect(Unit) { scan() }
+                if(sheet=="error") ConsoleDialog({ finish() }) { ConsolePanel { Label(status); MenuAction("返回游戏库") { finish() } } }
+                else if (cast.active) SourcePanel(cast)
+                else Box(Modifier.fillMaxSize().background(palette.canvas),contentAlignment=Alignment.Center) { Label("正在连接…") }
+            } else Player()
+        } }
+        if(!streaming) startGame()
+    }
+
+    private fun startGame() {
         lifecycleScope.launch {
             try {
                 val data=withContext(Dispatchers.IO) { prepare() }
@@ -87,7 +107,10 @@ class DiscPlayer : ComponentActivity() {
                 session.lifecycle.addObserver(surface)
                 updateLifecycle()
                 status="正在启动 "+system.core
-                hasView=true
+                if(streaming) {
+                    offscreen=DiscOutput(this@DiscPlayer,system.aspect,cast)
+                    offscreen?.show(surface)
+                } else hasView=true
                 delay(if(system==PS3) 300000 else 30000)
                 if(!ready && sheet.isEmpty()) fail("未收到游戏画面，请检查镜像和核心兼容性。")
             } catch(e:CancellationException) { throw e }
@@ -152,7 +175,10 @@ class DiscPlayer : ComponentActivity() {
             }
         }
         return GLRetroViewData(this).apply {
-            coreFilePath=core
+            coreFilePath=if(streaming) {
+                check(DiscAudio.open(core))
+                "libstreamcore.so"
+            } else core
             if(system.saveRam) {
                 val ram=File(saveDir,"$game.srm")
                 if(ram.length() in 1..(8L shl 20)) saveRAMState=ram.readBytes()
@@ -168,7 +194,7 @@ class DiscPlayer : ComponentActivity() {
     private fun fail(text:String) { status=text; sheet="error" }
     private fun updateLifecycle() {
         if(!::view.isInitialized || isDestroyed) return
-        session.lifecycle.currentState=if(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        session.lifecycle.currentState=if(cast.active || lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
             Lifecycle.State.RESUMED else Lifecycle.State.STARTED
     }
     override fun onPostResume() { super.onPostResume(); updateLifecycle() }
@@ -187,6 +213,7 @@ class DiscPlayer : ComponentActivity() {
         }
     }
     override fun onPause() {
+        if (cast.active && !isFinishing) { super.onPause(); return }
         checkpoint()
         release()
         if(::view.isInitialized) {
@@ -202,7 +229,9 @@ class DiscPlayer : ComponentActivity() {
         super.onPause()
     }
     override fun onDestroy() {
+        if(streaming) { checkpoint();cast.dispose() }
         if(::view.isInitialized) session.lifecycle.currentState=Lifecycle.State.DESTROYED
+        offscreen?.close()
         super.onDestroy()
         if(isFinishing) {
             File(cacheDir,"disc").listFiles()?.forEach { it.delete() }
@@ -274,6 +303,13 @@ class DiscPlayer : ComponentActivity() {
     }
     private fun hint(text:String) = Toast.makeText(this,text,Toast.LENGTH_SHORT).show()
     private fun frame() {
+        cast.link?.let { peer ->
+            val input=peer.controls
+            send(peer.buttons() and pad.layout.gameMask)
+            if(system.sticks>0) view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT,input.x,input.y)
+            if(system.sticks>1) view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT,input.rx,input.ry)
+            return
+        }
         var bits=(touch or hardware or pad.sequences.sample()) and pad.layout.gameMask
         if(++tick%6<3) bits=bits or ((hardware ushr 16) and 3)
         send(macros.track.sample(bits))
@@ -286,11 +322,11 @@ class DiscPlayer : ComponentActivity() {
         sent=bits
     }
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
-        if(ready && sheet.isEmpty() && pad.key(event)) return true
+        if(!streaming && ready && sheet.isEmpty() && pad.key(event)) return true
         return super.dispatchKeyEvent(event)
     }
     override fun dispatchGenericMotionEvent(event:MotionEvent):Boolean {
-        if(ready && sheet.isEmpty() && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
+        if(!streaming && ready && sheet.isEmpty() && pad.accepts(event) && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             pad.motion(event)
             view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT,event.x,event.y)
             if(system.sticks>1) view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT,event.getAxisValue(MotionEvent.AXIS_Z),event.getAxisValue(MotionEvent.AXIS_RZ))
@@ -300,6 +336,12 @@ class DiscPlayer : ComponentActivity() {
     }
 
     @Composable private fun Player() {
+        WatchPads(pad) {
+            if (ready && !streaming && system.sticks>0) {
+                view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_LEFT,0f,0f)
+                if(system.sticks>1) view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT,0f,0f)
+            }
+        }
         BackHandler { if(!ready) finish() else menu("menu") }
         BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
             val placement = rememberScreenPlacement(if (television) system.id + ".tv" else system.id, maxHeight > maxWidth)
@@ -314,6 +356,7 @@ class DiscPlayer : ComponentActivity() {
                 Box(Modifier.absoluteOffset { screen.topLeft }.size(w,h)) {
                     var size by remember { mutableStateOf(IntSize.Zero) }
                     AndroidView({ view },Modifier.fillMaxSize().onSizeChanged { size=it })
+                    DiscFilter(view,size,filter,system.aspect)
                     if(size.width>0) ScreenOverlay(rememberOverlay(),listOf(IntRect(IntOffset.Zero,size)))
                 }
                 if (sheet == "position") ScreenMover(placement, base, width, height) { menu("menu") }
@@ -326,7 +369,10 @@ class DiscPlayer : ComponentActivity() {
                 MacroOverlay(macros,null,placement.snap) { macros.track.stop(); menu("macro") }
             } else if(!ready) Label(status,16,Color.White,m=Modifier.align(Alignment.Center).padding(24.dp))
         }
-        when(sheet) {
+        if(selecting) FilterPicker(filter,{selecting=false}) {
+            filter=it
+            getSharedPreferences("disc-filters",0).edit().putInt(system.id,it).apply()
+        } else when(sheet) {
             "error" -> ConsoleDialog({ finish() }) { ConsolePanel { Label(status); MenuAction("返回游戏库") { finish() } } }
             "map" -> MappingDialog(pad,{ menu("menu") },{ menu("macro") })
             "macro" -> ConsoleDialog({ menu("menu") }) { ConsolePanel {
@@ -342,10 +388,11 @@ class DiscPlayer : ComponentActivity() {
                 MenuAction("快存") { command("快存") }
                 MenuAction("快读") { command("快读") }
                 }
+                MenuAction("滤镜 · "+DisplayFilters.names[filter]) { selecting=true }
                 if (!television) MenuAction("移动画面") { menu("position") }
                 MenuAction("按键映射") { menu("map") }
                 MenuAction("按键宏") { menu("macro") }
-                MenuAction(if(showKeys) "隐藏触控按键" else "显示触控按键") { showKeys=!showKeys; menu("") }
+                if (!television) MenuAction(if(showKeys) "隐藏触控按键" else "显示触控按键") { showKeys=!showKeys; menu("") }
                 MenuAction("返回游戏库") { if(!stateBusy) finish() }
             } }
         }

@@ -1,4 +1,5 @@
 package com.jdjy.litebox
+import com.jdjy.stream.scanButton
 
 import com.jdjy.rapidgba.GridToggle
 import com.jdjy.rapidgba.LayoutGrid
@@ -303,6 +304,7 @@ internal fun DsGame(
     BackHandler {
         if (!s.busy && s.ready) show(if (s.menu.isEmpty()) "菜单" else "")
     }
+    val castAction=s.cast.scanButton({show("")},{show("菜单")})
     val track=tools.macros.track
     com.jdjy.controller.WatchPads(s.controls)
     val dock=s.menu.isEmpty() && (track.capturing || track.items.any{it.visible} || track.playing>=0)
@@ -558,6 +560,7 @@ internal fun DsGame(
                         MenuTile("导入 .sav") { savePicker.launch(arrayOf("*/*")) }
                         MenuTile("导出 .sav") { exporter.launch(s.game.stem + ".sav") }
                     }
+                    if (!television && !s.recording) MenuAction("扫码串流") { castAction() }
                     MenuAction("静音 · "+if(s.muted) "开" else "关",s.muted) {
                         s.muted = !s.muted; prefs.edit().putBoolean("muted",s.muted).apply()
                     }
@@ -587,6 +590,7 @@ internal fun DsGame(
             GameNavigation({ show("") },{ s.request(DsAction.EXIT) })
         }
     }
+    if (s.cast.active) com.jdjy.stream.SourcePanel(s.cast)
     incomingSave?.let { source ->
         ConsoleDialog(onDismissRequest = { incomingSave = null }) {
             ConsolePanel {

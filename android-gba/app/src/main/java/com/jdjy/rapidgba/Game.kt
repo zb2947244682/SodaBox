@@ -1,4 +1,5 @@
 package com.jdjy.rapidgba
+import com.jdjy.stream.scanButton
 
 import com.jdjy.feedback.*
 import android.graphics.Bitmap
@@ -135,13 +136,15 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     var session by remember { mutableIntStateOf(0) }
     var speed by remember { mutableIntStateOf(1) }
     var pause by remember { mutableStateOf(false) }
+    val cast = remember(session) { com.jdjy.stream.StreamHost(activity,"gba") }
+    val castAction = cast.scanButton({ pause=false },{ pause=true })
+    LaunchedEffect(rom) { if (rom==null) cast.stop() }
     var slot by remember {
         mutableIntStateOf(if (reopening != null) prefs.getInt("gbaActiveSlot", 1).coerceIn(1, com.jdjy.feedback.SLOT_COUNT) else 1)
     }
     var msg by remember { mutableStateOf("") }
     val keys = remember { AtomicInteger() }
     val hardware = remember { AtomicInteger() }
-    val remotePulse = remember(session) { AtomicInteger() }
     var heldSpeed by remember { mutableStateOf(false) }
     var configure by remember { mutableStateOf(false) }
     val command = remember { AtomicInteger() }
@@ -582,7 +585,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                             if (choice != RecordingChoice.CANCEL) share(choice, clip)
                             next = System.nanoTime()
                         }
-                        fun inactive() = (!background || video != null) &&
+                        fun inactive() = cast.link == null && (!background || video != null) &&
                             !lifecycle.currentStateFlow.value.isAtLeast(Lifecycle.State.RESUMED)
                         while (isActive) {
                             checkBackground()
@@ -777,8 +780,10 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                                 keys.set(0)
                                 hardware.set(0)
                             }
-                            val input = (touch and 1023) or (physical and 1023) or mask or remotePulse.get()
-                            val buttons = if (pause || !foreground || sharing || choosingAudio) {
+                            val input = (touch and 1023) or (physical and 1023) or mask
+                            val peer = cast.link
+                            val buttons = if (peer != null) peer.buttons() and 1023
+                            else if (pause || !foreground || sharing || choosingAudio) {
                                 tools.macros.track.stop()
                                 0
                             } else if (link == null) tools.macros.track.sample(input or pad.sequences.sample()) else input
@@ -811,7 +816,11 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                                     msg = "录制中断，请检查编码器和剩余空间"
                                 }
                             }
-                            if (!mute && foreground) output?.write(pcm, n)
+                            if (peer != null) {
+                                peer.video(frame,240,160)
+                                peer.audio(pcm,n)
+                            }
+                            if (!mute && foreground && peer==null) output?.write(pcm, n)
                             else output?.reset()
                             if (foreground) display.submit(pixels, filterFrames.scale)
                             val periodic = SystemClock.elapsedRealtime() - saved > 2000
@@ -1103,22 +1112,15 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                 ConsoleAction("联机邀请 · $count", true) { menuPage = 1; pause = true }
             }
         }
-        val pulseScope = rememberCoroutineScope()
         if (configure && pause) com.jdjy.controller.MappingDialog(pad, { configure=false }) {
             configure=false
             tools.tool="按键宏"
         }
         if (tv && pause && !configure && tools.tool.isEmpty()) {
-            TvPause(immersive, slot, { configure = true }, { slot = it; prefs.edit().putInt("gbaActiveSlot", it).apply() }, {
+            TvPause(filter,::selectFilter,immersive, slot, { configure = true }, { slot = it; prefs.edit().putInt("gbaActiveSlot", it).apply() }, {
                 immersive = !immersive
                 prefs.edit().putBoolean("tvImmersive", immersive).apply()
                 pause = false
-            }, { bit ->
-                pause = false
-                pulseScope.launch {
-                    remotePulse.set(bit)
-                    try { delay(160) } finally { remotePulse.compareAndSet(bit, 0) }
-                }
             }) { cmd ->
                 if (cmd != 0) command.set(cmd)
                 if (cmd != 7) pause = false
@@ -1340,6 +1342,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                             }
                         }
                         MenuAction("滤镜 · " + filters[filter]) { choosingFilter = true }
+                        if (!recording && connection==null) MenuAction(if(cast.waiting)"正在连接…" else "扫码串流", onClick=castAction)
                         MenuAction("调整布局") { editing = true }
                         MenuAction("全局遮罩") { deckOptions.show(true) }
                         MenuAction("辅助按键") { deckOptions.show(false) }
@@ -1512,6 +1515,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                     .background(panel, RoundedCornerShape(18.dp))
                     .padding(10.dp),
             )
+        if (cast.active) com.jdjy.stream.SourcePanel(cast)
     }
 }
 

@@ -45,6 +45,7 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
             left+d to top,right-d to top,left-d to maxHeight-d*.65f,right+d to maxHeight-d*.65f)
         val positions=system.positions
         for((index,name) in names.withIndex()) {
+            if(name.isBlank()) continue
             val i=positions[index]
             val (x,cy)=points[i]
             val w=if(i in 10..11) d*1.5f else d

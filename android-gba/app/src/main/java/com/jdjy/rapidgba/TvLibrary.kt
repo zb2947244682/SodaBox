@@ -1,5 +1,7 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.stream.receiveGame
+
 import com.jdjy.download.gameAlias
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.Manifest
@@ -93,21 +95,22 @@ internal fun TvSendPicker(games: List<Cartridge>, cancel: () -> Unit, send: (Sen
 }
 
 @Composable
-internal fun TvPause(immersive: Boolean, slot: Int, mapping: () -> Unit, change: (Int) -> Unit, toggle: () -> Unit, pulse: (Int) -> Unit, run: (Int) -> Unit) {
+internal fun TvPause(filter:Int, chooseFilter:(Int)->Unit, immersive: Boolean, slot: Int, mapping: () -> Unit, change: (Int) -> Unit, toggle: () -> Unit, run: (Int) -> Unit) {
+    var picking by remember { mutableStateOf(false) }
+    if (picking) com.jdjy.stream.FilterPicker(filter,{picking=false},chooseFilter)
     Box(Modifier.fillMaxSize().background(palette.canvas.copy(.96f)), contentAlignment = Alignment.Center) {
         Column(Modifier.width(380.dp).verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(7.dp)) {
             Label("游戏暂停", 22, ink, true)
             TvButton("继续游戏", true) { run(0) }
+            TvButton("滤镜 · " + com.jdjy.feedback.DisplayFilters.names[filter]) { picking=true }
             TvButton(if (immersive) "显示掌机外壳" else "进入沉浸模式", click = toggle)
             TvButton("存档槽位    $slot / ${com.jdjy.feedback.SLOT_COUNT}   ›") { change(com.jdjy.feedback.nextSlot(slot)) }
             TvButton("快速保存到槽位 $slot") { run(1) }
             TvButton("读取槽位 $slot") { run(2) }
             TvButton("返回游戏库") { run(7) }
             TvButton("手柄映射",click=mapping)
-            for ((name, bit) in listOf("Start" to 8, "Select" to 4, "B" to 2, "L" to 512, "R" to 256)) {
-                TvButton("按下 $name") { pulse(bit) }
-            }
+            Label("游戏请使用手柄，遥控器仅操作菜单", 14, ink)
         }
     }
 }
@@ -301,13 +304,14 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
                 if (selected == null) {
                     val switch = com.jdjy.arcade.LocalSelectPlatform.current
                     val chooseRoot = com.jdjy.arcade.LocalRootPicker.current
+                    TvButton("接收串流",catalog?.count == 0) { ctx.receiveGame(true) }
                     TvButton("游戏根目录") { chooseRoot() }
                     for(platform in com.jdjy.arcade.platforms.filterIsInstance<com.jdjy.arcade.LocalPlatform>()) {
                         val reason = platform.unavailable()
                         if(reason == null) TvButton(platform.title) { switch(platform) }
                         else Label(platform.title+" · "+reason,14,sub)
                     }
-                    TvButton("扫码接收游戏、存档或 APK", catalog?.count == 0) { transfer() }
+                    TvButton("扫码接收游戏、存档或 APK") { transfer() }
                     TvButton("导入游戏与存档") {
                         try { pickFile.launch(arrayOf("*/*")) }
                         catch (_: android.content.ActivityNotFoundException) { notice = "系统文件选择器不可用" }

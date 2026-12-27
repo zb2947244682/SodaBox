@@ -1,4 +1,6 @@
 package com.jdjy.rapidgba
+
+import com.jdjy.stream.receiveGame
 import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.semantics.semantics
 
@@ -759,6 +761,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                             AppearanceSelector()
                             IdentitySelector()
                             if(settingGroup==0){
+                                MintButton("接收串流",Modifier.fillMaxWidth(),"net",mint){home.receiveGame()}
                                 MintButton("核心管理",Modifier.fillMaxWidth(),"lib"){showCore=true}
                                 Row(horizontalArrangement=Arrangement.spacedBy(8.dp)) {
                                     MenuTile("全局遮罩"){deckOptions.show(true)}

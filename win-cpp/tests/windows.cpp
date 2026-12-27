@@ -1251,12 +1251,12 @@ void exercise(bool loopback) {
         launcher::show([&](int id) { dispatched = id; }, false);
         auto& panel = launcher::panel;
         UpdateWindow(panel.h);
-        verify(panel.visible.size() == 19 && panel.tiles.back().id == 32);
+        verify(panel.visible.size() == 20 && panel.tiles.back().id == 32);
         for (int i = 0; i < 3; ++i) {
             verify(panel.tiles[panel.visible[16 + i]].id == 43 - i);
             verify(panel.at({100.f + 190.f * i, 565}) == 116 + i);
         }
-        verify(panel.at({690, 565}) == 0 && panel.at({690, 90}) == 0);
+        verify(panel.at({690, 565}) == 119 && panel.at({690, 90}) == 0);
         verify(panel.clipboardOptions().size() == 5);
         {
             std::atomic_bool cancel{false};
@@ -1326,7 +1326,7 @@ void exercise(bool loopback) {
         verify(dispatched == 23);
         launcher::show([&](int id) { dispatched = id; }, false);
         SetWindowTextW(panel.edit, L"Git");
-        verify(panel.visible.size() == 1 && panel.key(VK_RETURN));
+        verify(panel.visible.size() == 2 && panel.tiles[panel.visible.back()].id == 44 && panel.key(VK_RETURN));
         deliver();
         verify(dispatched == 27);
         {
@@ -1554,6 +1554,12 @@ void exercise(bool loopback) {
             gitView.git.run(dir, {L"init", firstRepo.wstring()});
             reopen();
             verify(gitView.view == gitbox::View::History && gitView.root == firstRepo);
+            auto nested = firstRepo / L"子目录 test";
+            fs::create_directories(nested);
+            openPath(nested.wstring(), 8);
+            for (int j = 0; j < 150 && gitView.busy; ++j)
+                pump(20);
+            verify(!gitView.busy && gitView.root == firstRepo && gitView.roots.size() == 2);
             auto source = dir / L"source";
             gitbox::Client setup;
             setup.run(dir, {L"init", L"-b", L"main", source.wstring()});
@@ -1817,6 +1823,21 @@ void exercise(bool loopback) {
         verify(page.visible.size() == 1 && page.total == 45);
         page.action(100);
         verify(page.selected == 0);
+        {
+            auto key = L"Software\\LiteBoxGitTest-" + to_wstring(GetCurrentProcessId());
+            HKEY testRoot{};
+            DWORD created{};
+            verify(!RegCreateKeyExW(HKEY_CURRENT_USER, key.c_str(), 0, nullptr, 0, KEY_ALL_ACCESS,
+                                    nullptr, &testRoot, &created) && created == REG_CREATED_NEW_KEY);
+            Finally cleanupGitMenu{[&] {
+                RegCloseKey(testRoot);
+                RegDeleteTreeW(HKEY_CURRENT_USER, key.c_str());
+            }};
+            gitMenuService(true, testRoot);
+            verify(gitMenuInstalled(testRoot));
+            gitMenuService(false, testRoot);
+            verify(!gitMenuInstalled(testRoot));
+        }
         auto fixtureKey = L"Software\\LiteBoxUninstallTest-" + to_wstring(GetCurrentProcessId());
         HKEY fixture{};
         DWORD created{};
@@ -2274,6 +2295,46 @@ void exercise(bool loopback) {
         pump(20);
     verify(!ui.busy && !IsWindowVisible(ui.h) && fs::exists(path / L"2" / L"2.png") &&
            !fs::exists(path / L"2" / L"10.png"));
+    auto tree = path / L"目录 test";
+    fs::create_directories(tree / L"子目录");
+    saveFile(tree / L"子目录" / L"inside.png", bytes);
+    auto zip = pack::create({tree, path / L"2.png"}, path / L"tree.zip", [](auto, auto) {});
+    sendPack(75, zip);
+    verify(ui.count() == 2 && ui.rows.front().folder);
+    ui.navigate(ui.rows.front().name);
+    verify(ui.count() == 1 && ui.rows.front().name.filename() == L"子目录");
+    ui.start(false, {}, 0);
+    for (int j = 0; j < 150 && ui.busy; ++j)
+        pump(20);
+    verify(ui.prepared && fs::exists(ui.prepared->path() / L"inside.png"));
+    {
+        check(OleInitialize(nullptr));
+        Finally done{[] { OleUninitialize(); }};
+        auto data = ui.prepared->shellData();
+        FORMATETC fmt{CF_HDROP, nullptr, DVASPECT_CONTENT, -1, TYMED_HGLOBAL};
+        STGMEDIUM medium{};
+        verify(SUCCEEDED(data->GetData(&fmt, &medium)));
+        Finally release{[&] { ReleaseStgMedium(&medium); }};
+        wchar_t dropped[32768]{};
+        verify(DragQueryFileW(HDROP(medium.hGlobal), 0, dropped, 32768) > 0 &&
+               fs::equivalent(dropped, ui.prepared->path()));
+    }
+    auto temp = ui.prepared->dir;
+    ui.action(15);
+    verify(ui.folder.empty() && ui.count() == 2);
+    ui.action(1000);
+    verify(ui.checked.size() == ui.items.size() - 1);
+    ui.action(16);
+    for (int j = 0; j < 150 && ui.busy; ++j)
+        pump(20);
+    verify(!fs::exists(temp) && fs::exists(path / L"tree" / L"2.png") &&
+           fs::exists(path / L"tree" / tree.filename() / L"子目录" / L"inside.png"));
+    ui.source = zip;
+    ui.items = {{L"a/b/c", 1, false}, {L"a/d", 2, false}};
+    ui.navigate({});
+    verify(ui.count() == 1 && ui.rows[0].members.size() == 2);
+    ui.navigate(L"a");
+    verify(ui.count() == 2 && ui.rows.front().folder);
     sendPack(76, path / L"missing.zip");
     verify(!ui.status.empty());
     ui.hide();

@@ -2,6 +2,8 @@
 #include "pack.h"
 #include <format>
 #include <set>
+#include <map>
+#include <shlobj.h>
 namespace pack {
 namespace {
 wstring bytes(uint64_t n) {
@@ -11,6 +13,46 @@ wstring bytes(uint64_t n) {
         return std::format(L"{:.1f} KiB", n / 1024.);
     return std::format(L"{:.1f} MiB", n / 1048576.);
 }
+// Keep the original reader indices, including for archives without explicit directory entries.
+struct Row {
+    fs::path name;
+    bool folder;
+    vector<int> members;
+    size_t selected = 0;
+};
+struct DragFiles {
+    fs::path dir, name;
+    explicit DragFiles(fs::path entry) : name(std::move(entry)) {
+        GUID id{};
+        check(CoCreateGuid(&id));
+        wchar_t guid[40]{};
+        StringFromGUID2(id, guid, 40);
+        dir = fs::temp_directory_path() / (wstring(L"SodaDrag-") + guid);
+        need(fs::create_directory(dir));
+    }
+    ~DragFiles() {
+        std::error_code ec;
+        fs::remove_all(dir, ec);
+    }
+    fs::path path() const { return dir / L"contents" / name; }
+    ComPtr<IDataObject> shellData() const {
+        ComPtr<IShellItem> item;
+        check(SHCreateItemFromParsingName(path().c_str(), nullptr, IID_PPV_ARGS(&item)));
+        ComPtr<IDataObject> data;
+        check(item->BindToHandler(nullptr, BHID_DataObject, IID_PPV_ARGS(&data)));
+        ComPtr<IDataObjectAsyncCapability> async;
+        if (SUCCEEDED(data.As(&async)))
+            check(async->SetAsyncMode(FALSE));
+        return data;
+    }
+    void copy(HWND owner) const {
+        check(OleInitialize(nullptr));
+        Finally done{[] { OleUninitialize(); }};
+        auto data = shellData();
+        DWORD effect{};
+        check(SHDoDragDrop(owner, data.Get(), nullptr, DROPEFFECT_COPY, &effect));
+    }
+};
 struct PackWindow final : ToolWindow {
     Worker worker;
     std::atomic_bool cancel = false;
@@ -21,10 +63,66 @@ struct PackWindow final : ToolWindow {
     fs::file_time_type stamp{};
     vector<Item> items;
     std::set<int> checked;
+    vector<Row> rows;
+    fs::path folder;
+    POINT pressed{};
+    std::shared_ptr<DragFiles> prepared;
     int first = 0;
+    int count() const { return int(browse() ? rows.size() : items.size()); }
+    void navigate(fs::path next) {
+        folder = std::move(next);
+        rows.clear();
+        first = 0;
+        hot = down = 0;
+        std::map<fs::path, size_t> directories;
+        for (int i = 0; i < int(items.size()); ++i) {
+            auto& item = items[i];
+            auto it = item.name.begin();
+            auto parent = folder.begin();
+            while (parent != folder.end() && it != item.name.end() && *it == *parent) {
+                ++it;
+                ++parent;
+            }
+            if (parent != folder.end() || it == item.name.end())
+                continue;
+            auto name = folder / *it;
+            bool directory = ++it != item.name.end() || item.folder;
+            size_t index = rows.size();
+            if (directory)
+                index = directories.try_emplace(name, index).first->second;
+            if (index == rows.size())
+                rows.push_back({name, directory, {}});
+            rows[index].members.push_back(i);
+            rows[index].selected += checked.contains(i);
+        }
+        std::stable_partition(rows.begin(), rows.end(), [](auto& row) { return row.folder; });
+        status = L"双击进入文件夹 · 勾选解压 · 按住拖出到资源管理器";
+        redraw();
+    }
+    void dragReady() {
+        if (!(GetAsyncKeyState(VK_LBUTTON) & 0x8000)) {
+            status = L"已准备好，请再次拖出该项";
+            return;
+        }
+        busy = true;
+        Finally done{[&] {
+            busy = false;
+            prepared.reset();
+            redraw();
+        }};
+        status.clear();
+        try {
+            prepared->copy(h);
+        } catch (...) {
+            status = L"无法拖出，请使用解压所选";
+        }
+    }
     wstring status;
     bool browse() const { return !source.empty(); }
     void reset() {
+        folder.clear();
+        rows.clear();
+        prepared.reset();
         items.clear();
         checked.clear();
         first = 0;
@@ -46,23 +144,34 @@ struct PackWindow final : ToolWindow {
     void add(const fs::path& p) {
         if (p.empty())
             return;
-        bool folder = fs::is_directory(p);
+        bool isDir = fs::is_directory(p);
         if (std::any_of(items.begin(), items.end(), [&](auto& e) { return e.name == p; }))
             return;
-        items.push_back({p, folder ? 0 : fs::file_size(p), folder});
+        items.push_back({p, isDir ? 0 : fs::file_size(p), isDir});
         if (output.empty())
-            output = p.parent_path() / ((folder ? p.filename() : p.stem()).wstring() + ext);
+            output = p.parent_path() / ((isDir ? p.filename() : p.stem()).wstring() + ext);
         first = std::max(0, int(items.size()) - 7);
     }
-    void start(bool listing = false, wstring password = {}) {
+    void start(bool listing = false, wstring password = {}, int drag = -1) {
         if (!browse() && items.empty())
             return;
+        if (drag >= 0) {
+            if (prepared && prepared->name == rows[drag].name && fs::last_write_time(source) == stamp) {
+                dragReady();
+                return;
+            }
+            prepared = std::make_shared<DragFiles>(rows[drag].name);
+        } else
+            prepared.reset();
         busy = true;
         cancel = false;
         fraction = -1;
         SetTimer(h, 87, 60, nullptr);
         uint64_t expectedBytes = 0;
-        if (browse() && !listing)
+        if (drag >= 0) {
+            for (int i : rows[drag].members)
+                expectedBytes += items[i].size;
+        } else if (browse() && !listing)
             for (int i = 0; i < int(items.size()); ++i)
                 if (checked.empty() || checked.contains(i))
                     expectedBytes += items[i].size;
@@ -73,9 +182,14 @@ struct PackWindow final : ToolWindow {
             for (auto& i : items)
                 paths.push_back(i.name);
         vector<int> selection(checked.begin(), checked.end());
-        worker.run([this, listing, scan, password = std::move(password), expectedBytes, expected = stamp, file = source,
-                    dest = listing ? fs::path{} : output, paths = std::move(paths),
-                    selection = std::move(selection)]() mutable {
+        if (drag >= 0)
+            selection = rows[drag].members;
+        worker.run([this, listing, drag, staging = prepared, scan, password = std::move(password),
+                    expectedBytes, expected = stamp, file = source,
+                    dest = listing    ? fs::path{}
+                           : prepared ? prepared->dir / L"contents"
+                                      : output,
+                    paths = std::move(paths), selection = std::move(selection)]() mutable {
             bool prompt = false, retry = !password.empty();
             wstring error;
             vector<Item> list;
@@ -126,14 +240,16 @@ struct PackWindow final : ToolWindow {
                 error = L"无法完成，请检查路径、可用空间与读写权限";
             }
             SecureZeroMemory(password.data(), password.size() * sizeof(wchar_t));
-            post([this, listing, modified, prompt, retry, error, list = std::move(list)]() mutable {
+            post([this, listing, drag, modified, prompt, retry, error, list = std::move(list)]() mutable {
                 KillTimer(h, 87);
                 busy = false;
                 status = error;
+                if (prompt || !error.empty())
+                    prepared.reset();
                 if (prompt) {
                     wstring value;
                     if (!cancel && askPassword(h, value, retry)) {
-                        start(listing, std::move(value));
+                        start(listing, std::move(value), drag);
                         return;
                     }
                     status = L"已取消输入密码";
@@ -144,7 +260,9 @@ struct PackWindow final : ToolWindow {
                     stamp = modified;
                     if (listing) {
                         items = std::move(list);
-                        status = L"点击文件或目录可多选，未勾选时解压全部";
+                        navigate({});
+                    } else if (drag >= 0) {
+                        dragReady();
                     } else {
                         hide();
                         return;
@@ -207,9 +325,11 @@ struct PackWindow final : ToolWindow {
         if (id == 4)
             add(openFolder(h, {}, L"添加文件夹"));
         if (id == 5) {
-            if (browse())
+            if (browse()) {
                 checked.clear();
-            else {
+                for (auto& row : rows)
+                    row.selected = 0;
+            } else {
                 for (auto i = checked.rbegin(); i != checked.rend(); ++i)
                     items.erase(items.begin() + *i);
                 checked.clear();
@@ -238,26 +358,28 @@ struct PackWindow final : ToolWindow {
             start();
             return;
         }
+        if (id == 15 && !folder.empty())
+            return navigate(folder.parent_path());
+        if (id == 16 && browse()) {
+            action(5);
+            return start();
+        }
         if (id == 12 || id == 13)
-            first = std::clamp(first + (id == 12 ? -7 : 7), 0, std::max(0, int(items.size()) - 7));
+            first = std::clamp(first + (id == 12 ? -7 : 7), 0, std::max(0, count() - 7));
         if (id >= 1000) {
             int i = id - 1000;
-            if (i >= int(items.size()))
+            if (i >= count())
                 return;
-            if (browse() && items[i].folder) {
-                const auto prefix = items[i].name.generic_wstring() + L"/";
-                bool remove = checked.contains(i);
-                for (int j = 0; j < int(items.size()); ++j)
-                    if (j == i || items[j].name.generic_wstring().starts_with(prefix)) {
-                        if (remove)
-                            checked.erase(j);
-                        else
-                            checked.insert(j);
-                    }
-                redraw();
-                return;
-            }
-            if (!checked.erase(i))
+            if (browse()) {
+                auto& row = rows[i];
+                bool remove = row.selected == row.members.size();
+                for (int member : row.members)
+                    if (remove)
+                        checked.erase(member);
+                    else
+                        checked.insert(member);
+                row.selected = remove ? 0 : row.members.size();
+            } else if (!checked.erase(i))
                 checked.insert(i);
         }
         if (id < 9 || id == 14)
@@ -270,9 +392,41 @@ struct PackWindow final : ToolWindow {
                 redraw();
             return 0;
         }
+        if (!busy && browse()) {
+            if ((m == WM_KEYDOWN && a == VK_BACK) || (m == WM_SYSKEYDOWN && a == VK_UP)) {
+                action(15);
+                return 0;
+            }
+            if (m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK) {
+                pressed = {GET_X_LPARAM(b), GET_Y_LPARAM(b)};
+                P pt{pressed.x / dpi, pressed.y / dpi};
+                int i = at(pt) - 1000;
+                if (m == WM_LBUTTONDBLCLK && i >= 0 && i < count() && rows[i].folder && pt.x >= 68) {
+                    navigate(rows[i].name);
+                    return 0;
+                }
+            }
+            if (down >= 1000 && down - 1000 < count()) {
+                int i = down - 1000;
+                if (m == WM_MOUSEMOVE && (a & MK_LBUTTON) &&
+                    (abs(GET_X_LPARAM(b) - pressed.x) >= GetSystemMetrics(SM_CXDRAG) ||
+                     abs(GET_Y_LPARAM(b) - pressed.y) >= GetSystemMetrics(SM_CYDRAG))) {
+                    down = 0;
+                    ReleaseCapture();
+                    start(false, {}, i);
+                    return 0;
+                }
+                if (m == WM_LBUTTONUP && rows[i].folder && pressed.x / dpi >= 68) {
+                    down = 0;
+                    ReleaseCapture();
+                    redraw();
+                    return 0;
+                }
+            }
+        }
         if (m == WM_MOUSEWHEEL) {
             first = std::clamp(first - GET_WHEEL_DELTA_WPARAM(a) / WHEEL_DELTA * 3, 0,
-                               std::max(0, int(items.size()) - 7));
+                               std::max(0, count() - 7));
             redraw();
             return 0;
         }
@@ -288,9 +442,15 @@ struct PackWindow final : ToolWindow {
             button(g, 1, box(390, 11, 125, 36), Icon::Document, false, L"新建压缩包");
             button(g, 2, box(520, 11, 134, 36), Icon::Open, true, L"打开压缩包");
         }
-        if (browse())
-            g.text(source.filename().wstring(), box(26, 68, 440, 38), pal.ink, 16, true);
-        else if (!busy) {
+        if (browse()) {
+            if (!busy && !folder.empty())
+                button(g, 15, box(22, 68, 112, 38), Icon::Prev, false, L"上一级");
+            float left = folder.empty() ? 26.f : 144.f;
+            auto label = (source.filename() / folder).wstring();
+            if (label.size() > 36)
+                label = L"…" + label.substr(label.size() - 35);
+            g.text(label, box(left, 68, w - 164 - left, 38), pal.ink, 15, true);
+        } else if (!busy) {
             button(g, 3, box(22, 68, 125, 38), Icon::Document, true, L"添加文件");
             button(g, 4, box(154, 68, 135, 38), Icon::Folder, false, L"添加文件夹");
         }
@@ -298,35 +458,49 @@ struct PackWindow final : ToolWindow {
             button(g, 5, box(w - 155, 68, 132, 38), browse() ? Icon::Clear : Icon::Trash, false,
                    browse() ? L"取消选择" : L"移除所选");
         g.fill(box(22, 116, w - 44, 286), pal.panel, 12);
-        g.text((browse() ? L"包内路径" : L"文件与文件夹") + wstring(L"    /    ") +
-                   to_wstring(items.size()) + L" 项",
+        g.text((browse() ? L"名称" : L"文件与文件夹") + wstring(L"    /    ") + to_wstring(count()) +
+                   L" 项",
                box(40, 118, 320, 36), pal.sub, 13, true);
         g.text(L"大小", box(593, 118, 90, 36), pal.sub, 13, true);
-        if (items.empty())
+        if (!count())
             g.text(busy       ? (browse() ? L"正在读取压缩包…" : L"正在准备文件…")
                    : browse() ? L"没有可显示的条目"
                               : L"添加文件或文件夹，或打开已有的 ZIP、7z、RAR 或 ISO 镜像",
                    box(36, 215, w - 72, 70), pal.sub, 15, false, true);
-        if (items.size() > 7) {
+        if (count() > 7) {
             button(g, 12, box(480, 118, 36, 34), Icon::Prev);
             button(g, 13, box(520, 118, 36, 34), Icon::Next);
         }
-        for (int i = first; i < std::min(int(items.size()), first + 7); i++) {
-            auto& item = items[i];
+        for (int i = first; i < std::min(count(), first + 7); i++) {
+            auto* entry = browse() ? &rows[i] : nullptr;
+            auto& item = items[entry ? entry->members.front() : i];
+            bool directory = entry ? entry->folder : item.folder;
             float y = 155 + (i - first) * 34.f;
             auto row = box(31, y, w - 62, 33);
-            bool on = checked.contains(i);
+            bool on = entry ? entry->selected != 0 : checked.contains(i);
             if (hot == 1000 + i || on)
                 g.fill(row, pal.hover, 6);
             if (!busy)
                 buttons.emplace_back(1000 + i, row);
-            g.glyph(on            ? Icon::Check
-                    : item.folder ? Icon::Folder
-                                  : Icon::Document,
-                    box(41, y + 7, 19, 19), on ? pal.accent : pal.sub);
-            g.text(item.name.wstring(), box(70, y, 510, 33), pal.ink, 14, on);
-            g.text(item.folder ? L"文件夹" : bytes(item.size), box(593, y, 130, 33), pal.sub, 13);
+            if (entry) {
+                g.fill(box(41, y + 8, 17, 17), on ? pal.accent : pal.line, 4);
+                if (on && entry->selected == entry->members.size())
+                    g.glyph(Icon::Check, box(42, y + 9, 15, 15), pal.panel);
+                else if (on)
+                    g.fill(box(45, y + 15, 9, 3), pal.panel);
+                else
+                    g.fill(box(42, y + 9, 15, 15), pal.panel, 3);
+            }
+            g.glyph(!entry && on ? Icon::Check
+                    : directory  ? Icon::Folder
+                                 : Icon::Document,
+                    box(entry ? 70.f : 41.f, y + 7, 19, 19), directory || on ? pal.accent : pal.sub);
+            g.text(entry ? entry->name.filename().wstring() : item.name.wstring(),
+                   box(entry ? 100.f : 70.f, y, entry ? 480.f : 510.f, 33), pal.ink, 14, on);
+            g.text(directory ? L"文件夹" : bytes(item.size), box(593, y, 130, 33), pal.sub, 13);
         }
+        if (browse() && !busy && !checked.empty())
+            button(g, 16, box(w - 160, 410, 138, 34), Icon::Save, false, L"全部解压");
         if (!browse() && !busy) {
             button(g, 6, box(22, 410, 76, 34), 0, ext == L".zip", L"ZIP");
             button(g, 7, box(104, 410, 76, 34), 0, ext == L".7z", L"7z");

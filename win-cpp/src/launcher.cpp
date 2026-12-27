@@ -67,6 +67,8 @@ struct Panel final : ToolWindow {
                  {43, Icon::Monitor, L"视频压缩", L"MKV 转 MP4 · H.264 / HEVC · 分辨率"},
                  {42, Icon::Monitor, L"网络诊断", L"Ping · TCP · 端口扫描"},
                  {41, Icon::Document, L"发送 APK", L"安卓手机扫码接收安装包"},
+                 {44, Icon::Launch, gitMenuInstalled() ? L"卸载 Git 右键服务" : L"安装 Git 右键服务",
+                  L"文件夹 · 目录空白处"},
                  {32, Icon::Launch, notes::shareInstalled() ? L"卸载 MD 右键服务" : L"安装 MD 右键服务",
                   L"查看 · 生成文档 · 转图片"}};
         for (auto& tile : tiles) {

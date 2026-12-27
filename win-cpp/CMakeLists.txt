@@ -127,10 +127,14 @@ set(md_view "${CMAKE_CURRENT_BINARY_DIR}/MarkdownView.msix")
 add_custom_command(OUTPUT "${md_view}"
  COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/shell/package.ps1" "$<TARGET_FILE:MarkdownMenu>" "${md_view}" "${MAKEAPPX}" MarkdownView.xml
  DEPENDS MarkdownMenu shell/package.ps1 shell/MarkdownView.xml src/lite.ico VERBATIM)
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/menu.rc.in" "106 RCDATA \"${menu_package}\"\n108 RCDATA \"${md_package}\"\n109 RCDATA \"${md_document}\"\n110 RCDATA \"${md_view}\"\n")
+set(git_menu "${CMAKE_CURRENT_BINARY_DIR}/GitMenu.msix")
+add_custom_command(OUTPUT "${git_menu}"
+ COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${CMAKE_CURRENT_SOURCE_DIR}/shell/package.ps1" "$<TARGET_FILE:MarkdownMenu>" "${git_menu}" "${MAKEAPPX}" GitMenu.xml
+ DEPENDS MarkdownMenu shell/package.ps1 shell/GitMenu.xml src/lite.ico VERBATIM)
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/menu.rc.in" "106 RCDATA \"${menu_package}\"\n108 RCDATA \"${md_package}\"\n109 RCDATA \"${md_document}\"\n110 RCDATA \"${md_view}\"\n113 RCDATA \"${git_menu}\"\n")
 configure_file("${CMAKE_CURRENT_BINARY_DIR}/menu.rc.in" "${CMAKE_CURRENT_BINARY_DIR}/menu.rc" COPYONLY)
-set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/menu.rc" PROPERTIES OBJECT_DEPENDS "${menu_package};${md_package};${md_document};${md_view}")
-target_sources(SodaBox PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/menu.rc" "${menu_package}" "${md_package}" "${md_document}" "${md_view}")
+set_source_files_properties("${CMAKE_CURRENT_BINARY_DIR}/menu.rc" PROPERTIES OBJECT_DEPENDS "${menu_package};${md_package};${md_document};${md_view};${git_menu}")
+target_sources(SodaBox PRIVATE "${CMAKE_CURRENT_BINARY_DIR}/menu.rc" "${menu_package}" "${md_package}" "${md_document}" "${md_view}" "${git_menu}")
 target_sources(core PRIVATE src/menu_install.cpp)
 target_sources(core PRIVATE src/launcher.cpp src/bindings.cpp src/tiers.cpp)
 target_sources(core PRIVATE src/programs.cpp)

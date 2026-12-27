@@ -2,6 +2,7 @@
 #include "git.h"
 #include <commctrl.h>
 #include <shlwapi.h>
+#include <shlobj.h>
 #include <fstream>
 #include <map>
 #include <set>
@@ -258,6 +259,7 @@ struct Browser final : ToolWindow {
     std::shared_ptr<Transfer> transfer;
     std::map<fs::path, wstring> networkErrors;
     // A network completion must not replace a selection while its diff is loading.
+    fs::path pendingFolder;
     bool pendingRefresh = false;
     bool syncing() const { return bool(transfer); }
     bool syncDisabled() const { return busy || syncing(); }
@@ -380,14 +382,34 @@ struct Browser final : ToolWindow {
             warn(L"无法保存仓库列表和上次打开的仓库");
         }
     }
-    void show() {
+    void openFolderRepo(fs::path folder) {
+        if (busy) {
+            pendingFolder = std::move(folder);
+            return;
+        }
+        std::error_code ec;
+        if (!fs::is_directory(folder, ec))
+            return warn(L"目录不存在或无法访问");
+        while (!fs::exists(folder / L".git", ec)) {
+            if (ec || folder == folder.parent_path())
+                return warn(L"此目录及其上级目录中没有可访问的 Git 工作区");
+            folder = folder.parent_path();
+        }
+        for (const auto& known : roots)
+            if (known == folder || fs::equivalent(known, folder, ec))
+                return enter(known);
+        add(folder);
+    }
+    void show(fs::path folder = {}) {
         bool opening = !h || !IsWindowVisible(h);
         open(27, L"汽水盒子 · Git 仓库", 1100, 690, SW_MAXIMIZE);
         if (!loaded) {
             loadProjects(database());
             loaded = true;
         }
-        if (!busy && opening && !roots.empty()) {
+        if (!folder.empty())
+            openFolderRepo(std::move(folder));
+        else if (!busy && opening && !roots.empty()) {
             if (view != View::History)
                 switchTo(View::History);
             if (root.empty())
@@ -477,6 +499,8 @@ struct Browser final : ToolWindow {
                     std::replace(status.begin(), status.end(), L'\n', L' ');
                     std::replace(status.begin(), status.end(), L'\r', L' ');
                 }
+                if (!busy && !pendingFolder.empty())
+                    openFolderRepo(std::exchange(pendingFolder, fs::path{}));
                 if (!busy && std::exchange(pendingRefresh, false) && repo())
                     refresh();
                 redraw();
@@ -1666,8 +1690,38 @@ struct Browser final : ToolWindow {
     }
 } browser;
 } // namespace gitbox
-void showGit() {
-    gitbox::browser.show();
+namespace {
+constexpr auto gitFolderKey = LR"(Software\Classes\Directory\shell\LiteBox.Git)";
+constexpr auto gitBackgroundKey = LR"(Software\Classes\Directory\Background\shell\LiteBox.Git)";
+}
+bool gitMenuInstalled(HKEY root) {
+    return RegGetValueW(root, gitFolderKey, nullptr, RRF_RT_REG_SZ, nullptr, nullptr, nullptr) == ERROR_SUCCESS ||
+           RegGetValueW(root, gitBackgroundKey, nullptr, RRF_RT_REG_SZ, nullptr, nullptr, nullptr) == ERROR_SUCCESS;
+}
+void gitMenuService(bool enable, HKEY root) {
+    wchar_t path[32768]{};
+    need(GetModuleFileNameW(nullptr, path, 32768) > 0);
+    wstring exe = L"\"" + wstring(path) + L"\"";
+    for (auto key : {gitFolderKey, gitBackgroundKey}) {
+        if (!enable) {
+            auto rc = RegDeleteTreeW(root, key);
+            need(!rc || rc == ERROR_FILE_NOT_FOUND || rc == ERROR_PATH_NOT_FOUND);
+            continue;
+        }
+        auto set = [&](const wchar_t* sub, const wchar_t* name, const wstring& value) {
+            need(RegSetKeyValueW(root, sub, name, REG_SZ, value.c_str(), DWORD((value.size() + 1) * 2)) == ERROR_SUCCESS);
+        };
+        set(key, nullptr, L"汽水盒子 · 查看 Git 仓库");
+        set(key, L"Icon", exe + L",0");
+        set(key, L"MultiSelectModel", L"Single");
+        set((wstring(key) + L"\\command").c_str(), nullptr,
+            exe + (key == gitFolderKey ? LR"( --git "%1\.")" : LR"( --git "%V\.")"));
+    }
+    if (root == HKEY_CURRENT_USER)
+        SHChangeNotify(SHCNE_ASSOCCHANGED, SHCNF_IDLIST, nullptr, nullptr);
+}
+void showGit(fs::path folder) {
+    gitbox::browser.show(std::move(folder));
 }
 void stopGit() {
     auto& b = gitbox::browser;

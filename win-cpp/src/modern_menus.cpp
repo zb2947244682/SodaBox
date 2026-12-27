@@ -42,6 +42,8 @@ wstring title(const wstring& app, const wstring& verb) {
     if ((app == L"JDJY.LiteBox.MarkdownDocument" || app == L"JDJY.LiteBox.MarkdownMenu") &&
         verb == L"MarkdownSave")
         return L"汽水盒子 · 剪贴板生成 MD 文档";
+    if (app == L"JDJY.LiteBox.GitMenu")
+        return L"汽水盒子 · 查看 Git 仓库";
     if (app == L"JDJY.LiteBox.MarkdownView")
         return L"在文本编辑器中查看";
     if (app == L"JDJY.LiteBox.MarkdownMenu")

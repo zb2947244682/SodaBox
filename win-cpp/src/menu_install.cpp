@@ -63,13 +63,13 @@ void install(const PackageManager& manager, MenuPackage menu) {
     need(!registeredMenu(manager, menu).empty());
 }
 } // namespace
-HRESULT explorerMenu(bool enable, bool markdown) {
+HRESULT explorerMenu(bool enable, bool markdown, bool git) {
     try {
         PackageManager manager;
         auto update = [&](MenuPackage menu) {
             auto current = registeredMenu(manager, menu);
             if (enable) {
-                if (!markdown || current.empty() ||
+                if ((!markdown && !git) || current.empty() ||
                     (menu.resource == imageMenu.resource &&
                      (wstring(current).contains(L"_1.0.0.0_") || wstring(current).contains(L"_1.1.0.0_") ||
                       wstring(current).contains(L"_1.2.0.0_"))))
@@ -80,7 +80,9 @@ HRESULT explorerMenu(bool enable, bool markdown) {
                 need(registeredMenu(manager, menu).empty());
             }
         };
-        if (markdown) {
+        if (git)
+            update({L"JDJY.LiteBox.GitMenu", 113});
+        else if (markdown) {
             // Explorer groups commands by app identity. Keep one desktop verb per package.
             update(imageMenu);
             update(documentMenu);

@@ -28,7 +28,7 @@ static bool icon(DWORD op) {
     return Shell_NotifyIcon(op, &n) != 0;
 }
 namespace pack {
-HRESULT explorerMenu(bool, bool markdown = false);
+HRESULT explorerMenu(bool, bool markdown = false, bool git = false);
 }
 namespace notes {
 void show(fs::path path = {});
@@ -136,6 +136,30 @@ static void dispatchTool(int cmd) {
     case 31:
         notes::copyClipboardMarkdown();
         break;
+    case 44: {
+        if (updatingMenu)
+            break;
+        bool enable = !gitMenuInstalled();
+        if (!confirm(hub, enable ? L"安装文件夹和目录空白处的 Git 经典菜单及 Windows 11 一级菜单？内置未签名 MSIX 需管理员权限。"
+                                 : L"移除 Git 右键菜单？已添加的仓库会保留。",
+                     enable ? L"安装" : L"卸载"))
+            break;
+        if (enable)
+            gitMenuService(true);
+        updatingMenu = true;
+        installWorker.run([enable] {
+            HRESULT hr = pack::explorerMenu(enable, false, true);
+            if (!enable && SUCCEEDED(hr)) {
+                try { gitMenuService(false); } catch (...) { hr = E_FAIL; }
+            }
+            post([enable, hr] {
+                updatingMenu = false;
+                showNotice(FAILED(hr) ? (enable ? L"Git 经典菜单可用，一级菜单安装失败" : L"Git 菜单卸载失败，请重试")
+                                      : (enable ? L"已安装 Git 右键服务" : L"已卸载 Git 右键服务"), FAILED(hr));
+            });
+        });
+        break;
+    }
     case 32: {
         if (updatingMarkdown)
             break;
@@ -308,7 +332,9 @@ static void openPath(const wstring& payload, int mode) {
             return;
         extra.push_back(std::move(item));
     }
-    if (mode == 7)
+    if (mode == 8)
+        showGit(path);
+    else if (mode == 7)
         notes::saveClipboardMarkdown(path);
     else if (mode == 6)
         notes::copyMarkdown(path, true, GetClipboardSequenceNumber());
@@ -410,11 +436,11 @@ static LRESULT CALLBACK host(HWND h, UINT m, WPARAM a, LPARAM b) {
                 post([] { notes::copyClipboardMarkdown(); });
                 return TRUE;
             }
-            if (d && ((d->dwData >= 71 && d->dwData <= 77) || d->dwData == 80) && d->cbData >= 4 &&
+            if (d && ((d->dwData >= 71 && d->dwData <= 77) || d->dwData == 80 || d->dwData == 82) && d->cbData >= 4 &&
                 d->cbData <= 65536 && !(d->cbData % 2) && d->lpData &&
                 !static_cast<const wchar_t*>(d->lpData)[d->cbData / 2 - 1]) {
                 wstring path((wchar_t*)d->lpData, d->cbData / 2 - 1);
-                post([path, mode = d->dwData == 80 ? 7 : int(d->dwData - 71)] { openPath(path, mode); });
+                post([path, mode = d->dwData == 82 ? 8 : d->dwData == 80 ? 7 : int(d->dwData - 71)] { openPath(path, mode); });
                 return TRUE;
             }
             return FALSE;
@@ -439,11 +465,11 @@ static int runApplication(HINSTANCE instance) {
             clipboardImage = argc == 2 && !wcscmp(argv[1], L"--md-clipboard");
             if (argc >= 3) {
                 for (auto verb : {L"--zip", L"--7z", L"--pack", L"--browse", L"--extract", L"--md-image",
-                                  L"--md-save"}) {
+                                  L"--md-save", L"--git"}) {
                     ++mode;
                     if (wstring(argv[1]) == verb)
                         break;
-                    if (mode == 7)
+                    if (mode == 8)
                         return 1;
                 }
             }
@@ -454,7 +480,7 @@ static int runApplication(HINSTANCE instance) {
                     return 1;
                 if (!path.empty())
                     path += L'\0';
-                if (mode == 7 && !wcscmp(argv[i], L"@desktop")) {
+                if ((mode == 7 || mode == 8) && !wcscmp(argv[i], L"@desktop")) {
                     PWSTR desktopPath{};
                     check(SHGetKnownFolderPath(FOLDERID_Desktop, 0, nullptr, &desktopPath));
                     Finally release{[&] { CoTaskMemFree(desktopPath); }};
@@ -481,7 +507,7 @@ static int runApplication(HINSTANCE instance) {
                 GetWindowThreadProcessId(other, &pid);
                 if (pid && !clipboardImage)
                     AllowSetForegroundWindow(pid);
-                COPYDATASTRUCT d{ULONG_PTR(mode == 7 ? 80 : 71 + mode), DWORD((path.size() + 1) * 2),
+                COPYDATASTRUCT d{ULONG_PTR(mode == 8 ? 82 : mode == 7 ? 80 : 71 + mode), DWORD((path.size() + 1) * 2),
                                  path.data()};
                 if (clipboardView)
                     d = {81, 0, nullptr};

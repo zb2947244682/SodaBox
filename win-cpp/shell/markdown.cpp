@@ -13,16 +13,22 @@ constexpr GUID desktopId{0x4b36623b, 0x9b06, 0x4082, {0x9e, 0x29, 0xe2, 0x37, 0x
 constexpr GUID folderId{0xf212e4a3, 0x42e8, 0x4298, {0x9d, 0x96, 0x8b, 0x3c, 0x70, 0x5b, 0x71, 0x1c}};
 constexpr GUID viewId{0x4f7c5b19, 0xae47, 0x40f2, {0xa6, 0x17, 0x60, 0x42, 0xcb, 0xb4, 0x47, 0xea}};
 constexpr GUID pasteId{0x3c0179a0, 0x55ad, 0x47df, {0x94, 0x57, 0x6f, 0x0f, 0x7d, 0xf7, 0x2b, 0xc2}};
-enum class Kind { File, Desktop, Folder, View, Paste };
+constexpr GUID gitId{0x99ad504a, 0xae47, 0x40f2, {0xa6, 0x17, 0x60, 0x42, 0xcb, 0xb4, 0x47, 0xea}};
+constexpr GUID gitBackgroundId{
+    0x7c321753, 0x55ad, 0x47df, {0x94, 0x57, 0x6f, 0x0f, 0x7d, 0xf7, 0x2b, 0xc2}};
+enum class Kind { File, Desktop, Folder, View, Paste, Git, GitBackground };
+bool gitHost = false;
 std::atomic<long> active{};
 wstring app() {
     wchar_t value[32768]{};
     DWORD size = sizeof(value);
     if (RegGetValueW(HKEY_CURRENT_USER,
-                     LR"(Software\Classes\DesktopBackground\shell\LiteBox.MarkdownClipboard\command)",
+                     gitHost
+                         ? LR"(Software\Classes\Directory\shell\LiteBox.Git\command)"
+                         : LR"(Software\Classes\DesktopBackground\shell\LiteBox.MarkdownClipboard\command)",
                      nullptr, RRF_RT_REG_SZ, nullptr, value, &size) != ERROR_SUCCESS)
         return {};
-    constexpr std::wstring_view suffix = L"\" --md-clipboard";
+    std::wstring_view suffix = gitHost ? LR"(" --git "%1\.")" : L"\" --md-clipboard";
     wstring cmd = value;
     if (!cmd.starts_with(L"\"") || !cmd.ends_with(suffix) || cmd.size() <= suffix.size() + 1)
         return {};
@@ -57,14 +63,14 @@ struct Command final : RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerComm
             return {};
         if (ILIsEmpty(pidl)) {
             CoTaskMemFree(pidl);
-            return L"--md-save @desktop";
+            return gitHost ? L"--git @desktop" : L"--md-save @desktop";
         }
         wchar_t path[32768]{};
         bool ok = SHGetPathFromIDListEx(pidl, path, 32768, GPFIDL_DEFAULT);
         CoTaskMemFree(pidl);
         if (!ok || wcschr(path, L'"'))
             return {};
-        return wstring(L"--md-save \"") + path + L"\\.\"";
+        return wstring(gitHost ? L"--git \"" : L"--md-save \"") + path + L"\\.\"";
     }
     Kind kind = Kind::File;
     Command() { ++active; }
@@ -72,7 +78,7 @@ struct Command final : RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerComm
     wstring args(IShellItemArray* items) {
         if (kind == Kind::Paste)
             return L"--md-view";
-        if (kind == Kind::Folder)
+        if (kind == Kind::Folder || kind == Kind::GitBackground)
             return folderArgs();
         if (kind == Kind::Desktop)
             return L"--md-clipboard";
@@ -87,9 +93,13 @@ struct Command final : RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerComm
             PWSTR p;
             ~Free() { CoTaskMemFree(p); }
         } cleanup{path};
+        if (kind == Kind::Git)
+            return wcschr(path, L'"') ? wstring{} : wstring(L"--git \"") + path + L"\\.\"";
         return arguments(path, kind == Kind::View);
     }
     HRESULT STDMETHODCALLTYPE GetTitle(IShellItemArray*, LPWSTR* out) override {
+        if (gitHost)
+            return SHStrDupW(L"汽水盒子 · 查看 Git 仓库", out);
         if (kind == Kind::View || kind == Kind::Paste)
             return SHStrDupW(L"在文本编辑器中查看", out);
         return SHStrDupW(kind == Kind::Folder    ? L"汽水盒子 · 剪贴板生成 MD 文档"
@@ -109,11 +119,13 @@ struct Command final : RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerComm
         return E_NOTIMPL;
     }
     HRESULT STDMETHODCALLTYPE GetCanonicalName(GUID* id) override {
-        *id = kind == Kind::View      ? viewId
-              : kind == Kind::Paste   ? pasteId
-              : kind == Kind::Folder  ? folderId
-              : kind == Kind::Desktop ? desktopId
-                                      : fileId;
+        *id = kind == Kind::Git             ? gitId
+              : kind == Kind::GitBackground ? gitBackgroundId
+              : kind == Kind::View          ? viewId
+              : kind == Kind::Paste         ? pasteId
+              : kind == Kind::Folder        ? folderId
+              : kind == Kind::Desktop       ? desktopId
+                                            : fileId;
         return S_OK;
     }
     HRESULT STDMETHODCALLTYPE GetState(IShellItemArray* items, BOOL, EXPCMDSTATE* state) override {
@@ -192,18 +204,26 @@ int run(LPWSTR args) {
     DWORD a{}, b{};
     bool document = wcsstr(args, L"--document") != nullptr;
     bool view = wcsstr(args, L"--view") != nullptr;
-    if (view) {
+    gitHost = wcsstr(args, L"--git") != nullptr;
+    if (gitHost) {
+        file->kind = Kind::Git;
+        desktop->kind = Kind::GitBackground;
+    } else if (view) {
         file->kind = Kind::View;
         desktop->kind = Kind::Paste;
     }
-    if (FAILED(CoRegisterClassObject(document ? folderId
-                                     : view   ? viewId
-                                              : fileId,
+    if (FAILED(CoRegisterClassObject(gitHost    ? gitId
+                                     : document ? folderId
+                                     : view     ? viewId
+                                                : fileId,
                                      document ? folder.Get() : file.Get(), CLSCTX_LOCAL_SERVER,
                                      REGCLS_MULTIPLEUSE, &a)))
         return 4;
-    if (!document && FAILED(CoRegisterClassObject(view ? pasteId : desktopId, desktop.Get(),
-                                                  CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE, &b))) {
+    if (!document &&
+        FAILED(CoRegisterClassObject(gitHost ? gitBackgroundId
+                                     : view  ? pasteId
+                                             : desktopId,
+                                     desktop.Get(), CLSCTX_LOCAL_SERVER, REGCLS_MULTIPLEUSE, &b))) {
         CoRevokeClassObject(a);
         return 5;
     }

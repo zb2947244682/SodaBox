@@ -2,7 +2,7 @@
 
 在本目录运行 `.\build.ps1` 生成调试 APK，或运行 `.\build.ps1 -Variant Release` 签名发布。发布包以 `汽水盒子.apk` 输出到 `E:\Soda`，可用 `-OutputDir` 改写；未签名原包留在 `app/build/outputs/apk`。请保留完整仓库，环境和共享依赖见[项目首页](../README.md)。
 
-游戏功能由[汽水游戏厅](../android-gba/README.md)提供。盒子不再加载模拟器核心。
+游戏功能由[汽水游戏厅](../android-arcade/README.md)提供。盒子不再加载模拟器核心。
 
 独立应用包 `com.jdjy.litebox`。使用 Kotlin、Jetpack Compose、ZUI Compose 和内置的 WebRTC 库。首页进入各工具，投屏在打开时初始化。无需将手机与 Windows 版绑定。
 
@@ -27,7 +27,7 @@
 ```
 
 
-当前测试手机在 ADB 覆盖安装时出现过清除应用数据的系统记录。更新前先导出令盾加密备份，并确认备份可用。不要在日用手机上自动执行 ADB 覆盖安装。Debug 使用独立包名 `com.jdjy.litebox.debug`，不注册桌面或系统分享入口。请在独立测试设备运行 `:app:connectedDebugAndroidTest`。盒子的[仪器测试](app/src/androidTest/java/com/jdjy/litebox)覆盖工具页、B 站分享与登录、文件传输。游戏测试见[汽水游戏厅](../android-gba/README.md)。
+当前测试手机在 ADB 覆盖安装时出现过清除应用数据的系统记录。更新前先导出令盾加密备份，并确认备份可用。不要在日用手机上自动执行 ADB 覆盖安装。Debug 使用独立包名 `com.jdjy.litebox.debug`，不注册桌面或系统分享入口。请在独立测试设备运行 `:app:connectedDebugAndroidTest`。盒子的[仪器测试](app/src/androidTest/java/com/jdjy/litebox)覆盖工具页、B 站分享与登录、文件传输。游戏测试见[汽水游戏厅](../android-arcade/README.md)。
 
 ## 复用来源
 
@@ -41,7 +41,7 @@
 | --- | --- |
 | `:app` | 盒子工具和远程协助。长按正式版图标可扫码接收 APK 并手动安装 |
 
-独立 GBA 使用 [RapidGBA](../android-gba/README.md) 自己的 Gradle 工程。检查桌面长按菜单时，请以正式 APK 启动 Activity 的 `android.app.shortcuts` 声明为准。盒子通过 [ReceiveEntry](ui/ReceiveEntry.kt) 转发各自支持的接收操作，使用独立的任务归属，避免启动器清空正在使用的主任务。
+独立 GBA 使用 [RapidGBA](../android-arcade/README.md) 自己的 Gradle 工程。检查桌面长按菜单时，请以正式 APK 启动 Activity 的 `android.app.shortcuts` 声明为准。盒子通过 [ReceiveEntry](ui/ReceiveEntry.kt) 转发各自支持的接收操作，使用独立的任务归属，避免启动器清空正在使用的主任务。
 
 ### 验证桌面快捷方式
 

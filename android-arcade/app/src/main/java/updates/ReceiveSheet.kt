@@ -1,7 +1,5 @@
 package com.jdjy.updates
 
-import com.jdjy.theme.themeSurface
-
 import com.jdjy.feedback.LocalGameColors
 import android.content.Intent
 import android.net.Uri
@@ -45,8 +43,8 @@ private val meterLine = Regex("""(.+?)  (\d{1,3})%\n(.+?) · (.+/s)""")
 @Composable private fun RowScope.Action(name: String, primary: Boolean, click: () -> Unit) {
     val colors = LocalGameColors.current?.let { if (primary) it.action else it.button } ?: if (primary) listOf(Color(0xffffebb5), Color(0xffffbf6e))
         else listOf(Color(0xff49437f), Color(0xff2c2951))
-    val shape = com.jdjy.rapidgba.square
-    Box(Modifier.weight(1f).clip(shape).themeSurface(com.jdjy.rapidgba.palette,colors.first())
+    val shape = receiptShape
+    Box(Modifier.weight(1f).clip(shape).receiptSurface(colors)
         .border(1.dp, if (primary) gold else Color(0x688c87ce), shape)
         .clickable(role = Role.Button, onClick = click).heightIn(min = 48.dp).padding(8.dp),
         contentAlignment = Alignment.Center) {
@@ -70,7 +68,7 @@ private val meterLine = Regex("""(.+?)  (\d{1,3})%\n(.+?) · (.+/s)""")
     Dialog(onDismissRequest = { if (!busy || cancellable) close() },
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false,
             dismissOnClickOutside = false, dismissOnBackPress = !busy || cancellable)) {
-        com.jdjy.controller.GuardTvDialog()
+        ReceiptDialogGuard()
         BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             val portrait = maxHeight > maxWidth
             val shape = if (portrait) RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp) else RoundedCornerShape(22.dp)

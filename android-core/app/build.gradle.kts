@@ -31,11 +31,11 @@ if (packaging) {
             "settings.gradle.kts", "gradle.properties", "gradle/libs.versions.toml", "gradle/wrapper/gradle-wrapper.properties",
             "vendor/zui/**")
     }.files.toMutableSet()
-    inputs.addAll(rootProject.fileTree("../android-gba/app/src/main/java/updates").files)
-    inputs.addAll(rootProject.fileTree("../android-gba/app/src/main/receiptAssets").files)
-    inputs.addAll(rootProject.fileTree("../android-gba/app/src/main/java/transfer").files)
+    inputs.addAll(rootProject.fileTree("../android-arcade/app/src/main/java/updates").files)
+    inputs.addAll(rootProject.fileTree("../android-arcade/app/src/main/receiptAssets").files)
+    inputs.addAll(rootProject.fileTree("../android-arcade/app/src/main/java/transfer").files)
     inputs.add(rootProject.file("../win-cpp/src/lite.ico").canonicalFile)
-    inputs.addAll(rootProject.fileTree("../android-gba/vendor/zui").files.map { it.canonicalFile })
+    inputs.addAll(rootProject.fileTree("../android-arcade/vendor/zui").files.map { it.canonicalFile })
     val root = rootProject.projectDir
     for (input in inputs.sortedBy { it.relativeTo(root).invariantSeparatorsPath }) {
         val path = input.relativeTo(root).invariantSeparatorsPath
@@ -64,10 +64,10 @@ if (packaging) {
 }
 
 android {
-    sourceSets.getByName("main").assets.srcDir(rootProject.file("../android-gba/app/src/main/receiptAssets"))
+    sourceSets.getByName("main").assets.srcDir(rootProject.file("../android-arcade/app/src/main/receiptAssets"))
     sourceSets.getByName("main").kotlin.apply {
-        srcDir(rootProject.file("../android-gba/app/src/main/java/updates"))
-        srcDir(rootProject.file("../android-gba/app/src/main/java/transfer"))
+        srcDir(rootProject.file("../android-arcade/app/src/main/java/updates"))
+        srcDir(rootProject.file("../android-arcade/app/src/main/java/transfer"))
         srcDir(rootProject.file("ui"))
         srcDir(rootProject.file("box"))
 

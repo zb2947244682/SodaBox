@@ -16,7 +16,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         exclusiveContent {
-            forRepository { maven { url = uri("../android-gba/vendor/zui") } }
+            forRepository { maven { url = uri("../android-arcade/vendor/zui") } }
             filter { includeModule("com.zui", "zui-compose") }
         }
         google()

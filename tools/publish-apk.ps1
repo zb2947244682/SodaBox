@@ -11,7 +11,7 @@
     core 汽水盒子，gba 汽水游戏厅。
 
 .PARAMETER Plugin
-    仅用于游戏厅，签名单个平台插件。日常发布使用 android-gba/build.ps1 自动判断是否跳过。
+    仅用于游戏厅，签名单个平台插件。日常发布使用 android-arcade/build.ps1 自动判断是否跳过。
 
 .PARAMETER OutputDir
     统一输出目录，默认 E:\Soda。
@@ -40,7 +40,7 @@ $apps = @{
     }
     gba = @{
         Name = '汽水游戏厅'; Package = 'com.jdjy.rapidgba'
-        BuildDir = 'android-gba/app/build/outputs/apk/release'
+        BuildDir = 'android-arcade/app/build/outputs/apk/release'
         Keystore = 'RapidGBA.p12'; StoreType = 'PKCS12'; Alias = 'rapidgba'
         PasswordFile = 'RapidGBA.p12.password'; LiteralPassword = $null
         Fingerprint = 'ec6dd3f5a49e498e27c9a6343ea27347fda55d83e9e448fadb297e73124df226'
@@ -52,7 +52,7 @@ if ($Plugin) {
     if ($App -ne 'gba') { throw 'Only the arcade host can sign core packages' }
     $config.Name = '汽水游戏厅-' + $Plugin.ToUpperInvariant() + '核心'
     $config.Package = "com.jdjy.arcade.core.$Plugin"
-    $config.BuildDir = "android-gba/plugins/build/outputs/apk/$Plugin/release"
+    $config.BuildDir = "android-arcade/plugins/build/outputs/apk/$Plugin/release"
 }
 $repo = Split-Path $PSScriptRoot -Parent
 

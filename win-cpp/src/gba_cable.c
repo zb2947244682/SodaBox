@@ -5,7 +5,7 @@
 #include <mgba/internal/gba/sio.h>
 
 #include <mgba-util/vfs.h>
-#include "../../android-gba/app/src/main/cpp/gba_media.h"
+#include "../../android-arcade/app/src/main/cpp/gba_media.h"
 
 bool pcCheckMedia(struct mCore* core, struct VFile* file, int bytes) {
     return gbaCheckMedia(core, file, bytes);

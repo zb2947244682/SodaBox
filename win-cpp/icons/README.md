@@ -2,7 +2,7 @@
 
 ## 汽水游戏厅
 
-两端共用[薄荷气泡手柄原图](../../android-gba/app/src/main/res/drawable-nodpi/soda_pad.png)。Windows 构建通过 [icon.ps1](../arcade/icon.ps1) 生成十档 ICO，资源编号为 101。
+两端共用[薄荷气泡手柄原图](../../android-arcade/app/src/main/res/drawable-nodpi/soda_pad.png)。Windows 构建通过 [icon.ps1](../arcade/icon.ps1) 生成十档 ICO，资源编号为 101。
 
 安卓旧版桌面通过 `drawable/launcher.xml` 加载原图。Android 8 起使用 `drawable-v26/launcher.xml`，更换时同步检查背景 `night.xml`、前景 `handheld.xml` 和 `soda_layer.png`、单色图标 `rapid_mono.xml` 及电视横幅 `tv_banner.xml`。检查圆形裁切和小尺寸辨识度。
 

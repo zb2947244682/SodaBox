@@ -1,6 +1,6 @@
 # 汽水游戏厅的平台接入
 
-安装包标识保持 com.jdjy.rapidgba，Gradle 工程仍在 android-gba。下列路径相对 app/src/main/java。
+安装包标识保持 com.jdjy.rapidgba，Gradle 工程仍在 android-arcade。下列路径相对 app/src/main/java。
 
 | 位置 | 职责 |
 | --- | --- |
@@ -15,7 +15,7 @@
 
 GBA 继续在主进程运行。NDS 使用私有的 :nds 进程。两个核心导出同名 JNI 工具函数，禁止在同一进程混用它们的句柄。播放器接收文件 URI 和启动时的显示设置。模拟会话负责打开核心、暂停输入、保存、关闭及释放。平台库只持有游戏元数据。全局设置由主进程写，NDS 的控制、滤镜及自动存档由播放器写。
 
-NDS 原生库由 android-gba/ndscore 生成，运行代码位于 arcade/nds/runtime。prepareNdsRuntime 只同步 android-core 的共享依赖。
+NDS 原生库由 android-arcade/ndscore 生成，运行代码位于 arcade/nds/runtime。prepareNdsRuntime 只同步 android-core 的共享依赖。
 
 ## 增加平台
 

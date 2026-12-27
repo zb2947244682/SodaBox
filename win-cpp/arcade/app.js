@@ -116,8 +116,8 @@ function details(g){
     return '<div class="detail">'+cover(g.system,cardArt(g))+'<div class="stack">'+
         row('<span class="tag '+g.system+'">'+g.system+'</span>'+(meta?tag(meta):'')+(file?sourceTag(g):''))+
         '<h2>'+esc(g.title)+'</h2>'+(meta?row(icon('star')+meta.score+' 分　'+icon('down')+meta.downloads+' 下载　'+(meta.likes+Number(liked.includes(meta.id)))+' 赞')+'<p>'+esc(meta.story)+'</p>':'')+
-        row(button('like',icon('star')+(active?'已':'')+(file?'收藏':'点赞'),active?'gold':'')+button('nav:core','核心管理')+(file?button('remove','移出游戏库'):''))+'</div></div>'+
-        (stored?panel('<h3>本地文件</h3><p>'+esc(stored.path)+'</p>'):'')+
+        row(button('like',icon('star')+(active?'已':'')+(file?'收藏':'点赞'),active?'gold':'')+button('nav:core','核心管理'))+'</div></div>'+
+        (stored?panel('<h3>本地文件</h3><p>'+esc(stored.path)+'</p>'+(file?row(button('remove','移出游戏库')+button('deleteRom','删除 ROM')):'')):'')+
         (meta?panel('<h3>小编点评</h3><p>'+esc(meta.review)+'</p>'):'')+
         '<h3>猜你喜欢</h3>'+grid(similar,true)+'<h3>热门游戏</h3>'+grid(hot,true)+
         '<div class="panel bar buy"><strong>'+g.system+' · '+(builtIn(g.system)?'内置 '+engines[g.system]:cores[g.system]?esc(cores[g.system].slice(0,8)):'未安装核心')+'</strong>'+
@@ -192,6 +192,7 @@ function action(cmd){
         if(items.includes(key))items.splice(items.indexOf(key),1);else items.push(key);
         set(file?'favorites':'liked',items);break;
     }
+    case 'deleteRom':return send('deleteRom',detail.system,detail.path);
     case 'remove':
         return modal('<h3>移出游戏库？</h3><p>源文件和存档会保留。</p>'+row(button('cancel','取消')+button('confirmRemove','移出','gold')));
     case 'confirmRemove':
@@ -268,6 +269,11 @@ window.chrome.webview.addEventListener('message',({data})=>{
         $('output').textContent=progress+' · 正在安装核心 '+parts[1]+'%';return;
     }
     if(op==='error')return toast(parts[0]);
+    if(op==='deleted'){
+        favorites=favorites.filter(p=>p!==parts[0]);set('favorites',favorites);
+        if(get('last','')===parts[0])set('last','');
+        go('lib');toast('已删除 ROM，存档已保留');return;
+    }
     if(op==='played'){set('last',parts[0]);render();return;}
     if(op==='catalog'){
         try {games=catalog(JSON.parse(data.slice(8)));hero=0;render();toast('游戏目录已更新');}

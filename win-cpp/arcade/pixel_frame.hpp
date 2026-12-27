@@ -68,7 +68,7 @@ inline void handheld(Canvas& g, R body, R lcd, const std::array<R, 10>& keys, Pa
     constexpr UINT outline = 0x102d38, shine = 0xeaffea;
     const UINT shell = isDark() ? pal.accent : pal.soft;
     R back = body;
-    back.top += 6 * p;
+    back.top += 3 * p;
     cut(g, back, 5 * p, outline);
     auto face = inset(back, p);
     cut(g, face, 4 * p, 0x287072);
@@ -78,7 +78,8 @@ inline void handheld(Canvas& g, R body, R lcd, const std::array<R, 10>& keys, Pa
     cut(g, inset(lcd, -5 * p), 2 * p, outline);
     cut(g, inset(lcd, -4 * p), p, 0x33465c);
     cut(g, inset(lcd, -2 * p), p, 0x0b1c2e);
-    g.text(L"S O D A", box(lcd.left, lcd.bottom + 5 * p, width(lcd), 6 * p), outline, 4 * p, true, true);
+    const float logoTop = lcd.bottom + 5 * p;
+    g.text(L"S O D A", box(lcd.left, logoTop, width(lcd), face.bottom - logoTop), outline, 3 * p, true, true);
     constexpr const wchar_t* names[] = {L"A", L"B", L"SELECT", L"START", L"", L"", L"", L"", L"R", L"L"};
     for (int i = 0; i < 10; i++) {
         R r = keys[i];

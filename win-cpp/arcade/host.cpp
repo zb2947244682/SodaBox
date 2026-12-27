@@ -1,5 +1,6 @@
 #include "gba.h"
 #include "titlebar.hpp"
+#include "game_input.hpp"
 #include "core_package.hpp"
 #include "tools.h"
 #include "../release.h"
@@ -45,6 +46,22 @@ bool accepts(const wstring& id, const fs::path& p) {
         return lower(p.filename().wstring()) == L"eboot.bin";
     return (L" " + formats.at(id) + L" ").find(L" " + ext + L" ") != wstring::npos;
 }
+vector<wstring> romPlatforms(const fs::path& file) {
+    if (lower(file.extension().wstring()) == L".zip")
+        return {L"GBA"};
+    vector<wstring> choices;
+    for (const auto& [id, extensions] : formats)
+        if (accepts(id, file)) choices.push_back(id);
+    if (choices.size() > 1) {
+        for (auto folder = file.parent_path(); !folder.empty() && folder != folder.root_path();
+             folder = folder.parent_path()) {
+            for (const auto& id : choices)
+                if (!_wcsicmp(folder.filename().c_str(), id.c_str())) return {id};
+        }
+        if (lower(file.filename().wstring()) == L"eboot.bin") return {L"PS3"};
+    }
+    return choices;
+}
 fs::path pick(HWND owner, bool folder, const wchar_t* filter = nullptr) {
     ComPtr<IFileOpenDialog> dialog;
     check(CoCreateInstance(CLSID_FileOpenDialog, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&dialog)));
@@ -84,8 +101,8 @@ struct Shelf {
                 continue;
             if (key == L"root")
                 root = p;
-            else if (key == L"-GBA" && accepts(L"GBA", p)) {
-                games.emplace(L"GBA", p);
+            else if (key.starts_with(L"-") && accepts(key.substr(1), p)) {
+                games.emplace(key.substr(1), p);
                 downloads.insert(p);
             } else if (accepts(key, p))
                 games.emplace(key, p);
@@ -102,7 +119,7 @@ struct Shelf {
         if (!root.empty())
             put(L"root", root);
         for (auto& [id, p] : games)
-            put(downloads.contains(p) ? L"-GBA" : id, p);
+            put(downloads.contains(p) ? L"-" + id : id, p);
         out.close();
         need(out.good() &&
              MoveFileEx(tmp.c_str(), (dir / L"library.txt").c_str(), MOVEFILE_REPLACE_EXISTING));
@@ -122,6 +139,12 @@ struct Shelf {
             if (accepts(id, it->path()) && it->is_regular_file(ec))
                 games.emplace(id, it->path());
         }
+    }
+    void deleteRom(const wstring& id, const fs::path& path) {
+        need(games.contains({id, path}) && accepts(id, path) && path.is_absolute());
+        need(fs::is_regular_file(path) && DeleteFileW(path.c_str()));
+        std::erase_if(games, [&](const auto& entry) { return entry.second == path; });
+        downloads.erase(path);
     }
     void launch(const wstring& id, const fs::path& rom) {
         if (!rom.empty())
@@ -196,6 +219,7 @@ struct Arcade {
             data += L"\n" + id + L"\t" + path.wstring() + (shelf.downloads.contains(path) ? L"\t1" : L"");
         send(data);
     }
+    fs::path startupRom;
     bool installing{};
     std::jthread installer;
     void install(const wstring& id,fs::path source,fs::path playAfter={}) {
@@ -235,6 +259,13 @@ struct Arcade {
         std::getline(args, value);
         if (op == L"init") {
             state();
+            if (!startupRom.empty()) {
+                auto path = startupRom;
+                startupRom.clear();
+                shelf.games.emplace(L"PS3", path);
+                auto pack = modules::bundled(L"PS3");
+                install(L"PS3", fs::exists(pack) ? pack : fs::path{}, path);
+            }
             if (storageError)
                 send(L"error\t游戏根目录不可写，仍可导入本地文件");
             return;
@@ -303,6 +334,15 @@ struct Arcade {
             } else if(op==L"reset"){
                 need(!installing);
                 modules::remove(id);
+            }
+            else if (op == L"deleteRom") {
+                need(shelf.games.contains({id, value}) && accepts(id, value));
+                if (!confirm(window, L"永久删除此 ROM 原文件？\n" + value +
+                          L"\n仅删除此文件，保留存档、截图、录像和其他关联文件。不可撤销。", L"删除 ROM"))
+                    return;
+                try { shelf.deleteRom(id, value); }
+                catch (...) { send(L"error\t删除失败，请检查文件占用和目录权限"); return; }
+                send(L"deleted\t" + value);
             }
             else if (op == L"remove") {
                 shelf.games.erase({id, value});
@@ -575,7 +615,23 @@ LRESULT CALLBACK process(HWND h, UINT m, WPARAM w, LPARAM l) {
 }
 } // namespace
 void previewHandheld(const fs::path&);
-int runArcade(HINSTANCE instance, bool test) {
+wstring chooseRomPlatform(const fs::path& file) {
+    auto choices = romPlatforms(file);
+    if (choices.empty() || !fs::is_regular_file(file)) {
+        confirm(nullptr, L"文件不存在或格式不支持。请打开游戏 ROM、GBA ZIP 或 APK。", L"知道了", true);
+        return {};
+    }
+    if (choices.size() == 1) return choices.front();
+    vector<Option> options;
+    for (auto& id : choices) options.push_back({int(options.size()+1), id, Icon::Grid});
+    options.push_back({-1, L"取消"});
+    auto index = popupMenu(nullptr, options, L"选择游戏平台");
+    return index > 0 ? choices.at(index-1) : wstring{};
+}
+bool needsCore(const wstring& id) {
+    return modules::optionalCore(id) && modules::current(id).empty();
+}
+int runArcade(HINSTANCE instance, bool test, const fs::path& startupRom) {
     auto location =
         test ? fs::temp_directory_path() / (L"SodaArcade-check-" + to_wstring(GetCurrentProcessId()))
              : dataDir() / L"Arcade";
@@ -583,6 +639,7 @@ int runArcade(HINSTANCE instance, bool test) {
         need(fs::create_directory(location));
     if (test) previewHandheld(location);
     Arcade app(location);
+    app.startupRom = startupRom;
     auto root = test ? location / L"EGAME" : defaultRoot(GetLogicalDrives());
     bool fresh = app.shelf.root != root;
     app.shelf.root = root;
@@ -632,6 +689,8 @@ int runArcade(HINSTANCE instance, bool test) {
     app.window = CreateWindow(wc.lpszClassName, L"汽水游戏厅", WS_OVERLAPPEDWINDOW | WS_CLIPCHILDREN,
                               area.left, area.top, 800, 560, nullptr, nullptr, instance, nullptr);
     need(app.window != nullptr);
+    arcade::useDirectKeys(app.window);
+    if (test) need(ImmGetContext(app.window) == nullptr);
     SetWindowLongPtr(app.window, GWLP_USERDATA, reinterpret_cast<LONG_PTR>(&app));
     int dpi = GetDpiForWindow(app.window);
     int width = std::min<int>((area.right - area.left) * 9 / 10, MulDiv(1280, dpi, 96));

@@ -182,6 +182,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
     var detail by remember { mutableStateOf<LobbyRoom?>(null) }
     var manageGames by remember(tree) { mutableStateOf(emptyList<Cartridge>()) }
     var selected by remember(tree) { mutableStateOf<Cartridge?>(null) }
+    var deleteOnOpen by remember(tree) { mutableStateOf(false) }
     var receiveAfterPicker by rememberSaveable { mutableStateOf(false) }
     var downloadAfterPicker by rememberSaveable { mutableStateOf(false) }
     var downloadDialog by remember { mutableStateOf(false) }
@@ -693,7 +694,7 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 download={address->
                     catalogLink=address
                     if(!ready)choose(startDownload=true)else downloadDialog=true
-                },update={cart,source->updateName=cart.name;link=source;downloadDialog=true},refresh={generation++},manage={selected=it},launch=launch,navigate={tab=it}),
+                },update={cart,source->updateName=cart.name;link=source;downloadDialog=true},refresh={generation++},manage={selected=it},deleteRom={deleteOnOpen=true;selected=it},launch=launch,navigate={tab=it}),
                 Modifier.fillMaxWidth().weight(1f))
         } else {
             LazyVerticalGrid(
@@ -1019,6 +1020,8 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
             selected = null
             perform("正在删除…") {
                 val count = withContext(Dispatchers.IO) { deleteCartridge(resolver, game, target) }
+                if (target.removesRom)
+                    ctx.gameSources().edit().remove(originKey("GBA",tree,game.name)).apply()
                 if (target.removesRom && game.uri.toString() == last)
                     prefs.edit().remove("lastRomUri").remove("lastRomTitle").apply()
                 when (target) {
@@ -1030,7 +1033,8 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                 }
             }
         }
-        var deleting by remember(game) { mutableStateOf<DeleteTarget?>(null) }
+        var deleting by remember(game) { mutableStateOf(if(deleteOnOpen) DeleteTarget.ROM else null) }
+        LaunchedEffect(game) { deleteOnOpen=false }
         ConsoleDialog(onDismissRequest = { selected = null }) {
             Column {
                 ConsolePanel {

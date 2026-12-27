@@ -4,7 +4,9 @@
 #include <fstream>
 
 extern fs::path dataDir();
-int runArcade(HINSTANCE, bool);
+int runArcade(HINSTANCE, bool, const fs::path& = {});
+wstring chooseRomPlatform(const fs::path&);
+bool needsCore(const wstring&);
 extern const wchar_t* panelBrand;
 
 static LRESULT CALLBACK dispatch(HWND hwnd, UINT message, WPARAM w, LPARAM l) {
@@ -53,9 +55,18 @@ static int runApplication(HINSTANCE instance) {
         auto file = argc == 2 && !player ? fs::absolute(argv[1]).lexically_normal() : fs::path{};
         if (!player && argc == 2 && gba::openApk(file))
             return 0;
-        if (argc > 2 || (!player && argc == 2 && _wcsicmp(file.extension().c_str(), L".gba"))) {
-            confirm(nullptr, L"请一次打开一个 .gba 游戏文件或 .apk 安装包。", L"知道了", true);
+        if (argc != 2) {
+            confirm(nullptr, L"请一次打开一个游戏文件或 APK。", L"知道了", true);
             return 1;
+        }
+        if (!player) {
+            auto id = chooseRomPlatform(file);
+            if (id.empty()) return 1;
+            if (needsCore(id)) {
+                if (!confirm(nullptr, L"此游戏需要 PS3 核心，安装后继续启动？", L"安装")) return 0;
+                return runArcade(instance, false, file);
+            }
+            if (id != L"GBA") return runCore(id, file, false);
         }
         showGba(file);
         MSG msg{};

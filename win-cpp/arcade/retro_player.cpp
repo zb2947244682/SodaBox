@@ -2,6 +2,7 @@
 #include "core_package.hpp"
 #include "retro_video.hpp"
 #include "pixel_frame.hpp"
+#include "game_input.hpp"
 #include <Xinput.h>
 #include <chrono>
 
@@ -186,8 +187,7 @@ struct Player final : ToolWindow {
         pixels::sky(g, box(0, 0, w, v), dpi, isDark());
         float top = immersive ? 0 : 58;
         if (!immersive) {
-            header(g, Icon::Grid, title.c_str());
-            button(g, 8, box(w - 134, 10, 38, 38), IsZoomed(h) ? Icon::Restore : Icon::Maximize);
+            header(g, Icon::Grid, title.c_str(), 8);
             const wstring names[] = {paused ? L"继续" : L"暂停",
                                      fast ? L"2 倍" : L"1 倍",
                                      mute ? L"静音" : L"声音",
@@ -382,8 +382,10 @@ struct Player final : ToolWindow {
         };
         ram(false);
         title = L"汽水游戏厅 · " + id;
-        if (!test)
+        if (!test) {
             open(0, title.c_str(), 1100, 730, SW_MAXIMIZE);
+            arcade::useDirectKeys(h);
+        }
         using Clock = std::chrono::steady_clock;
         auto due = Clock::now();
         auto nextSave = GetTickCount64() + 60000;

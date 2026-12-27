@@ -30,6 +30,11 @@ int wmain(int argc, wchar_t** argv) {
              accepts(L"PSP", L"sample.CSO") && accepts(L"PSX", L"disc.cue") &&
              accepts(L"PS2", L"disc.iso") && accepts(L"PS3", L"EBOOT.BIN"));
         need(!accepts(L"PS3", L"assets.bin") && !accepts(L"GBA", L"launcher.exe"));
+        need(romPlatforms(nds)==vector<wstring>{L"NDS"} && romPlatforms(file)==vector<wstring>{L"GBA"});
+        need(romPlatforms(L"folder/psp/sub/game.ISO")==vector<wstring>{L"PSP"});
+        need(romPlatforms(L"disc.iso").size()==4 && romPlatforms(L"game.sav").empty());
+        need(romPlatforms(L"game.ZIP")==vector<wstring>{L"GBA"});
+        shelf.downloads.insert(nds);
         shelf.downloads.insert(file);
         shelf.save();
         Shelf reload(dir);
@@ -42,6 +47,12 @@ int wmain(int argc, wchar_t** argv) {
             blocked = true;
         }
         need(blocked);
+        auto save = shelf.root / "GBA" / "skip.sav";
+        try { reload.deleteRom(L"NDS", save); } catch (...) {}
+        reload.deleteRom(L"NDS", nds);
+        reload.save();
+        need(fs::exists(save) && !fs::exists(nds) && !reload.downloads.contains(nds) &&
+             Shelf(dir).games.size()==1);
         auto exe = fs::absolute(argv[0]).parent_path() / L"RapidGBA.exe";
         {
             auto app=LoadLibraryExW(exe.c_str(),nullptr,LOAD_LIBRARY_AS_DATAFILE);

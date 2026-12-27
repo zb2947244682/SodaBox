@@ -37,4 +37,4 @@ foreach ($exe in @($game, (Get-Item -LiteralPath build\SodaBox.exe))) {
 }
 $bytes = [IO.File]::ReadAllBytes($game.FullName)
 if ([BitConverter]::ToUInt16($bytes, [BitConverter]::ToInt32($bytes, 60) + 4) -ne 0x8664 -or
-    $game.VersionInfo.OriginalFilename -cne '汽水GBA模拟器.exe') { throw 'Unexpected game binary' }
+    $game.VersionInfo.OriginalFilename -cne '汽水游戏厅.exe') { throw 'Unexpected game binary' }

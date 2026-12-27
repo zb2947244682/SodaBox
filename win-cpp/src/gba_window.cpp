@@ -2,6 +2,7 @@
 #include <wincodec.h>
 #include "gba.h"
 #include "../arcade/pixel_frame.hpp"
+#include "../arcade/game_input.hpp"
 #include "cheats.h"
 #include "gamepad.h"
 #include "game_ink.h"
@@ -551,9 +552,15 @@ Layout layout(R viewport, float dpi, bool shell) {
         // Compress only the grips a little when it lets another whole pixel fit.
         float sx = std::min(cx / 893.f, (w - cx) / 1030.f);
         float sy = cy / 533.f;
-        y = t + (h - lround(818 * sy)) / 2 + lround(120 * sy);
-        x = l + int((w - cx - 1030 * sx) / 2 + 513 * sx);
-        body = box((x - 513 * sx) / dpi, (y - 120 * sy) / dpi, (cx + 1030 * sx) / dpi, 818 * sy / dpi);
+        if (standalone) {
+            // The pixel shell has equal grips and a centered LCD. Keep the integer pixel origin.
+            body = box((x - 515 * sx) / dpi, (y - (818 * sy - cy) / 2) / dpi,
+                       (cx + 1030 * sx) / dpi, 818 * sy / dpi);
+        } else {
+            y = t + (h - lround(818 * sy)) / 2 + lround(120 * sy);
+            x = l + int((w - cx - 1030 * sx) / 2 + 513 * sx);
+            body = box((x - 513 * sx) / dpi, (y - 120 * sy) / dpi, (cx + 1030 * sx) / dpi, 818 * sy / dpi);
+        }
     }
     return {box(x / dpi, y / dpi, cx / dpi, cy / dpi), body, zoom, shell};
 }
@@ -961,6 +968,7 @@ struct Player final : ToolWindow {
              : standalone ? L"汽水游戏厅"
                           : L"汽水盒子 · GBA 模拟器",
              1100, 730);
+        if (standalone) arcade::useDirectKeys(h);
         SetTimer(h, 83, 16, nullptr);
         SetWindowLongPtr(h, GWL_STYLE, GetWindowLongPtr(h, GWL_STYLE) | WS_MAXIMIZEBOX);
         MONITORINFO monitor{sizeof monitor};
@@ -1853,7 +1861,7 @@ struct Player final : ToolWindow {
                    recordingJob && !savingMovie && w < 1020 ? L""
                    : hostAbout                              ? L"汽水GBA模拟器"
                    : standalone                             ? L"汽水游戏厅"
-                                                            : L"GBA 模拟器");
+                                                            : L"GBA 模拟器", 14);
             if (frame)
                 captureButton(g, box(w - 400, 11, 124, 36));
             if (recordingJob && !savingMovie)
@@ -1870,7 +1878,6 @@ struct Player final : ToolWindow {
                            box(366, 0, w - (frame ? 773 : 641), 58), pal.sub, 13, false, true);
             }
             button(g, 42, box(w - 268, 11, 121, 36), Icon::Palette, false, L"画面设置");
-            button(g, 14, box(w - 134, 10, 38, 38), IsZoomed(h) ? Icon::Restore : Icon::Maximize);
             if (room)
                 button(g, 31, box(18, 68, 128, 38), 0, false, L"退出房间");
             else
@@ -2114,6 +2121,15 @@ void previewHandheld(const fs::path& folder) {
     check(CoCreateInstance(CLSID_WICImagingFactory, nullptr, CLSCTX_INPROC_SERVER, IID_PPV_ARGS(&wic)));
     ComPtr<ID2D1Factory> factory;
     check(D2D1CreateFactory(D2D1_FACTORY_TYPE_SINGLE_THREADED, factory.GetAddressOf()));
+    for (float scale : {1.f, 1.25f, 1.5f, 1.75f, 2.f}) {
+        for (auto area : {box(0, 0, 1120, 720), box(18, 116, 1084, 503), box(0, 0, 460, 248)}) {
+            auto view = gba::layout(area, scale, true);
+            auto lcd = view.screen;
+            need(fabsf(lcd.left + lcd.right - area.left - area.right) * scale <= 2.01f);
+            need(fabsf(lcd.top + lcd.bottom - area.top - area.bottom) * scale <= 2.01f);
+            need(fabsf(lcd.top + lcd.bottom - view.body.top - view.body.bottom) < .01f);
+        }
+    }
     for (bool full : {false, true}) {
         gba::Player preview;
         preview.full = full;
@@ -2130,6 +2146,11 @@ void previewHandheld(const fs::path& folder) {
         target->BeginDraw();
         target->Clear(ColorF(preview.pal.bg));
         preview.paint(canvas);
+        if (!full) {
+            need(preview.at({preview.w - 115, 29}) == 901);
+            need(preview.at({preview.w - 73, 29}) == 14);
+            need(preview.at({preview.w - 31, 29}) == 902);
+        }
         check(target->EndDraw());
         check(bmp->CopyPixels(nullptr, pixels.w * 4, UINT(pixels.data.size()), pixels.data.data()));
         saveFile(folder / (full ? L"immersive.png" : L"handheld.png"), png(pixels));

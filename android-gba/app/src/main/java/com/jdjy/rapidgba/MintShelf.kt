@@ -80,7 +80,7 @@ private fun readMintCatalog():List<MintGame>{
 
 internal class ShelfActions(
     val folder:()->Unit, val scan:()->Unit, val pick:()->Unit, val receive:()->Unit,
-    val download:(String?)->Unit, val refresh:()->Unit, val manage:(Cartridge)->Unit,
+    val download:(String?)->Unit, val refresh:()->Unit, val manage:(Cartridge)->Unit, val deleteRom:(Cartridge)->Unit,
     val update:(Cartridge,String)->Unit, val launch:(Uri)->Unit, val navigate:(Int)->Unit
 )
 
@@ -355,6 +355,7 @@ internal fun MintShelf(
                         pop(); actions.update(game.local,game.url)
                     }
                     if(game.local!=null)MintButton("管理游戏、存档与录像",Modifier.fillMaxWidth()){pop();actions.manage(game.local)}
+                    if(game.local!=null) MintButton("只删除 ROM",Modifier.fillMaxWidth(),fill=butter){pop();actions.deleteRom(game.local)}
                     val picks=entries.filter { it.system=="GBA" && it.title!=game.title }.take(6)
                     Picks("猜你喜欢",picks){push(it.id)}
                     Picks("热门游戏",entries.filterNot { it in picks || it.title==game.title }.sortedByDescending { it.downloads }.take(6)){push(it.id)}

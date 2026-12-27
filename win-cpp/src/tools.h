@@ -54,11 +54,13 @@ struct ToolWindow : Window {
         DwmSetWindowAttribute(h, DWMWA_WINDOW_CORNER_PREFERENCE, &corner, sizeof(corner));
         present(command);
     }
-    void header(Canvas& g, UINT icon, const wchar_t* label) {
+    void header(Canvas& g, UINT icon, const wchar_t* label, int maximizeId = 0) {
         g.fill(box(0, 0, w, 58), pal.panel);
         g.glyph(icon, box(18, 10, 38, 38), pal.accent);
         g.text(label, box(62, 0, 240, 58), pal.ink, 18, true);
-        button(g, 901, box(w - 92, 10, 38, 38), Icon::Minimize);
+        button(g, 901, box(w - (maximizeId ? 134 : 92), 10, 38, 38), Icon::Minimize);
+        if (maximizeId)
+            button(g, maximizeId, box(w - 92, 10, 38, 38), IsZoomed(h) ? Icon::Restore : Icon::Maximize);
         button(g, 902, box(w - 50, 10, 38, 38), Icon::Close);
     }
     LRESULT event(UINT m, WPARAM a, LPARAM b) override {

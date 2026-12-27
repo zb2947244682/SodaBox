@@ -1,6 +1,9 @@
 package com.jdjy.arcade
 
 import android.content.Intent
+import android.provider.DocumentsContract
+import com.jdjy.download.gameSources
+import com.jdjy.download.originKey
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -34,6 +37,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
         onPauseOrDispose {}
     }
     var tree by remember { mutableStateOf(prefs.getString("tree",null)?.let(Uri::parse)) }
+    var deleting by remember(tree,platform.id) { mutableStateOf<GameFile?>(null) }
     var games by remember { mutableStateOf(emptyList<GameFile>()) }
     var last by remember { mutableStateOf(prefs.getString("last",null)) }
     var message by remember { mutableStateOf("") }
@@ -172,10 +176,50 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                 }, platform.id.uppercase(),layout.single,{
                     CartridgeCover(remember(game.name){mintCover(game.name,title)},Modifier.fillMaxWidth())
                 }) {
-                    CardTag("本地导入")
+                    Row(verticalAlignment=Alignment.CenterVertically) {
+                        Box(Modifier.weight(1f)) {
+                            CardTag(if(context.gameSources().contains(originKey(platform.id.uppercase(),tree,game.name))) "已下载" else "本地导入")
+                        }
+                        MintButton("删除") { if(!busy) deleting=game }
+                    }
                     PixelText(title,16,if(focused) deep else ink,Modifier,true,2,true)
                     PixelText(if(plugin==null) "未安装核心" else if(game.uri.toString()==last)"继续游戏" else "启动",14,if(focused) deep else accent,
                         Modifier)
+                }
+            }
+        }
+    }
+    deleting?.let { game ->
+        ConsoleDialog({deleting=null}) {
+            ConsolePanel {
+                Label("确认删除 ROM",18,ink,true)
+                Label(game.name,16,ink,true,literal=true)
+                Label("仅删除游戏文件，保留存档、录像、截图和 ZIP",14,sub)
+                Label("无法撤销",14,ink,true)
+                MintButton("取消"){deleting=null}
+                MintButton("只删除 ROM",fill=butter) {
+                    val folder=tree
+                    deleting=null
+                    if(!busy && folder!=null) {
+                        busy=true
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    check(platform.scan(context,folder).any { it==game })
+                                    check(DocumentsContract.deleteDocument(context.contentResolver,game.uri))
+                                }
+                                context.gameSources().edit().remove(originKey(platform.id.uppercase(),folder,game.name)).apply()
+                                if(last==game.uri.toString()) {
+                                    last=null
+                                    prefs.edit().remove("last").apply()
+                                }
+                                games=games.filterNot { it.uri==game.uri }
+                                message="已删除 ROM，保留游戏数据。"
+                            } catch(e:CancellationException) { throw e }
+                            catch(_:Exception) { message="删除失败，请检查文件和目录权限" }
+                            finally { busy=false;refresh++ }
+                        }
+                    }
                 }
             }
         }

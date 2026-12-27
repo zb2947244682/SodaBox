@@ -295,11 +295,11 @@ class DiscPlayer : ComponentActivity() {
 
     @Composable private fun Player() {
         BackHandler { if(!ready) finish() else menu("menu") }
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            if(hasView) BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(Modifier.fillMaxSize().background(Color.Black)) {
+            val placement = rememberScreenPlacement(system.id, maxHeight > maxWidth)
+            if(hasView) {
                 val w=minOf(maxWidth,maxHeight*system.aspect)
                 val h=w/system.aspect
-                val placement = rememberScreenPlacement(system.id, maxHeight > maxWidth)
                 val width = constraints.maxWidth
                 val height = constraints.maxHeight
                 val sizePx = with(androidx.compose.ui.platform.LocalDensity.current) { IntSize(w.roundToPx(), h.roundToPx()) }
@@ -317,7 +317,7 @@ class DiscPlayer : ComponentActivity() {
                     touch=if(pressed) touch or (1 shl i) else touch and (1 shl i).inv()
                 }) { source,x,y -> view.sendMotionEvent(source,x,y) }
                 MintButton("菜单",Modifier.align(Alignment.TopCenter).safeDrawingPadding(),fill=panel.copy(alpha=.72f)) { menu("menu") }
-                MacroOverlay(macros,null) { macros.track.stop(); menu("macro") }
+                MacroOverlay(macros,null,placement.snap) { macros.track.stop(); menu("macro") }
             } else if(!ready) Label(status,16,Color.White,m=Modifier.align(Alignment.Center).padding(24.dp))
         }
         when(sheet) {

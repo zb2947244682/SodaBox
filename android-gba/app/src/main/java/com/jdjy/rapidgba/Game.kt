@@ -1084,7 +1084,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                 if (track.draft != null) finishMacro()
             }
             if (showMacros && !pause && !editing && controlsEnabled && (track.items.isNotEmpty() || track.capturing))
-                MacroOverlay(tools.macros, dock, ::finishMacro)
+                MacroOverlay(tools.macros, dock, placement.snap, ::finishMacro)
             if (pause && tools.tool.isNotEmpty()) {
                 ConsoleDialog(onDismissRequest = { tools.tool = ""; tools.notice = "" }, scrollContent = false) {
                     GbaToolPanel(tools, title, play = {

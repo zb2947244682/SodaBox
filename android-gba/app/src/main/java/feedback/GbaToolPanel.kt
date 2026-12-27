@@ -1,6 +1,9 @@
 package com.jdjy.feedback
 
 import android.graphics.Bitmap
+import com.jdjy.rapidgba.LayoutGrid
+import com.jdjy.rapidgba.gridAxis
+import com.jdjy.rapidgba.gridStep
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts.*
 import androidx.compose.foundation.*
@@ -425,7 +428,7 @@ private typealias Task = (suspend () -> Unit) -> Unit
     }
 }
 
-@Composable internal fun MacroOverlay(macros: Macros, dock: MacroDock?, stop: () -> Unit) {
+@Composable internal fun MacroOverlay(macros: Macros, dock: MacroDock?, snap: Boolean = false, stop: () -> Unit) {
     val track=macros.track
     if (dock != null) {
         Box(Modifier.fillMaxSize()) { PortraitMacros(track, dock, stop) }
@@ -438,6 +441,9 @@ private typealias Task = (suspend () -> Unit) -> Unit
         }
         val maxX=(constraints.maxWidth-with(androidx.compose.ui.platform.LocalDensity.current) { 82.dp.roundToPx() }).coerceAtLeast(1)
         val maxY=(constraints.maxHeight-with(androidx.compose.ui.platform.LocalDensity.current) { 46.dp.roundToPx() }).coerceAtLeast(1)
+        val step = gridStep(snap)
+        var dragging by remember { mutableStateOf(false) }
+        if (dragging) LayoutGrid(step)
         track.items.forEachIndexed { i, macro ->
             if (!macro.visible && track.playing != i) return@forEachIndexed
             key(i,macro) {
@@ -446,14 +452,21 @@ private typealias Task = (suspend () -> Unit) -> Unit
                 val active=track.playing==i
                 Box(Modifier.offset { IntOffset((maxX*x).roundToInt(),(maxY*y).roundToInt()) }
                     .size(82.dp,46.dp).clip(rounded).background(if(active) LocalGameColors.current?.primary ?: gold else Color(0xb3302c58))
-                    .pointerInput(maxX,maxY) {
-                        detectDragGesturesAfterLongPress(onDragEnd={
+                    .pointerInput(maxX,maxY,step) {
+                        var raw = Offset.Zero
+                        detectDragGesturesAfterLongPress(onDragStart = {
+                            raw = Offset(x * maxX, y * maxY)
+                            dragging = true
+                        }, onDragCancel = { dragging = false }, onDragEnd={
+                            dragging = false
                             val moved=macro.copy(wideX=x,wideY=y)
                             macros.save(track.items.toMutableList().apply { set(i,moved) })
                         }) { change,delta ->
                             change.consume()
-                            x=(x+delta.x/maxX).coerceIn(0f,1f)
-                            y=(y+delta.y/maxY).coerceIn(0f,1f)
+                            raw = Offset((raw.x + delta.x).coerceIn(0f,maxX.toFloat()),
+                                (raw.y + delta.y).coerceIn(0f,maxY.toFloat()))
+                            x = gridAxis(raw.x, maxX/2f, step, 0f, maxX.toFloat()) / maxX
+                            y = gridAxis(raw.y, maxY/2f, step, 0f, maxY.toFloat()) / maxY
                         }
                     }.clickable { track.trigger(i) }.padding(4.dp),contentAlignment=Alignment.Center) {
                     BasicText(if(active) uiText("停止") else macro.name,maxLines=1,overflow=TextOverflow.Ellipsis,

@@ -227,6 +227,9 @@ internal fun GameDeck(
                 }
             }
         }
+        var moveScreen by remember(edit) { mutableStateOf(false) }
+        val step = gridStep(edit && placement.snap)
+        if (!moveScreen) LayoutGrid(step)
         var selectedTransparency = 0f
         (if (folding) foldingDeck else if (compact) compactDeck else deck).forEach { b ->
             val id = b.label
@@ -260,13 +263,15 @@ internal fun GameDeck(
                 if (!enabled || (paused && !edit && id != "菜单")) Modifier
                 else if (edit)
                     Modifier.clickable { selected = id }
-                        .pointerInput(id, width, height, w, deckTop) {
-                            detectDragGestures(onDragStart = { selected = id }) { c, d ->
+                        .pointerInput(id, width, height, w, h, deckTop, step, compact) {
+                            var raw = Offset.Zero
+                            detectDragGestures(onDragStart = { selected = id; raw = latest.value }) { c, d ->
                                 c.consume()
-                                val cur = latest.value + d
-                                changes[storageKey(id + "x")] =
-                                    (cur.x.coerceIn(0f, width - w) + w / 2) * 100 / width
-                                val dragged = cur.y.coerceIn(floorY, height - h) + h / 2
+                                raw = Offset((raw.x + d.x).coerceIn(0f, width - w),
+                                    (raw.y + d.y).coerceIn(floorY, height - h))
+                                val cx = gridAxis(raw.x + w/2, width/2, step, w/2, width - w/2)
+                                val dragged = gridAxis(raw.y + h/2, height/2, step, floorY + h/2, height - h/2)
+                                changes[storageKey(id + "x")] = cx * 100 / width
                                 changes[storageKey(id + "y")] = (hinge + (dragged - deckTop) / ratio) * 100 / height
                             }
                         }
@@ -341,7 +346,6 @@ internal fun GameDeck(
                 else KeyCap(text, b.mask, down)
             }
         }
-        var moveScreen by remember(edit) { mutableStateOf(false) }
         if (edit && moveScreen) {
             ScreenMover(placement, baseScreen, constraints.maxWidth, constraints.maxHeight) { moveScreen = false }
         } else if (edit) {
@@ -359,6 +363,7 @@ internal fun GameDeck(
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 ConsoleAction("移动画面", true) { moveScreen = true }
+                GridToggle(placement)
                 if (!folding) ConsoleAction(if(compact) "切换经典布局" else "切换侧边布局") {
                     compact = !compact
                     selected = "方向"

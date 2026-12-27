@@ -1,5 +1,9 @@
 package com.jdjy.litebox
 
+import com.jdjy.rapidgba.GridToggle
+import com.jdjy.rapidgba.LayoutGrid
+import com.jdjy.rapidgba.gridStep
+import com.jdjy.rapidgba.gridAxis
 import com.jdjy.rapidgba.ScreenPlacement
 import com.jdjy.rapidgba.ScreenMover
 import com.jdjy.rapidgba.rememberScreenPlacement
@@ -299,15 +303,26 @@ internal fun DsGame(
     BoxWithConstraints(Modifier.fillMaxSize().background(skin?.shell ?: Color(0xff182439)).displayCutoutPadding().padding(bottom=if(dock)48.dp else 0.dp).onSizeChanged { viewport = it }) {
         val placement = rememberScreenPlacement("nds.$mode", constraints.maxHeight > constraints.maxWidth)
         val g = remember(constraints,mode,positions,buttonScale,zoom,placement) { DsGeometry(constraints.maxWidth.toFloat(),constraints.maxHeight.toFloat(),mode,positions,buttonScale,zoom,placement) }
+        var moveScreen by remember(s.menu) { mutableStateOf(false) }
+        val step = gridStep(s.menu == "布局" && placement.snap)
+        var grab by remember { mutableStateOf(Offset.Zero) }
         fun box(rect: Rect) = Modifier.offset { IntOffset(rect.left.roundToInt(),rect.top.roundToInt()) }
             .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
         Canvas(Modifier.fillMaxSize().pointerInteropFilter { e ->
             if(s.menu=="布局"){
                 val pt=Offset(e.x,e.y)
                 when(e.actionMasked){
-                    MotionEvent.ACTION_DOWN -> moving=g.keys.lastOrNull{it.rect.contains(pt)}?.title.orEmpty()
-                    MotionEvent.ACTION_MOVE -> if(moving.isNotEmpty())
-                        positions=positions+(moving to Offset((pt.x/g.width).coerceIn(0f,1f),((pt.y-g.space)/g.deck).coerceIn(0f,1f)))
+                    MotionEvent.ACTION_DOWN -> {
+                        val key = g.keys.lastOrNull { it.rect.contains(pt) }
+                        moving = key?.title.orEmpty()
+                        grab = key?.rect?.center?.minus(pt) ?: Offset.Zero
+                    }
+                    MotionEvent.ACTION_MOVE -> g.keys.firstOrNull { it.title == moving }?.rect?.let { rect ->
+                        val raw = pt + grab
+                        val x = gridAxis(raw.x, g.width/2, step, rect.width/2, g.width - rect.width/2)
+                        val y = gridAxis(raw.y, g.height/2, step, g.space + rect.height/2, g.height - rect.height/2)
+                        positions = positions + (moving to Offset(x / g.width, (y - g.space) / g.deck))
+                    }
                     MotionEvent.ACTION_UP,MotionEvent.ACTION_CANCEL -> {
                         positions[moving]?.let{prefs.edit().putFloat("$keyPrefix.$moving.x",it.x).putFloat("$keyPrefix.$moving.y",it.y).apply()}
                         moving=""
@@ -370,6 +385,7 @@ internal fun DsGame(
             val mid = g.width * if (s.recording) .62f else .5f
             StripHint(hint,box(Rect(mid-g.unit*.235f,infoTop,mid+g.unit*.235f,infoTop+barH)))
         }
+        if (!moveScreen) LayoutGrid(step)
         for (key in g.keys) {
             val down = key.mask != 0 && (held or s.hardware.get()) and key.mask != 0
             val title = when (key.title) {
@@ -389,11 +405,12 @@ internal fun DsGame(
                 else KeyCap(title,visual,down)
             }
         }
-        var moveScreen by remember(s.menu) { mutableStateOf(false) }
         if(s.menu=="布局" && moveScreen) {
             ScreenMover(placement, g.screens, constraints.maxWidth, constraints.maxHeight) { moveScreen = false }
-        } else if(s.menu=="布局")Row(Modifier.align(Alignment.TopCenter).background(panel)){
+        } else if(s.menu=="布局")Row(Modifier.align(Alignment.TopCenter).background(panel).horizontalScroll(rememberScrollState()),
+            verticalAlignment = Alignment.CenterVertically) {
             Label("移动画面",14,accent,true,Modifier.clickable { moveScreen = true }.padding(12.dp))
+            GridToggle(placement)
             Label("重置",14,ink,true,Modifier.clickable{
                 prefs.edit().apply{positions.keys.forEach{remove("$keyPrefix.$it.x");remove("$keyPrefix.$it.y")}}.apply()
                 positions=emptyMap()

@@ -16,10 +16,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-private val silver=Color(0xffdce3f5)
-private val crimson=Color(0xffbe2145)
-private val violet=Color(0xff483094)
-private val gold=Color(0xffefc473)
 
 @Composable
 internal fun themeArt(style:ResolvedTheme):ImageBitmap? {
@@ -56,32 +52,11 @@ internal val LocalArt=staticCompositionLocalOf<ImageBitmap?> { null }
     }
 }
 
-internal fun DrawScope.gem(at:Offset,r:Float) {
-    drawCircle(Color(0xff211a4a),r,at)
-    drawCircle(gold,.91f*r,at)
-    drawCircle(Brush.radialGradient(listOf(Color.White,Color(0xff4af2ff),Color(0xff0650b7)),
-        at-Offset(r*.22f,r*.22f),r),r*.73f,at)
-}
-
-internal fun DrawScope.wings(at:Offset,u:Float) {
-    for (side in listOf(-1,1)) {
-        fun band(c:Color,dy:Float,width:Float) {
-            drawLine(c,at+Offset(side*u*.3f,dy*u),at+Offset(side*u*3.6f,(dy-1.25f)*u),width*u)
-        }
-        band(violet,.28f,.55f)
-        band(crimson,.02f,.42f)
-        band(silver,-.25f,.36f)
-        band(gold,-.52f,.16f)
-    }
-    gem(at,u*.84f)
-}
-
 @Composable internal fun ThemeEmblem(side:Int) {
     val style=palette
     Canvas(Modifier.size(side.dp)) {
         val u=size.minDimension/8
-        if(style.finish=="prism") wings(center+Offset(0f,.45f*u),u)
-        else {
+        run {
             drawCircle(style.frame,u*3.8f)
             drawCircle(style.trim,u*3.35f)
             drawCircle(style.frame,u*3f)
@@ -107,20 +82,11 @@ internal fun DrawScope.wings(at:Offset,u:Float) {
                 drawLine(Color.Black.copy(.20f),Offset(0f,size.height-u),Offset(size.width,size.height-u),u)
                 drawLine(Color.White.copy(.42f),Offset(u,0f),Offset(u,size.height),u)
             }
-            if (style.finish=="prism") {
-                val dx=minOf(size.height*.22f,10*u)
-                for(i in 0..2) {
-                    val x=size.width-(i+1)*2.7f*u
-                    drawLine(when(i){0->crimson;1->silver;else->gold},Offset(x,size.height-dx),
-                        Offset(x-dx*.65f,size.height),2.4f*u)
-                }
-            }
         }
     }
 }
 
 @Composable internal fun Modifier.themeShell(style:ResolvedTheme):Modifier {
-    val timer=LocalArtwork.current["timer"]
     if(style.finish=="flat") return this
     return drawWithCache {
         val metal=style.finish=="metal"
@@ -131,23 +97,7 @@ internal fun DrawScope.wings(at:Offset,u:Float) {
             drawRect(body)
             if(metal) {
                 var y=0f
-                while(y<size.height) { drawLine(Color.White.copy(.08f),Offset(0f,y),Offset(size.width,y)); y+=step }
-            } else {
-                val portrait=size.height>size.width
-                val u=size.minDimension*(if(portrait) .031f else .045f)
-                val axis=size.height*(if(portrait) .465f else .5f)
-                for (side in listOf(-1,1)) {
-                    val start=Offset(if(side==1)0f else size.width,axis-size.minDimension*.145f)
-                    val end=Offset(center.x,axis)
-                    drawLine(crimson,start,end,u*2)
-                    drawLine(silver,start-Offset(0f,u),end-Offset(0f,u),u*.7f)
-                    drawLine(gold,start-Offset(0f,u*1.6f),end-Offset(0f,u*1.6f),u*.26f)
-                }
-                if(timer==null) gem(Offset(center.x,axis),u*1.65f)
-                else {
-                    val r=(u*2.2f).toInt()
-                    drawImage(timer,dstOffset=IntOffset(center.x.toInt()-r,axis.toInt()-r),dstSize=IntSize(2*r,2*r))
-                }
+                while(y<size.height) { drawLine(Color.White.copy(.045f),Offset(0f,y),Offset(size.width,y)); y+=step }
             }
         }
     }
@@ -167,7 +117,6 @@ internal fun DrawScope.wings(at:Offset,u:Float) {
             if(style.finish!="flat") {
                 rim(style.trim,d*.73f)
                 rim(style.frame,d*.5f)
-                if(style.finish=="prism") wings(Offset(center.x,size.height+d*.55f),d*.44f)
             }
         }
     }
@@ -180,7 +129,6 @@ internal fun DrawScope.keyDetail(style:ResolvedTheme,down:Boolean) {
     drawCircle(Brush.verticalGradient(listOf(Color.White.copy(if(down) .14f else .54f),Color.Transparent,
         Color.Black.copy(.22f))),u*.42f,mid)
     drawCircle(style.trim,u*.42f,mid,style=Stroke(u*.03f))
-    if(style.finish=="prism") gem(mid+Offset(0f,u*.32f),u*.075f)
 }
 
 internal fun com.jdjy.overlay.OverlayProfile.allowsFrame() =
@@ -192,8 +140,7 @@ internal fun Modifier.focusDetail(style:ResolvedTheme,active:Boolean):Modifier {
         drawContent()
         val radius=minOf(6.dp.toPx(),size.height*.15f)
         val at=Offset(size.width-14.dp.toPx(),size.height*.5f)
-        if(style.finish=="prism") gem(at,radius)
-        else {
+        run {
             drawCircle(style.frame,radius,at)
             drawCircle(style.face,radius*.64f,at)
         }

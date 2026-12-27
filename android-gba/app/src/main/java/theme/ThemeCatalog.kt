@@ -18,7 +18,7 @@ internal data class ThemeWindow(val width:Int,val height:Int,val tv:Boolean,val 
 private fun JSONObject.valuesMap() = keys().asSequence().associateWith { getString(it) }
 
 internal object ThemeCatalog {
-    val fallback=ThemeSpec("MINT","薄荷牧场",0,"mint",emptyMap(),emptyMap())
+    val fallback=ThemeSpec("MINT","像素 · 夏日汽水",0,"mint",emptyMap(),emptyMap())
     @Volatile private var loaded:List<ThemeSpec>?=null
     fun all(context:Context):List<ThemeSpec> = loaded ?: synchronized(this) {
         loaded ?: read(context).also { loaded=it }
@@ -83,9 +83,8 @@ internal class ResolvedTheme(val spec:ThemeSpec,val dark:Boolean,window:ThemeWin
     val depth=number("depth",3,6)
     val ring=number("ring",if(window.tv) 4 else 3,6).coerceAtLeast(2)
     val outset=number("outset",6,16)
-    val displayFont=tokens["displayFont"]
     val pixelFont=tokens["font"]!="system"
-    val finish=tokens["finish"]?.takeIf { it in setOf("metal","prism") } ?: "flat"
+    val finish=tokens["finish"]?.takeIf { it=="metal" } ?: "flat"
     val pixel=finish=="flat"
     val artAliases=tokens.filterKeys { it.startsWith("icon.") }.mapKeys { it.key.removePrefix("icon.") }
     val artPath=if(tokens["art"]=="art") "themes/${spec.folder}/art" else null

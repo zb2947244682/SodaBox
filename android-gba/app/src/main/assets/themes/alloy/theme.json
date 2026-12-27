@@ -9,39 +9,39 @@
     "turbo": "#ff7669",
     "font": "system",
     "finish": "metal",
-    "radius": 11,
+    "radius": 9,
     "stroke": 1,
     "depth": 2,
     "wallpaper": "wall.webp",
     "anchor": 85,
     "outset": 8,
     "frame": "#20222b",
-    "trim": "#afbac7"
+    "trim": "#B8C3CE"
   },
   "variants": {
     "light": {
-      "canvas": "#e2e5e8",
+      "canvas": "#DFE5EB",
       "shell": "#bec4c9",
       "surface": "#f6f7fa",
-      "raised": "#d6dce1",
+      "raised": "#DFE5EB",
       "selected": "#ffdfa1",
       "text": "#202730",
-      "edge": "#626b74",
+      "edge": "#687582",
       "muted": "#444953",
       "accent": "#844100",
       "focus": "#834000",
-      "opacity": 32
+      "opacity": 16
     },
     "dark": {
       "canvas": "#191d24",
-      "surface": "#282d35",
-      "raised": "#393f48",
+      "surface": "#252C35",
+      "raised": "#343E49",
       "selected": "#5d472f",
       "edge": "#0e1116",
       "shell": "#383c45",
       "text": "#fffaf5",
-      "muted": "#c1c7cf",
-      "opacity": 10
+      "muted": "#CFD6DF",
+      "opacity": 6
     },
     "tv": {
       "radius": 14,

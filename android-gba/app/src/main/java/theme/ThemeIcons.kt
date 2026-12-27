@@ -22,7 +22,7 @@ import kotlin.math.*
         when(id) {
             "home" -> {
                 line(2,11,12,3);line(12,3,22,11);line(5,10,5,21);line(19,10,19,21);line(5,21,19,21)
-                if(style.finish=="prism") gem(p(12,14),4*u) else line(12,15,12,20)
+                line(12,15,12,20)
             }
             "find" -> {circle(10,10,7);line(15,15,21,21)}
             "lib" -> {
@@ -60,8 +60,7 @@ import kotlin.math.*
     if(style.pixel) return
     Canvas(modifier.size(40.dp,20.dp)) {
         val u=size.width/8
-        if(style.finish=="prism") wings(Offset(center.x,size.height*.68f),u)
-        else {
+        run {
             drawCircle(style.frame,u,center)
             drawCircle(style.trim,.76f*u,center)
             drawLine(style.frame,center-Offset(.48f*u,-.24f*u),center+Offset(.48f*u,-.24f*u),.26f*u)

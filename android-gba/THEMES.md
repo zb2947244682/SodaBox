@@ -2,27 +2,27 @@
 
 ## 已接入 APK 的第一版
 
-手机和平板进入「我的 → 皮肤与语言」，选择后可以预览，点「完成」保存皮肤，取消或返回恢复先前皮肤。语言沿用独立设置。电视游戏库侧栏打开「皮肤」后直接选择。当前可选薄荷像素、银灰掌机、迪迦奥特曼，以及原有的莓果和海盐像素配色。
+手机和平板进入「我的 → 皮肤与语言」，选择后可以预览，点「完成」保存皮肤，取消或返回恢复先前皮肤。语言沿用独立设置。电视游戏库侧栏打开「皮肤」后直接选择。当前可选像素 · 夏日汽水和写实 · 银灰掌机。
 
 「深色模式」独立保存为 SYSTEM、LIGHT 或 DARK。跟随系统在各设备进程根据当前系统状态解析，浅色或深色为固定覆盖。切换皮肤不会覆盖此偏好，也不会修改游戏滤镜、遮罩或手柄设置。应用自绘开屏使用当前主题，系统启动画面和系统权限窗口由 Android 控制。
 
 ### 新增一套内置皮肤
 
-1. 复制 [alloy 目录](app/src/main/assets/themes/alloy/) 到 app/src/main/assets/themes 下的新目录，修改 theme.json 的 id、title、order。稳定 ID 不能复用。启动时 ThemeCatalog 自动扫描，无需修改枚举或业务页面。原有 MINT、BERRY、OCEAN 继续有效。title 可在 MintText.tsv 中添加翻译。
-2. 以 [实际清单](app/src/main/assets/themes/tiga/theme.json) 为准。schema 为 1。base 放日夜通用属性，variants 下可配 light、dark、phone、tablet、tv、portrait、landscape 和平台 ID。覆盖顺序是 base、日夜、设备、方向、平台、设备.方向、设备.日夜、平台.日夜。窗口宽度从 600dp 起采用 tablet 样式，电视标记优先。平台名称使用小写，如 nds.dark。
+1. 复制 [alloy 目录](app/src/main/assets/themes/alloy/) 到 app/src/main/assets/themes 下的新目录，修改 theme.json 的 id、title、order。稳定 ID 不能复用。启动时 ThemeCatalog 自动扫描，无需修改枚举或业务页面。下架的主题统一回退到 MINT。title 可在 MintText.tsv 中添加翻译。
+2. 以 [实际清单](app/src/main/assets/themes/alloy/theme.json) 为准。schema 为 1。base 放日夜通用属性，variants 下可配 light、dark、phone、tablet、tv、portrait、landscape 和平台 ID。覆盖顺序是 base、日夜、设备、方向、平台、设备.方向、设备.日夜、平台.日夜。窗口宽度从 600dp 起采用 tablet 样式，电视标记优先。平台名称使用小写，如 nds.dark。
 3. 调色使用 #RRGGBB。canvas、surface、raised、selected、text、muted、edge、accent、onPrimary、highlight、focus、danger 区分明暗。缺值使用对应明暗默认，公共颜色不要写进仅适合浅色的 base。游戏专用 shell、frame、trim、face、turbo、utility 独立。圆角 radius、描边 stroke、按压 depth、焦点 ring 和框宽 outset 用 dp。
-4. font 选 pixel 或 system。finish 选 flat、metal、prism。新配色或现有材质组合只需清单。新增绘制语言需要扩展 [ThemePaint](app/src/main/java/theme/ThemePaint.kt) 和 [ThemeIcons](app/src/main/java/theme/ThemeIcons.kt)。wallpaper 使用同目录小写 WebP 文件名，建议最长边不超过 2048px。opacity 为内容页不透明百分比，anchor 为水平裁剪位置 0–100。开屏使用全亮版。缺图回退纯色。
+4. font 选 pixel 或 system。finish 选 flat、metal。新配色或现有材质组合只需清单。新增绘制语言需要扩展 [ThemePaint](app/src/main/java/theme/ThemePaint.kt) 和 [ThemeIcons](app/src/main/java/theme/ThemeIcons.kt)。wallpaper 使用同目录小写 WebP 文件名，建议最长边不超过 2048px。opacity 为内容页不透明百分比，anchor 为水平裁剪位置 0–100。开屏使用全亮版。缺图回退纯色。
 5. [ThemeTest](app/src/androidTest/java/ThemeTest.kt) 检查旧 ID、跨进程快照、明暗对比、资源尺寸、错误值和覆盖顺序。发布前实际检查手机、平板、电视及不同核心，特别是焦点、按下、宽屏裁剪和双屏触摸。面向公众分发前应核实第三方角色等素材的使用授权。
 
 ## 设计蓝图与后续路线
 
-以下保留原设计目标。下面的嵌套清单是未来扩展草案，不是当前加载器格式。在线下载、用户混搭、通用九宫格和主题商店尚未实现。[交互样机](ThemeLab.html) 为早期设计比较，第三套云雾方案在 APK 中由迪迦主题替代。
+以下保留原设计目标。下面的嵌套清单是未来扩展草案，不是当前加载器格式。在线下载、用户混搭、通用九宫格和主题商店尚未实现。[交互样机](ThemeLab.html) 为早期设计比较。
 
 ## 1. 设计决策
 
 让用户选择一套完整皮肤，也能单独替换壁纸、游戏外壳和按键外观。游戏厅保留页面结构、可点击区域、无障碍语义、遥控器焦点顺序和游戏行为的控制权。皮肤提供颜色、字体、形状、材质、图片、状态和动效参数。每新增一种美术风格，应能用同一组组件渲染，不复制首页、游戏库和模拟器页面。
 
-首批建议用三套差异大的风格检验接口。现有薄荷、莓果、海盐三个 ID 都保留为像素家族的不同配色。
+像素风只提供夏日汽水一套配色。下表记录早期设计比较。
 
 | 部位 | 薄荷像素 | 银灰掌机 | 云雾柔彩 |
 |---|---|---|---|
@@ -38,7 +38,7 @@
 
 | 现状 | 改造 |
 |---|---|
-| ArcadeIdentity.kt 以 ArcadeSkin 枚举名保存选择，电视逐个循环 | 持久化稳定 ID，注册表枚举预览卡。MINT、BERRY、OCEAN 作为旧别名。保留语言和深浅色偏好 |
+| 主题选择 | 按稳定 ID 读取，主题缺失时回退到夏日汽水 |
 | ConsoleTheme.kt 已提供 CompositionLocal、GameColors、ZuiTheme | 作为单一注入点。旧 MintPalette、ControllerFont、GameColors 从同一份解析结果派生，逐步删除桥接 |
 | MintUi.kt 的 mintFont、plate、mintClick 固定了字体、描边与按压位移 | 保留点击、长按、滚动取消与反馈，按组件角色交给外观绘制器 |
 | GameSkin.kt 的 ConsoleShell 自算 lcdBounds，GameAppearance.kt、DiscControls.kt、DsGame.kt 分别画按键 | 由各核心布局输出最终屏幕矩形与按键命中区，统一绘制外壳和键帽 |
@@ -140,15 +140,8 @@
 验收建议覆盖 Android 7 的低配设备、窄分屏、4:3 与 16:10 平板、16:9 电视，以及中英日和大字号。自动检查组合状态、资源缺失、旧配置、焦点回退与跨进程一致性。用相同 ROM 和滤镜对比切换前后输入命中、游戏帧耗时、串流解码和内存峰值。样机通过不代表 APK 已通过这些验收。
 
 
-## 图形主题模板 · 迪迦验收版
-
-参考目录为 `app/src/main/assets/themes/tiga/`。模板目前只在迪迦启用。其余皮肤沿用原有绘制器。新增主题时，复制清单结构，分配独立 id 和目录，替换全部图片与授权说明。不要在页面里判断主题名。
-
-- 在 base 配置 `"art": "art"`，资源放在同级 art 目录，用小写 WebP 文件名。每个角色一张透明图。建议不超过 150 张、单边不超过 512 像素、解码总量不超过 400 万像素。按主题路径异步加载，未提供的角色使用原绘制器。
-- 在 base 或 variants 配置 `icon.home` 等映射。取值是文件名去掉扩展名。手机、平板、电视和深浅色可以分别覆盖，同一张图片允许复用。切换映射不重新解码。胜利队徽、基地、胜利飞燕号、卡带、通讯器、石像、神光棒分别用于品牌、首页、发现、游戏库、联机、我的、继续游戏。
-- 标题字用 displayFont，当前支持 smiley（得意黑 2.0.1，授权见 SmileySans-LICENSE.txt）。小字和正文走 font。中文固定字标用 nav_* 和 title_*，保留读屏描述。游戏名、版本、槽位、倍率、用户输入与非中文译文保持实时排版。新增字标要同时登记 ThemeArtwork.kt 的 words 并校验读屏文字。
-- frame_panel、frame_active、frame_card、frame_lcd 分别用于面板、选中、大片内容和游戏外框。四边各留四分之一作为九切边角，中心透明。NDS 独立双屏在画布内按各屏边界绘制。控制图只改变外观，不改变输入命中、用户布局和按键映射。
-- 控件清单包括 dpad、a/b、turbo_a/b、key_l/r、key_start/select、key_save/load、menu、filter、rotate、speed、record、stop、screens、gem 以及 plate 系列。平台图与小写平台 id 同名。通用按钮的补充图标映射见 ActionMark。
+## 可选图形资源
+在 base 设置 `"art": "art"` 后，可在同目录的 art 子目录提供 WebP 图标。使用 icon.home 等角色指定文件名（不含扩展名）。没有图片时使用通用绘制器。
 
 ### 验收顺序
 

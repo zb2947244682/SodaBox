@@ -28,31 +28,13 @@ class ThemeTest {
         for(i in 0..15) dimensions("avatar$i",true)
     }
 
-    @Test fun artworkPack() {
-        val spec=ThemeCatalog.find(themes,"soda.tiga")
-        val path=checkNotNull(ResolvedTheme(spec,true,ThemeWindow(390,780,false,"gba")).artPath)
-        val files=context.assets.list(path).orEmpty().toSet()
-        for(window in listOf(ThemeWindow(360,720,false,"gba"),ThemeWindow(960,600,false,"nds"),ThemeWindow(1280,720,true,"psp")))
-            for(dark in listOf(true,false)) {
-                val theme=ResolvedTheme(spec,dark,window)
-                check(theme.displayFont=="smiley")
-                check(theme.artAliases.keys.containsAll(listOf("home","find","lib","net","me")))
-                for(role in theme.artAliases.values) check("$role.webp" in files)
-            }
-        for(role in "a b turbo_a turbo_b dpad key_start key_select frame_panel frame_active frame_lcd title_picks title_all nav_home nav_find nav_lib nav_net nav_me wing badge lens radio".split(" "))
-            check("$role.webp" in files) { role }
-        var pixels=0L
-        for(name in files) {
-            val image=context.assets.open("$path/$name").use { checkNotNull(BitmapFactory.decodeStream(it)) }
-            check(image.hasAlpha() && image.width in 16..512 && image.height in 16..512) { name }
-            pixels+=image.width*image.height
-            image.recycle()
-        }
-        check(pixels<4000000)
+    @Test fun retiredSkinsFallBackToSummer() {
+        check(themes.map { it.id } == listOf("MINT","soda.alloy"))
+        check(ThemeCatalog.find(themes,"retired").title=="像素 · 夏日汽水")
     }
 
     @Test fun builtinsAndLegacySelection() {
-        for (id in listOf("MINT","BERRY","OCEAN","soda.alloy","soda.tiga"))
+        for (id in listOf("MINT","soda.alloy"))
             check(ThemeCatalog.find(themes,id).id==id)
         check(ThemeCatalog.find(themes,"missing").id=="MINT")
         val intent=Intent().themeSnapshot(context)

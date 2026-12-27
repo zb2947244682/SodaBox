@@ -111,7 +111,7 @@ private fun ConsoleTile(label: String, active: Boolean, modifier: Modifier, onCl
         contentAlignment=Alignment.Center) {
         Row(verticalAlignment=Alignment.CenterVertically) {
             if(label.length in 2..10 && com.jdjy.theme.ActionMark(label,16)) Spacer(Modifier.width(4.dp))
-            if(!com.jdjy.theme.WordArt(label,20)) PixelText(label,14,if(active) deep else ink,strong=displayFace,lines=4)
+            if(!com.jdjy.theme.WordArt(label,20)) PixelText(label,14,if(active) deep else ink,lines=4)
         }
     }
 }
@@ -131,7 +131,7 @@ internal fun Rocker(mask: Int) {
         rect(11,1,10,28,face)
         rect(1,10,30,10,face)
         rect(11,1,10,1,Color(0xff8295a3))
-        if(style.finish=="prism") gem(Offset(16*u,15*u),4*u) else rect(13,12,6,6,deep)
+        rect(13,12,6,6,deep)
         for(i in 0..3) rotate(90f*i,Offset(16*u,15*u)) {
             val pressed = mask and listOf(64,16,128,32)[i] != 0
             if(pressed) rect(12,2,8,7,deep)
@@ -164,12 +164,7 @@ internal fun KeyCap(text: String, mask: Int, down: Boolean) {
             if(!style.pixel && radius<9*u) {
                 drawRoundRect(Brush.verticalGradient(listOf(Color.White.copy(.27f),Color.Transparent,Color.Black.copy(.19f))),
                     Offset(u,if(down) 2*u else u),Size(size.width-2*u,size.height-4*u),CornerRadius(radius-u))
-                if(style.finish=="prism") {
-                    for(side in listOf(-1,1)) {
-                        val start=Offset(center.x+side*size.width*.24f,size.height-5*u)
-                        drawLine(style.trim,start,start+Offset(-side*3*u,2*u),u)
-                    }
-                }
+
             } else if(!style.pixel && radius>=9*u) keyDetail(style,down)
             else drawRect(Color.White.copy(alpha=.45f),Offset(size.width*.32f,3*u),Size(size.width*.36f,u))
         }
@@ -257,7 +252,7 @@ internal fun LandscapeMenu(
             Column(Modifier.fillMaxWidth().padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 BasicText(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily=headingFont, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    style = TextStyle(fontFamily=mintFont, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
                 key(selected) {
                     GameGrid(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), content)
                 }
@@ -293,7 +288,7 @@ internal fun LandscapeMenu(
             Spacer(Modifier.width(1.dp).fillMaxHeight().background(Color(0x448c87ce)))
             Column(Modifier.weight(1f)) {
                 BasicText(title, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                    style = TextStyle(fontFamily=headingFont, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
+                    style = TextStyle(fontFamily=mintFont, color = ink, fontSize = 17.sp, fontWeight = FontWeight.Bold))
                 Spacer(Modifier.height(10.dp))
                 key(selected) {
                     GameGrid(Modifier.verticalScroll(rememberScrollState()), content)

@@ -27,9 +27,6 @@ import androidx.compose.ui.unit.*
 import com.jdjy.feedback.uiText
 
 internal val pixelFamily = FontFamily(Font(R.font.mint_pixel))
-private val smileyFamily=FontFamily(Font(R.font.smiley_oblique))
-internal val displayFace @Composable get() = palette.displayFont=="smiley"
-internal val headingFont @Composable get() = if(displayFace) smileyFamily else mintFont
 internal val mintFont @Composable get() = if(palette.pixelFont) pixelFamily else FontFamily.SansSerif
 internal val mint @Composable get() = palette.key
 internal val butter = Color(0xffffce56)
@@ -101,19 +98,9 @@ internal fun mintText(value:String):String {
 @Composable
 internal fun PixelText(value:String, size:Int=16, color:Color=ink, modifier:Modifier=Modifier,
                        strong:Boolean=false, lines:Int=1, literal:Boolean=false) {
-    val display=strong && displayFace
-    val title=display && literal && size>=15
-    val night=color.luminance()>.5f
-    val shine=if(night) Color(0xff63dfff) else Color(0xff604093)
-    val style=TextStyle(fontFamily=if(display) headingFont else mintFont,
-        fontSize=(if(title) size+1 else size).sp,lineHeight=(size+5).sp,color=color,
-        fontWeight=if(strong && !display) FontWeight.Bold else FontWeight.Normal)
-    val decorated=if(title) style.copy(
-        brush=Brush.verticalGradient(listOf(color,lerp(color,shine,.32f),color)),
-        shadow=Shadow(if(night) Color(0x990e0d34) else Color(0xccffffff),Offset(0f,1.5f),1f),
-        letterSpacing=.35.sp) else style
-    BasicText(if(literal) value else mintText(value), if(display) modifier.padding(end=2.dp) else modifier, maxLines=lines,overflow=TextOverflow.Ellipsis,
-        style=decorated)
+    BasicText(if(literal) value else mintText(value), modifier, maxLines=lines,overflow=TextOverflow.Ellipsis,
+        style=TextStyle(fontFamily=mintFont,fontSize=size.sp,lineHeight=(size+5).sp,color=color,
+            fontWeight=if(strong) FontWeight.Bold else FontWeight.Normal))
 }
 
 // One grid cell is one square pixel, including the small handheld mascot.

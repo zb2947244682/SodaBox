@@ -208,6 +208,7 @@ private class DsTouches {
 private fun DsOpacity(value: Float, change: (Float) -> Unit) {
     Column {
         Label("按键透明度 · " + ((1-value)*100).roundToInt() + "%",15,ink,true)
+        val pixel=palette.pixel
         val trackColor=palette.edge
         val fill=mint
         Canvas(Modifier.fillMaxWidth().height(42.dp)
@@ -218,6 +219,15 @@ private fun DsOpacity(value: Float, change: (Float) -> Unit) {
             } }) {
             val thumb = 10.dp.toPx()
             val x = thumb+(size.width-2*thumb)*(1-value)/.85f
+            if(!pixel) {
+                val at=Offset(x,center.y)
+                drawLine(trackColor,Offset(thumb,center.y),Offset(size.width-thumb,center.y),4.dp.toPx(),StrokeCap.Round)
+                drawLine(fill,Offset(thumb,center.y),at,4.dp.toPx(),StrokeCap.Round)
+                drawCircle(trackColor,thumb,at)
+                drawCircle(fill,thumb*.8f,at)
+                drawCircle(Color.White.copy(.55f),thumb*.24f,at-Offset(thumb*.2f,thumb*.25f))
+                return@Canvas
+            }
             drawLine(trackColor,Offset(thumb,center.y),Offset(size.width-thumb,center.y),6.dp.toPx(),StrokeCap.Butt)
             drawLine(fill,Offset(thumb,center.y),Offset(x,center.y),6.dp.toPx(),StrokeCap.Butt)
             drawRect(trackColor,Offset(x-thumb,center.y-thumb),Size(2*thumb,2*thumb))

@@ -20,6 +20,11 @@ import kotlin.math.*
         val pen=Stroke(2*u,cap=StrokeCap.Round,join=StrokeJoin.Round)
         fun circle(x:Int,y:Int,r:Int)=drawCircle(tint,r*u,p(x,y),style=pen)
         when(id) {
+            "grid" -> for(x in listOf(3,14)) for(y in listOf(3,14))
+                drawRoundRect(tint,p(x,y),Size(7*u,7*u),CornerRadius(2*u),style=pen)
+            "list" -> for(y in listOf(5,12,19)) {
+                drawCircle(tint,1.6f*u,p(4,y)); line(9,y,21,y)
+            }
             "home" -> {
                 line(2,11,12,3);line(12,3,22,11);line(5,10,5,21);line(19,10,19,21);line(5,21,19,21)
                 line(12,15,12,20)

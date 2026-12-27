@@ -35,7 +35,8 @@ internal fun LayoutButton(layout: CardLayout) {
     val target = mintText(if (layout.single) "切换为网格" else "切换为单列")
     Box(Modifier.size(44.dp).semantics { contentDescription = target }
         .mintClick(panel, action = layout::toggle), contentAlignment = Alignment.Center) {
-        if(!com.jdjy.theme.Art(if(layout.single)"screens" else "folder",Modifier.size(27.dp))) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        if(!palette.pixel && palette.artPath==null) ThemeIcon(if(layout.single)"grid" else "list",ink,24)
+        else if(!com.jdjy.theme.Art(if(layout.single)"screens" else "folder",Modifier.size(27.dp))) Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             repeat(if (layout.single) 2 else 3) {
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (layout.single) {

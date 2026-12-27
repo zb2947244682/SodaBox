@@ -240,10 +240,20 @@ private fun HardwareIcon(i:Int) {
         fun block(x:Int,y:Int,w:Int,h:Int,c:Color=edge) {
             val xy=androidx.compose.ui.geometry.Offset(x*u,y*u)
             val sz=androidx.compose.ui.geometry.Size(w*u,h*u)
-            if(style.pixel) drawRect(c,xy,sz)
+            if(!style.pixel && c==red && w==h) drawCircle(style.key,w*u/2,xy+androidx.compose.ui.geometry.Offset(w*u/2,h*u/2))
+            else if(style.pixel) drawRect(c,xy,sz)
             else drawRoundRect(if(c==body) style.trim else c,xy,sz,androidx.compose.ui.geometry.CornerRadius(minOf(w,h)*u*.18f))
         }
         fun case(x:Int,y:Int,w:Int,h:Int,c:Color) {
+            if(!style.pixel) {
+                val r=minOf(w,h)*u*.24f
+                val xy=androidx.compose.ui.geometry.Offset(x*u,y*u)
+                drawRoundRect(style.frame,xy,androidx.compose.ui.geometry.Size(w*u,h*u),androidx.compose.ui.geometry.CornerRadius(r))
+                drawRoundRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White,style.trim,Color(0xff76808c)),
+                    startY=y*u,endY=(y+h)*u),xy+androidx.compose.ui.geometry.Offset(u,u),
+                    androidx.compose.ui.geometry.Size((w-2)*u,(h-2)*u),androidx.compose.ui.geometry.CornerRadius(r-u))
+                return
+            }
             block(x+1,y,w-2,h);block(x,y+1,w,h-2);block(x+1,y+1,w-2,h-2,c)
         }
         fun pad(x:Int,y:Int){block(x+1,y,2,4);block(x,y+1,4,2)}

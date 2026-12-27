@@ -39,6 +39,7 @@ internal const val hingeRadius = 3f
 internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
     if(com.jdjy.theme.ArtControl(text,mask,down,held)) return
     val style=palette
+    if(mask==240 && !style.pixel) return com.jdjy.theme.MetalRocker(style,held,true)
     val night = style.dark
     val button = when(mask) {
         1,2 -> palette.face

@@ -120,6 +120,7 @@ private fun ConsoleTile(label: String, active: Boolean, modifier: Modifier, onCl
 internal fun Rocker(mask: Int) {
     if(com.jdjy.theme.ArtControl("方向",240,false,mask)) return
     val style=palette
+    if(!style.pixel) return MetalRocker(style,mask,false)
     val pressedColor=mint
     Canvas(Modifier.fillMaxSize()) {
         val u = size.minDimension / 32
@@ -127,7 +128,7 @@ internal fun Rocker(mask: Int) {
             drawRect(c,Offset(x*u,y*u),Size(w*u,h*u))
         rect(10,0,12,32,deep)
         rect(0,9,32,14,deep)
-        val face = if(style.pixel) Color(0xff435269) else style.frame
+        val face = Color(0xff435269)
         rect(11,1,10,28,face)
         rect(1,10,30,10,face)
         rect(11,1,10,1,Color(0xff8295a3))
@@ -155,7 +156,9 @@ internal fun KeyCap(text: String, mask: Int, down: Boolean) {
         else -> Color(0xfffffce5)
     }
     BoxWithConstraints(Modifier.fillMaxSize(),contentAlignment=Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
+        val round=!style.pixel && (face || mask==1024 || mask==2048)
+        val cap=if(round) Modifier.aspectRatio(1f) else Modifier.fillMaxSize()
+        Canvas(cap) {
             val u = size.minDimension/20
             val radius = if(face || (!style.pixel && (mask==1024 || mask==2048))) 9*u else if(style.pixel) 2*u else 5*u
             drawRoundRect(if(style.pixel) deep else style.frame,cornerRadius=CornerRadius(radius))

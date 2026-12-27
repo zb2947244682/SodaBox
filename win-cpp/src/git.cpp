@@ -1,4 +1,5 @@
 #include "git.h"
+#include <climits>
 namespace gitbox {
 Args split(const wstring& s, wchar_t sep) {
     Args a;
@@ -339,15 +340,23 @@ State Client::read(const fs::path& root, int page, bool all, bool remote, bool t
     if (rows.front().starts_with(L"## No commits yet on "))
         state.head = state.branch.substr(std::wstring_view(L"No commits yet on ").size());
     state.remoteNames = split(run(root, {L"remote"}), L'\n');
+    struct Tip {
+        long long date;
+        wstring ref, hash;
+    };
+    vector<Tip> tips;
     auto refs = run(root, {L"for-each-ref", L"--sort=-HEAD",
                            L"--format=%(HEAD)%09%(refname)%09%(upstream:short)%09%(upstream:remotename)%09%"
-                           L"(upstream:remoteref)%09%(objectname)%09%(symref)",
+                           L"(upstream:remoteref)%09%(objectname)%09%(committerdate:unix)%09%(symref)",
                            L"refs/heads/", L"refs/remotes/"});
     for (auto& row : split(refs, L'\n')) {
         auto fields = split(row, L'\t');
-        if (fields.size() != 6)
-            continue;
-        if (fields[1].starts_with(L"refs/remotes/")) {
+        if (fields.size() != 7)
+            continue; // Skip symbolic aliases such as origin/HEAD.
+        bool tracking = fields[1].starts_with(L"refs/remotes/");
+        if (all && (remote || !tracking))
+            tips.push_back({fields[0] == L"*" ? LLONG_MAX : _wtoi64(fields[6].c_str()), fields[1], fields[5]});
+        if (tracking) {
             Branch b;
             b.name = fields[1].substr(13);
             b.hash = fields[5];
@@ -408,11 +417,22 @@ State Client::read(const fs::path& root, int page, bool all, bool remote, bool t
                  topo ? L"--topo-order" : L"--date-order",
                  L"--skip=" + to_wstring(page * 100),
                  L"-101"};
-    if (all && remote)
-        args.push_back(L"--all");
-    else if (all)
-        args.insert(args.end(), {L"--branches", L"--tags", L"--decorate-refs-exclude=refs/remotes/*"});
-    else
+    if (all) {
+        // Keep the sidebar complete and in its original order. Only limit the log roots.
+        if (state.head.empty() && (state.branches.empty() || !state.branches.front().current))
+            tips.push_back({LLONG_MAX, L"HEAD", L"HEAD"});
+        if (tips.empty())
+            return state;
+        std::stable_sort(tips.begin(), tips.end(), [](const Tip& a, const Tip& b) { return a.date > b.date; });
+        if (tips.size() > historyBranchLimit)
+            tips.resize(historyBranchLimit);
+        args.insert(args.end(), {L"--decorate-refs=HEAD", L"--decorate-refs=refs/tags/*"});
+        for (const auto& tip : tips)
+            args.push_back(L"--decorate-refs=" + tip.ref);
+        for (const auto& tip : tips)
+            args.push_back(tip.hash);
+        args.push_back(L"--");
+    } else
         try {
             run(root, {L"rev-parse", L"--verify", L"HEAD"});
         } catch (const wstring&) {

@@ -637,6 +637,7 @@ struct Browser final : ToolWindow {
                         auto lanes = pageLanes[page];
                         for (int i = 0; i < std::min(100, int(state.commits.size())); ++i)
                             graph.push_back(advanceGraph(lanes, state.commits[i]));
+                        graphLeft = std::min(graphLeft, std::max(0, int(lanes.size()) - historyBranchLimit));
                         pageLanes[page + 1] = std::move(lanes);
                         if (next.commit >= 0)
                             describe(state.commits[next.commit]);
@@ -823,9 +824,11 @@ struct Browser final : ToolWindow {
             commit);
     }
     static constexpr int localBase = 100, remoteBase = 500;
-    int availableRows() const { return std::clamp(int((v - 456) / 29), 2, 800); }
+    int availableRows() const { return std::clamp(int((v - 456) / 29), 2, 400); }
     int localRows() const {
         int total = availableRows();
+        if (branchRatio > 0)
+            return std::clamp(int(roundf(total * branchRatio)), 1, total - 1);
         int reserved = std::clamp(int(state.remoteBranches.size()), 1, total / 2);
         return std::clamp(int(state.branches.size()), 1, total - reserved);
     }
@@ -1200,7 +1203,11 @@ struct Browser final : ToolWindow {
 
     bool work() const { return view == View::Work; }
     bool repo() const { return work() || view == View::History; }
-    enum class Divider { None, History, Files, Info };
+    enum class Divider { None, Sidebar, Branches, History, Files, Info };
+    Divider hovered = Divider::None;
+    float sidebarWidth = 170, branchRatio = 0, grabOffset = 0;
+    float sidebar() const { return std::clamp(sidebarWidth, 150.f, std::max(170.f, w - 720)); }
+    bool highlighted(Divider d) const { return (dragging == Divider::None ? hovered : dragging) == d; }
     Divider dragging = Divider::None;
     float heightRatio = .54f, widthRatio = .50f;
     int customRows = 0;
@@ -1208,10 +1215,17 @@ struct Browser final : ToolWindow {
         return work() ? 120 : std::clamp(roundf(v * heightRatio), 200.f, std::max(200.f, v - 180.f));
     }
     float mid() const {
-        return std::clamp(170 + (w - 170) * widthRatio, 420.f, std::max(420.f, w - 220.f));
+        float minimum = sidebar() + 250;
+        return std::clamp(sidebar() + (w - sidebar()) * widthRatio, minimum, std::max(minimum, w - 220.f));
     }
     Divider divider(float x, float y) const {
-        if (!repo() || x < 170 || y > v - (work() ? 102 : 40))
+        if (!repo() || y < 116 || y > v - 36)
+            return Divider::None;
+        if (std::abs(x - sidebar()) <= 7)
+            return Divider::Sidebar;
+        if (x < sidebar())
+            return std::abs(y - remoteY() + 2) <= 6 ? Divider::Branches : Divider::None;
+        if (y > v - (work() ? 102 : 40))
             return Divider::None;
         if (!work() && std::abs(y - splitY()) <= 5)
             return Divider::History;
@@ -1254,8 +1268,12 @@ struct Browser final : ToolWindow {
         return false;
     }
     LRESULT event(UINT m, WPARAM a, LPARAM b) override {
-        if (m == WM_CAPTURECHANGED)
-            dragging = Divider::None;
+        if (m == WM_MOUSELEAVE || m == WM_CAPTURECHANGED) {
+            hovered = Divider::None;
+            if (m == WM_CAPTURECHANGED)
+                dragging = Divider::None;
+            redraw();
+        }
         if (m == WM_LBUTTONUP && dragging != Divider::None) {
             dragging = Divider::None;
             ReleaseCapture();
@@ -1265,9 +1283,20 @@ struct Browser final : ToolWindow {
         if (m == WM_MOUSEMOVE || m == WM_LBUTTONDOWN || m == WM_LBUTTONDBLCLK) {
             float x = GET_X_LPARAM(b) / dpi, y = GET_Y_LPARAM(b) / dpi;
             auto hit = dragging == Divider::None ? divider(x, y) : dragging;
+            if (hovered != hit) {
+                hovered = hit;
+                redraw();
+            }
             if (hit != Divider::None && !down) {
-                SetCursor(LoadCursor(nullptr, hit == Divider::Files ? IDC_SIZEWE : IDC_SIZENS));
+                TRACKMOUSEEVENT track{sizeof(track), TME_LEAVE, h};
+                TrackMouseEvent(&track);
+                bool resizeWidth = hit == Divider::Files || hit == Divider::Sidebar;
+                SetCursor(LoadCursor(nullptr, resizeWidth ? IDC_SIZEWE : IDC_SIZENS));
                 if (m == WM_LBUTTONDBLCLK) {
+                    if (hit == Divider::Sidebar)
+                        sidebarWidth = 170;
+                    if (hit == Divider::Branches)
+                        branchRatio = 0;
                     if (hit == Divider::Files)
                         widthRatio = .50f;
                     if (hit == Divider::History)
@@ -1275,11 +1304,21 @@ struct Browser final : ToolWindow {
                     if (hit == Divider::Info)
                         customRows = 0;
                 } else if (m == WM_LBUTTONDOWN) {
+                    grabOffset = hit == Divider::Sidebar ? x - sidebar() : y - (remoteY() - 2);
                     dragging = hit;
                     SetCapture(h);
                 } else if (dragging != Divider::None) {
+                    if (hit == Divider::Sidebar) {
+                        sidebarWidth = x - grabOffset;
+                        sidebarWidth = sidebar();
+                    }
+                    if (hit == Divider::Branches) {
+                        int total = availableRows();
+                        int rows = std::clamp(int(roundf((y - grabOffset - 282) / 29)), 1, total - 1);
+                        branchRatio = float(rows) / total;
+                    }
                     if (hit == Divider::Files)
-                        widthRatio = std::clamp((x - 170) / (w - 170), 0.f, 1.f);
+                        widthRatio = std::clamp((x - sidebar()) / (w - sidebar()), 0.f, 1.f);
                     if (hit == Divider::History)
                         heightRatio = std::clamp(y / v, 0.f, 1.f);
                     if (hit == Divider::Info)
@@ -1314,14 +1353,14 @@ struct Browser final : ToolWindow {
             auto scroll = [&](int& start, int n) { start = std::clamp(start + delta, 0, std::max(0, n)); };
             if (view == View::Home)
                 scroll(homeTop, int(matches().size()) - int((v - 280) / 60));
-            else if (repo() && p.x / dpi < 170) {
+            else if (repo() && p.x / dpi < sidebar()) {
                 if (p.y / dpi >= remoteY())
                     scroll(remoteTop, int(state.remoteBranches.size()) - (availableRows() - localRows()));
                 else
                     scroll(branchTop, int(state.branches.size()) - localRows());
             } else if (view == View::History && p.y / dpi < splitY()) {
                 if (GetKeyState(VK_SHIFT) < 0)
-                    scroll(graphLeft, int(pageLanes[page + 1].size()) - 7);
+                    scroll(graphLeft, int(pageLanes[page + 1].size()) - historyBranchLimit);
                 else
                     scroll(first, std::min(100, int(state.commits.size())) - historyRows());
             } else if (work() && p.x / dpi < mid()) {
@@ -1389,12 +1428,17 @@ struct Browser final : ToolWindow {
             button(g, 5, box(x, 478, 120, 39), Icon::Download, false, L"克隆", true);
         }
     }
-    void drawGraph(Canvas& g, const GraphRow& row, float y) {
+    float graphWidth() const {
+        auto next = pageLanes.find(page + 1);
+        int lanes = next == pageLanes.end() ? 0 : int(next->second.size());
+        return 6.f + 12.f * std::clamp(lanes, 7, historyBranchLimit);
+    }
+    void drawGraph(Canvas& g, const GraphRow& row, float y, float graphSpace) {
         constexpr UINT dark[] = {0x78bafa, 0xf18ba7, 0x89cf88, 0xf5bc60, 0xb6a4ff, 0x53cdc5};
         constexpr UINT light[] = {0x2366b0, 0xbb3656, 0x398036, 0xa46105, 0x7651bb, 0x087f7b};
         auto color = [&](int n) { return (pal.bg == night.bg ? dark : light)[n % 6]; };
-        auto pos = [&](int lane) { return 183.f + (lane - graphLeft) * 12.f; };
-        g.t->PushAxisAlignedClip(box(171, y, 90, 24), D2D1_ANTIALIAS_MODE_ALIASED);
+        auto pos = [&](int lane) { return sidebar() + 13 + (lane - graphLeft) * 12.f; };
+        g.t->PushAxisAlignedClip(box(sidebar() + 7, y, graphSpace - 6, 24), D2D1_ANTIALIAS_MODE_ALIASED);
         for (int n : row.through)
             g.line({pos(n), y}, {pos(n), y + 24}, color(n), 1.7f);
         float x = pos(row.lane);
@@ -1406,32 +1450,34 @@ struct Browser final : ToolWindow {
         g.t->PopAxisAlignedClip();
     }
     void history(Canvas& g) {
-        g.fill(box(170, 116, w - 170, 35), pal.panel);
-        g.text(L"图谱", box(180, 116, 72, 35), pal.sub, 13);
-        button(g, 17, box(257, 118, 88, 30), 0, true, all ? L"所有分支" : L"当前分支");
+        float side = sidebar();
+        g.fill(box(side, 116, w - side, 35), pal.panel);
+        g.text(L"图谱", box(side + 10, 116, 72, 35), pal.sub, 13);
+        button(g, 17, box(side + 87, 118, 88, 30), 0, true, all ? L"最近15分支" : L"当前分支");
         if (all)
-            button(g, 27, box(349, 118, 95, 30), remote ? Icon::Check : 0, remote, L"远程分支");
-        button(g, 28, box(448, 118, 90, 30), 0, false, topo ? L"拓扑排序" : L"日期排序");
-        if (w > 980)
-            g.text(L"提交说明", box(552, 116, w - 908, 35), pal.sub, 13);
+            button(g, 27, box(side + 179, 118, 95, 30), remote ? Icon::Check : 0, remote, L"远程分支");
+        button(g, 28, box(side + 278, 118, 90, 30), 0, false, topo ? L"拓扑排序" : L"日期排序");
+        if (w - side > 810)
+            g.text(L"提交说明", box(side + 382, 116, w - side - 738, 35), pal.sub, 13);
         g.text(L"日期", box(w - 350, 116, 140, 35), pal.sub, 13);
         g.text(L"作者", box(w - 211, 116, 100, 35), pal.sub, 13);
         g.text(L"提交", box(w - 88, 116, 80, 35), pal.sub, 13);
         if (edit && IsWindowVisible(edit))
             ShowWindow(edit, SW_HIDE);
+        const float graphSpace = graphWidth();
         for (int i = first; i < std::min({100, int(state.commits.size()), first + historyRows()}); ++i) {
             auto& c = state.commits[i];
             float y = 152 + 24.f * (i - first);
-            auto r = box(170, y, w - 170, 24);
+            auto r = box(side, y, w - side, 24);
             buttons.emplace_back(3000 + i, r);
             bool active = hash == c.hash;
             if (active || hot == 3000 + i)
                 g.fill(r, active ? pal.soft : pal.hover);
             if (i < int(graph.size()))
-                drawGraph(g, graph[i], y);
-            float x = 268;
+                drawGraph(g, graph[i], y, graphSpace);
+            float x = side + 8 + graphSpace;
             if (!c.refs.empty()) {
-                float length = std::min(155.f, textWidth(c.refs, 11, true) + 14);
+                float length = std::min(std::clamp(w - 438.f - x, 48.f, 155.f), textWidth(c.refs, 11, true) + 14);
                 g.fill(box(x, y + 2, length, 20), pal.accent, 4);
                 g.text(c.refs, box(x + 5, y + 2, length - 10, 20), pal.bg, 11, true);
                 x += length + 8;
@@ -1442,7 +1488,7 @@ struct Browser final : ToolWindow {
             g.text(c.hash.substr(0, 8), box(w - 88, y, 84, 24), pal.accent, 13);
         }
         if (state.commits.empty() && !busy)
-            g.text(L"暂无提交", box(170, 155, w - 170, 80), pal.sub, 15, false, true);
+            g.text(L"暂无提交", box(side, 155, w - side, 80), pal.sub, 15, false, true);
     }
     float groupHeight() const { return (v - 102 - splitY()) / 2; }
     int groupRows() const { return std::max(1, int((groupHeight() - 40) / 26)); }
@@ -1458,14 +1504,15 @@ struct Browser final : ToolWindow {
         return match;
     }
     void fileGroup(Canvas& g, bool staged) {
+        float side = sidebar();
         float y = splitY() + (staged ? 0 : groupHeight()), x = mid();
         int start = staged ? 0 : stagedCount;
         int count = staged ? stagedCount : int(files.size()) - stagedCount;
         int& offset = staged ? fileTop : pendingTop;
         offset = std::min(offset, std::max(0, count - groupRows()));
-        g.fill(box(170, y, x - 170, 38), pal.panel);
+        g.fill(box(side, y, x - side, 38), pal.panel);
         auto title = wstring(staged ? L"已暂存文件" : L"未暂存文件") + L"  (" + to_wstring(count) + L")";
-        g.text(title, box(182, y, x - 380, 38), pal.ink, 13, true);
+        g.text(title, box(side + 12, y, x - side - 210, 38), pal.ink, 13, true);
         auto control = [&](int id, float pos, const wchar_t* label, bool enabled) {
             auto r = box(pos, y + 4, 94, 30);
             if (enabled)
@@ -1480,12 +1527,12 @@ struct Browser final : ToolWindow {
             int i = start + n;
             auto& f = files[i];
             float top = y + 40 + (n - offset) * 26.f;
-            auto r = box(171, top, x - 203, 26);
+            auto r = box(side + 1, top, x - side - 33, 26);
             buttons.emplace_back(10000 + i, r);
             if (selected == i || hot == 10000 + i)
                 g.fill(r, selected == i ? pal.soft : pal.hover, 5);
-            g.text(wstring(1, f.code), box(180, top, 20, 26), pal.accent, 13, true);
-            float pos = 204;
+            g.text(wstring(1, f.code), box(side + 10, top, 20, 26), pal.accent, 13, true);
+            float pos = side + 34;
             if (f.code == '?') {
                 g.text(f.nested() ? L"子仓库" : L"未跟踪", box(pos, top, 46, 26), pal.sub, 12);
                 pos += 46;
@@ -1495,28 +1542,29 @@ struct Browser final : ToolWindow {
         }
     }
     void workspace(Canvas& g) {
-        g.fill(box(0, 116, 169, v - 152), pal.panel);
-        g.text(L"工作区", box(18, 123, 145, 32), pal.sub, 13, true);
-        button(g, 11, box(9, 158, 150, 36), Icon::Document, work(), L"文件状态");
-        button(g, 10, box(9, 197, 150, 36), Icon::History, !work(), L"提交历史");
+        float side = sidebar();
+        g.fill(box(0, 116, side - 1, v - 152), pal.panel);
+        g.text(L"工作区", box(18, 123, side - 25, 32), pal.sub, 13, true);
+        button(g, 11, box(9, 158, side - 20, 36), Icon::Document, work(), L"文件状态");
+        button(g, 10, box(9, 197, side - 20, 36), Icon::History, !work(), L"提交历史");
         auto drawGroup = [&](const wstring& title, const vector<Branch>& items, int base, int& offset,
                              float top, int capacity) {
             int count = int(items.size());
             offset = std::clamp(offset, 0, std::max(0, count - capacity));
             g.text(title, box(18, top, 88, 30), pal.sub, 13, true);
-            g.text(to_wstring(count), box(108, top, 46, 30), pal.sub, 12, true, true);
+            g.text(to_wstring(count), box(side - 62, top, 46, 30), pal.sub, 12, true, true);
             if (!count && !busy)
-                g.text(base == remoteBase ? L"暂无远程分支" : state.branch, box(16, top + 34, 142, 28),
+                g.text(base == remoteBase ? L"暂无远程分支" : state.branch, box(16, top + 34, side - 28, 28),
                        pal.sub, 12);
             if (count > capacity) {
                 float track = capacity * 29.f;
                 float thumb = std::max(12.f, track * capacity / count);
-                g.fill(box(164, top + 34 + (track - thumb) * offset / (count - capacity), 3, thumb),
+                g.fill(box(side - 6, top + 34 + (track - thumb) * offset / (count - capacity), 3, thumb),
                        pal.sub, 1);
             }
             for (int n = 0; n < capacity && offset + n < count; ++n) {
                 auto& b = items[offset + n];
-                auto r = box(8, top + 34 + n * 29.f, 153, 28);
+                auto r = box(8, top + 34 + n * 29.f, side - 17, 28);
                 buttons.emplace_back(base + n, r);
                 if (b.current || hot == base + n)
                     g.fill(r, b.current ? pal.soft : pal.hover, 6);
@@ -1524,63 +1572,66 @@ struct Browser final : ToolWindow {
                     g.glyph(Icon::Check, box(10, r.top, 24, 28), pal.accent, 15);
                 float left = b.current ? 35.f : 16.f;
                 float width = b.progress.empty() ? 0.f : std::min(90.f, 10.f + 9.f * b.progress.size());
-                g.text(b.name, box(left, r.top, 158 - left - width, 28), b.current ? pal.accent : pal.ink,
+                g.text(b.name, box(left, r.top, side - 12 - left - width, 28), b.current ? pal.accent : pal.ink,
                        13, b.current);
                 if (width)
-                    g.text(b.progress, box(158 - width, r.top, width, 28), pal.accent, 13, true, true);
+                    g.text(b.progress, box(side - 12 - width, r.top, width, 28), pal.accent, 13, true, true);
             }
         };
         drawGroup(L"本地分支", state.branches, localBase, branchTop, 244, localRows());
-        g.line({12, remoteY() - 2}, {157, remoteY() - 2}, pal.line);
+        bool splitActive = highlighted(Divider::Branches);
+        g.line({10, remoteY() - 2}, {side - 10, remoteY() - 2}, splitActive ? pal.accent : pal.line,
+               splitActive ? 3.f : 1.f);
+        g.fill(box(side / 2 - 15, remoteY() - 4, 30, 4), splitActive ? pal.accent : pal.sub, 2);
         drawGroup(L"远程分支", state.remoteBranches, remoteBase, remoteTop, remoteY(),
                   availableRows() - localRows());
         if (!work()) {
             if (page)
                 button(g, 18, box(12, v - 133, 38, 32), Icon::Prev);
             if (state.commits.size() > 100)
-                button(g, 19, box(117, v - 133, 38, 32), Icon::Next);
-            g.text(L"第 " + to_wstring(page + 1) + L" 页", box(45, v - 133, 78, 32), pal.sub, 13, false,
+                button(g, 19, box(side - 53, v - 133, 38, 32), Icon::Next);
+            g.text(L"第 " + to_wstring(page + 1) + L" 页", box(45, v - 133, side - 92, 32), pal.sub, 13, false,
                    true);
             history(g);
         }
-        button(g, 9, box(10, v - 84, 148, 34), Icon::Close, false, L"移出列表");
+        button(g, 9, box(10, v - 84, side - 22, 34), Icon::Close, false, L"移出列表");
         auto y = splitY(), x = mid();
-        float left = x - 170;
-        g.fill(box(170, y, w - 170, 40), pal.panel);
+        float left = x - side;
+        g.fill(box(side, y, w - side, 40), pal.panel);
         if (work()) {
             fileGroup(g, true);
             fileGroup(g, false);
-            inputBox(g, box(186, v - 90, w - 430, 40), L"提交说明   ·   Ctrl + Enter 提交");
+            inputBox(g, box(side + 16, v - 90, w - side - 260, 40), L"提交说明   ·   Ctrl + Enter 提交");
             button(g, 23, box(w - 232, v - 90, 83, 40), Icon::Check, false, L"提交");
             button(g, 24, box(w - 144, v - 90, 128, 40), 0, false, L"提交并推送", true);
         } else
             g.text(L"变更文件   " + to_wstring(files.size()) + L"    " + hash.substr(0, 12),
-                   box(185, y, left - 22, 40), pal.ink, 13, true);
+                   box(side + 15, y, left - 22, 40), pal.ink, 13, true);
         g.text(selected < 0 ? L"差异预览" : files[selected].path, box(x + 14, y, w - x - 28, 40), pal.ink,
                13, true);
         g.line({x, y}, {x, v - (work() ? 102.f : 40.f)},
-               dragging == Divider::Files ? pal.accent : pal.line);
+               highlighted(Divider::Files) ? pal.accent : pal.line);
         if (!work())
-            g.line({170, y}, {w, y}, dragging == Divider::History ? pal.accent : pal.line);
+            g.line({side, y}, {w, y}, highlighted(Divider::History) ? pal.accent : pal.line);
         if (!work()) {
             for (int i = infoTop; i < std::min(int(info.size()), infoTop + infoRows()); ++i) {
-                g.text(info[i], box(182, y + 41 + (i - infoTop) * 19.f, left - 24, 19),
+                g.text(info[i], box(side + 12, y + 41 + (i - infoTop) * 19.f, left - 24, 19),
                        i >= 4 ? pal.ink : pal.sub, 12, i == 4);
             }
-            g.line({170, listY() - 2}, {x, listY() - 2}, dragging == Divider::Info ? pal.accent : pal.line);
+            g.line({side, listY() - 2}, {x, listY() - 2}, highlighted(Divider::Info) ? pal.accent : pal.line);
         }
         if (!work() && files.empty() && !busy)
-            g.text(L"无文件变更", box(175, listY(), left - 10, 40), pal.sub, 14, false, true);
+            g.text(L"无文件变更", box(side + 5, listY(), left - 10, 40), pal.sub, 14, false, true);
         if (!work())
             for (int i = fileTop; i < std::min(int(files.size()), fileTop + listRows()); ++i) {
                 auto& f = files[i];
                 float top = listY() + 25.f * (i - fileTop);
-                auto r = box(171, top, left - 2, 25);
+                auto r = box(side + 1, top, left - 2, 25);
                 buttons.emplace_back(10000 + i, r);
                 if (i == selected || hot == 10000 + i)
                     g.fill(r, i == selected ? pal.soft : pal.hover);
-                g.text(wstring(1, f.code), box(179, top, 22, 25), pal.accent, 13, true);
-                float pos = 204.f;
+                g.text(wstring(1, f.code), box(side + 9, top, 22, 25), pal.accent, 13, true);
+                float pos = side + 34;
                 g.text(f.path, box(pos, top, x - pos - 6, 25), pal.ink, 13);
             }
         for (int i = lineTop; i < std::min(int(lines.size()), lineTop + rows(21)); ++i) {
@@ -1601,6 +1652,9 @@ struct Browser final : ToolWindow {
             if (horizontal < int(line.size()))
                 g.text(line.substr(horizontal, 512), box(x + 98, top, w - x - 104, 21), color, 13);
         }
+        bool sideActive = highlighted(Divider::Sidebar);
+        g.line({side, 116}, {side, v - 36}, sideActive ? pal.accent : pal.line, sideActive ? 3.f : 1.f);
+        g.fill(box(side - 2, (v + 80) / 2 - 16, 4, 32), sideActive ? pal.accent : pal.sub, 2);
     }
     void paint(Canvas& g) override {
         g.fill(box(0, 0, w, v), pal.bg);

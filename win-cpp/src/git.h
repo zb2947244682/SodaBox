@@ -2,6 +2,7 @@
 #include "base.h"
 namespace gitbox {
 using Args = vector<wstring>;
+inline constexpr int historyBranchLimit = 15;
 struct Commit {
     wstring hash, date, author, refs, title, parents, email, committer, body;
 };

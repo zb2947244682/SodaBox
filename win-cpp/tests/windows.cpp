@@ -1478,7 +1478,12 @@ void exercise(bool loopback) {
         gitView.switchTo(gitbox::View::History);
         gitView.state.commits.push_back({L"abcdef123", L"2026-12-14", L"Test", L"main", L"测试提交"});
         gitView.state.branches.push_back({L"main", L"origin/main", true});
-        gitView.graph.push_back({0, true, {1}, {0, 1}});
+        verify(gitView.graphWidth() == 90);
+        gitView.pageLanes[gitView.page + 1].resize(15);
+        verify(gitView.graphWidth() == 186);
+        gitView.pageLanes[gitView.page + 1].resize(19);
+        verify(gitView.graphWidth() == 186);
+        gitView.graph.push_back({14, true, {0, 1}, {0, 14}});
         gitView.info = {L"提交 abcdef123", L"作者 Test"};
         gitView.files = {{L"sample.cpp", 'M', false}};
         gitView.lines = {L"@@ -1 +1 @@", L"-old", L"+new"};
@@ -1511,6 +1516,27 @@ void exercise(bool loopback) {
             dragTo(gitView, lround(x * scale), lround(y * scale), lround((x + dx) * scale),
                    lround((y + dy) * scale));
         };
+        auto resetDivider = [&](float x, float y) {
+            SendMessage(gitView.h, WM_LBUTTONDBLCLK, MK_LBUTTON,
+                        MAKELPARAM(lround(x * gitView.dpi), lround(y * gitView.dpi)));
+            UpdateWindow(gitView.h);
+        };
+        auto oldSide = gitView.sidebar();
+        dragPanel(oldSide, 300, 70, 0);
+        verify(gitView.sidebar() == std::min(oldSide + 70, std::max(170.f, gitView.w - 720)) ||
+               std::abs(gitView.sidebar() - (oldSide + 70)) < 1);
+        auto expanded = gitView.sidebar();
+        dragPanel(expanded, gitView.v - 100, -18, 0);
+        verify(gitView.sidebar() < expanded - 15);
+        resetDivider(gitView.sidebar(), 300);
+        verify(gitView.sidebar() == oldSide);
+        if (gitView.availableRows() > 2) {
+            float separator = gitView.remoteY() - 2;
+            dragPanel(90, separator, 0, 58);
+            verify(gitView.remoteY() > separator + 25 && gitView.localRows() < gitView.availableRows());
+            resetDivider(90, gitView.remoteY() - 2);
+            verify(gitView.remoteY() == separator + 2);
+        }
         auto oldY = gitView.splitY(), oldX = gitView.mid();
         dragPanel(300, oldY, 0, -40);
         verify(gitView.splitY() < oldY - 30);

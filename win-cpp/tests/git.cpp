@@ -144,6 +144,29 @@ int main() {
         need(c.previewCleanup(a).empty() && c.run(a, {L"rev-parse", L"HEAD"}) == beforeClean &&
              fs::exists(a / p) && !fs::exists(a / L"outside.txt") && !fs::exists(a / L"cache") &&
              !fs::exists(a / L".env") && !fs::exists(a / L"nested [1]") && fs::exists(b / L".git"));
+        // Independent tips make it possible to count selected histories without shared ancestors.
+        auto many = tmp / L"history";
+        c.run(tmp, {L"init", L"-b", L"main", many.wstring()});
+        c.run(many, {L"config", L"user.name", L"Test"});
+        c.run(many, {L"config", L"user.email", L"test@example.invalid"});
+        c.run(many, {L"config", L"commit.gpgsign", L"false"});
+        need(c.read(many, 0, true).commits.empty());
+        c.run(many, {L"commit", L"--allow-empty", L"-m", L"pinned"});
+        for (int i = 0; i < 17; ++i) {
+            auto name = L"tip-" + to_wstring(i);
+            auto tip = c.run(many, {L"commit-tree", L"HEAD^{tree}", L"-m", name});
+            tip.resize(tip.find_first_of(L"\r\n"));
+            c.run(many, {L"update-ref", L"refs/remotes/origin/" + name, tip});
+        }
+        auto limited = c.read(many, 0, true);
+        need(limited.branches.size() == 1 && limited.remoteBranches.size() == 17);
+        need(limited.commits.size() == 15);
+        need(std::any_of(limited.commits.begin(), limited.commits.end(),
+                         [](const Commit& item) { return item.title == L"pinned" && item.refs.contains(L"main"); }));
+        need(c.read(many, 0, true, false).commits.size() == 1);
+        need(c.read(many, 0, false).commits.size() == 1);
+        need(c.read(many, 0, true, true, true).commits.size() == 15);
+        need(c.read(many, 1, true).commits.empty());
         Args lanes;
         Commit merge;
         merge.hash = L"m";

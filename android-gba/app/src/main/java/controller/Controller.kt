@@ -179,6 +179,7 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
     var shortcut: (String,Boolean)->Unit = {_,_->}
     var singlePlayer = true
     var television = false
+    internal val allowMenu = (context as? android.app.Activity)?.padUiBlocked() == false
 
     private fun publish() {
         var mask = 0
@@ -237,6 +238,7 @@ internal class Controller(context: Context, val layout: PadLayout, val track: Ma
         val map = bindings(id)
         val macro = track.items.indexOfFirst { map[code]=="macro."+it.uid }
         val action = map[code] ?: return false
+        if (television && !allowMenu && action=="菜单") return false
         val name = when {
             shift && action=="快读" && id==keyboard -> "快存"
             shift && action=="倍速" && id==keyboard && layout.shiftSpeedLock -> "锁定"

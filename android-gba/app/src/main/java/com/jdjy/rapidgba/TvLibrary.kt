@@ -1,5 +1,8 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.controller.padNavigation
+import com.jdjy.controller.PAD_NAV
+
 import com.jdjy.stream.receiveGame
 
 import com.jdjy.download.gameAlias
@@ -321,6 +324,11 @@ internal fun TvLibrary(message: String, exit: () -> Unit, play: (Uri) -> Unit) {
                     val modes=com.jdjy.overlay.Mask.entries.filter { it!=com.jdjy.overlay.Mask.CUSTOM || overlay.installed }
                     TvButton(mintText("全局遮罩")+" · "+mintText(overlay.mode.title)) {
                         overlay.change(modes[(modes.indexOf(overlay.mode)+1)%modes.size])
+                    }
+                    var allowPad by remember { mutableStateOf(home.padNavigation()) }
+                    TvButton(if(allowPad) "允许手柄控制游戏厅 · 开" else "允许手柄控制游戏厅 · 关") {
+                        allowPad = !allowPad
+                        home.getSharedPreferences("library",0).edit().putBoolean(PAD_NAV,allowPad).apply()
                     }
                     IdentitySelector(tv=true)
                     TvButton("刷新") { notice = ""; revision++ }

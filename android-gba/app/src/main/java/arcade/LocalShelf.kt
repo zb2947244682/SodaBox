@@ -1,5 +1,7 @@
 package com.jdjy.arcade
 
+import com.jdjy.controller.tvInput
+
 import android.content.Intent
 import android.provider.DocumentsContract
 import com.jdjy.download.gameSources
@@ -171,7 +173,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                     } else if(!busy) {
                         last=game.uri.toString()
                         prefs.edit().putString("last",last).apply()
-                        context.startActivity(platform.launch(context,requireNotNull(tree),game).putExtra("television", tv))
+                        context.startActivity(platform.launch(context,requireNotNull(tree),game).tvInput(context,tv))
                     }
                 }, platform.id.uppercase(),layout.single,{
                     CartridgeCover(remember(game.name){mintCover(game.name,title)},Modifier.fillMaxWidth())

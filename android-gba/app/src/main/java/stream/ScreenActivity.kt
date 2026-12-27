@@ -1,5 +1,7 @@
 package com.jdjy.stream
 
+import com.jdjy.controller.blockPadUi
+
 import android.content.*
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
@@ -33,11 +35,11 @@ import java.util.concurrent.ArrayBlockingQueue
 import kotlin.math.roundToInt
 
 internal fun Context.receiveGame(tv:Boolean=false) {
-    startActivity(Intent(this,ScreenActivity::class.java).putExtra("tv",tv))
+    startActivity(Intent(this,ScreenActivity::class.java).tvInput(this,tv))
 }
 
 class ScreenActivity: ComponentActivity() {
-    private val tv by lazy { intent.getBooleanExtra("tv",false) }
+    private val tv by lazy { intent.getBooleanExtra("television",false) }
     private var status by mutableStateOf("正在准备二维码…")
     private var qr by mutableStateOf<ImageBitmap?>(null)
     private var system by mutableStateOf("")
@@ -83,7 +85,7 @@ class ScreenActivity: ComponentActivity() {
     }
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
         if(system.isNotEmpty() && !options && pad?.key(event)==true) return true
-        return super.dispatchKeyEvent(event)
+        return blockPadUi(event) || super.dispatchKeyEvent(event)
     }
     override fun dispatchGenericMotionEvent(event:MotionEvent):Boolean {
         if(system.isNotEmpty() && !options && pad?.accepts(event)==true && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
@@ -91,7 +93,7 @@ class ScreenActivity: ComponentActivity() {
             send(current.copy(x=event.x,y=event.y,rx=event.getAxisValue(MotionEvent.AXIS_Z),ry=event.getAxisValue(MotionEvent.AXIS_RZ)))
             return true
         }
-        return super.dispatchGenericMotionEvent(event)
+        return blockPadUi(event) || super.dispatchGenericMotionEvent(event)
     }
 
     private fun listen() {

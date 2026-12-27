@@ -1,5 +1,7 @@
 package com.jdjy.rapidgba
 
+import com.jdjy.controller.blockPadUi
+
 import com.jdjy.transfer.takeScan
 import android.os.Bundle
 import android.content.Intent
@@ -73,7 +75,7 @@ class HomeActivity : ComponentActivity() {
             handler(event)
             return true
         }
-        return super.dispatchGenericMotionEvent(event)
+        return blockPadUi(event) || super.dispatchGenericMotionEvent(event)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -100,7 +102,7 @@ class HomeActivity : ComponentActivity() {
         if ((event.action == android.view.KeyEvent.ACTION_DOWN ||
                 event.action == android.view.KeyEvent.ACTION_UP) && gameInput?.invoke(event) == true)
             return true
-        return super.dispatchKeyEvent(event)
+        return blockPadUi(event) || super.dispatchKeyEvent(event)
     }
 
     private var showBoot by mutableStateOf(false)

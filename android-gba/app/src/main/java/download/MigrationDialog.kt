@@ -63,6 +63,7 @@ internal fun MigrationDialog(
     }
     fun close() { if (!running) done(if (success) target else null) }
     Dialog(onDismissRequest = { close() }) {
+        com.jdjy.controller.GuardTvDialog()
         Column(Modifier.fillMaxWidth().background(LocalGameColors.current?.surface ?: Color(0xff18263c), RoundedCornerShape(20.dp))
             .verticalScroll(rememberScrollState()).padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             @Composable fun line(text: String, action: (() -> Unit)? = null) {

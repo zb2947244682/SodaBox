@@ -1,5 +1,7 @@
 package com.jdjy.arcade
 
+import com.jdjy.controller.blockPadUi
+
 import com.jdjy.stream.*
 
 import android.os.Bundle
@@ -323,7 +325,7 @@ class DiscPlayer : ComponentActivity() {
     }
     override fun dispatchKeyEvent(event:KeyEvent):Boolean {
         if(!streaming && ready && sheet.isEmpty() && pad.key(event)) return true
-        return super.dispatchKeyEvent(event)
+        return blockPadUi(event) || super.dispatchKeyEvent(event)
     }
     override fun dispatchGenericMotionEvent(event:MotionEvent):Boolean {
         if(!streaming && ready && sheet.isEmpty() && pad.accepts(event) && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
@@ -332,7 +334,7 @@ class DiscPlayer : ComponentActivity() {
             if(system.sticks>1) view.sendMotionEvent(GLRetroView.MOTION_SOURCE_ANALOG_RIGHT,event.getAxisValue(MotionEvent.AXIS_Z),event.getAxisValue(MotionEvent.AXIS_RZ))
             return true
         }
-        return super.dispatchGenericMotionEvent(event)
+        return blockPadUi(event) || super.dispatchGenericMotionEvent(event)
     }
 
     @Composable private fun Player() {

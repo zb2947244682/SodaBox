@@ -299,6 +299,7 @@ internal fun ConsoleDialog(
         ),
     ) {
         val window = (LocalView.current.parent as? DialogWindowProvider)?.window
+        com.jdjy.controller.GuardTvDialog()
         SideEffect { window?.setDimAmount(0f) }
         ConsoleLayout {
             val area = Modifier.fillMaxWidth().padding(16.dp)

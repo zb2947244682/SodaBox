@@ -1,5 +1,7 @@
 package com.jdjy.arcade.nds
 
+import com.jdjy.controller.blockPadUi
+
 import android.net.Uri
 import android.os.Bundle
 import android.view.*
@@ -131,15 +133,15 @@ class NdsPlayer : ComponentActivity() {
         if (s != null && s.menu.isEmpty() && s.foreground && event.action != KeyEvent.ACTION_MULTIPLE &&
             s.controls.key(event))
             return true
-        return super.dispatchKeyEvent(event)
+        return blockPadUi(event) || super.dispatchKeyEvent(event)
     }
 
-    override fun onGenericMotionEvent(event: MotionEvent): Boolean {
+    override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
         val s = running
         if (s != null && s.menu.isEmpty() && s.foreground && event.isFromSource(InputDevice.SOURCE_JOYSTICK)) {
             s.controls.motion(event)
             return true
         }
-        return super.onGenericMotionEvent(event)
+        return blockPadUi(event) || super.dispatchGenericMotionEvent(event)
     }
 }

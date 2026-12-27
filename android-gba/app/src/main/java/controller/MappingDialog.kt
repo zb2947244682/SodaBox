@@ -76,7 +76,7 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
     }
     val actions = when(tab) {
         0 -> pad.game.associateWith { it }
-        1 -> shortcuts.associateWith {
+        1 -> shortcuts.filterNot { pad.television && !pad.allowMenu && it=="菜单" }.associateWith {
             if(pad.layout.analog && it.endsWith(" 连发")) pad.game[if(it.startsWith("A")) 0 else 1]+" "+uiText("连发") else it
         }
         2 -> pad.track.items.associate { "macro."+it.uid to it.name }
@@ -107,7 +107,7 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
             val old=window?.callback
             if(old!=null) window.callback=object : Window.Callback by old {
                 override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-                    if(pending==null || !pad.accepts(event) || reserved(event.keyCode)) return old.dispatchKeyEvent(event)
+                    if(pending==null || !pad.accepts(event) || reserved(event.keyCode)) return (pad.television && !pad.allowMenu && event.fromController()) || old.dispatchKeyEvent(event)
                     if(event.action==KeyEvent.ACTION_DOWN && event.repeatCount==0 && device==event.profileId())
                         onInput(event.keyCode)
                     return true
@@ -117,7 +117,7 @@ private fun devices() = InputDevice.getDeviceIds().toList().mapNotNull { InputDe
                         if(device==event.device?.identity()) axes(event).singleOrNull()?.let(onInput)
                         return true
                     }
-                    return old.dispatchGenericMotionEvent(event)
+                    return (pad.television && !pad.allowMenu && event.fromController()) || old.dispatchGenericMotionEvent(event)
                 }
             }
             onDispose { if(old!=null) window.callback=old }

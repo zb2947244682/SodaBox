@@ -24,6 +24,18 @@ class ControllerTest {
         ctx.getSharedPreferences(file,0).edit().clear().apply()
     }
 
+    @Test fun tvNavigationClassifiesInputsAndIgnoresSavedMenuBinding() {
+        val event = KeyEvent(KeyEvent.ACTION_DOWN,KeyEvent.KEYCODE_DPAD_DOWN)
+        event.source = android.view.InputDevice.SOURCE_DPAD
+        Assert.assertFalse(event.fromController())
+        event.source = android.view.InputDevice.SOURCE_GAMEPAD
+        Assert.assertTrue(event.fromController())
+        val controller = pad().apply { television = true }
+        controller.bind(id,x,"菜单")
+        controller.shortcut = { _,_ -> Assert.fail("Gamepad must not open TV menus by default") }
+        Assert.assertFalse(controller.dispatch(id,2,x,true))
+    }
+
     @Test fun televisionSeparatesRemoteAndGamepad() {
         val controller = pad().apply { television = true }
         for (code in listOf(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_CENTER,

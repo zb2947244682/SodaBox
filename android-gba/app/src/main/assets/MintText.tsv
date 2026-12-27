@@ -120,3 +120,5 @@ CRT 暗角	CRT vignette	ブラウン管
 无法连接，请确认两台设备在同一局域网	Check that both devices are on the same network.	両方の端末が同じネットワークにあるか確認してください。
 请允许访问局域网	Allow local network access	ローカルネットワークへのアクセスを許可してください
 可以锁屏或切到后台。返回本机游戏时会断开串流，存档保留在本机。	You can lock the screen or switch apps. Returning to the game ends streaming. Saves stay here.	画面ロックやアプリ切替が可能です。ゲームに戻ると配信が停止します。セーブはこの端末に残ります。
+允许手柄控制游戏厅 · 开	Gamepad navigation · On	パッドでメニュー操作 · オン
+允许手柄控制游戏厅 · 关	Gamepad navigation · Off	パッドでメニュー操作 · オフ

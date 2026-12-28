@@ -192,6 +192,59 @@ struct BranchInput final : Panel {
     }
 };
 enum class View { Home, Clone, History, Work };
+static bool storeFailure(const wstring& error) {
+    return error.contains(L"Unable to persist credentials") && error.contains(L"wincredman");
+}
+
+template <class Run>
+bool runTransfer(const Args& args, const std::atomic_bool& cancel, Run run) {
+    try {
+        run(args);
+        return false;
+    } catch (const wstring& first) {
+        if (args.front() != L"fetch" || cancel || !storeFailure(first))
+            throw;
+        Args retry{L"-c", L"credential.interactive=false"};
+        retry.insert(retry.end(), args.begin(), args.end());
+        try {
+            run(retry);
+            return true;
+        } catch (const wstring& second) {
+            throw first + L"\n\n重试获取失败\n" + second;
+        }
+    }
+}
+
+static bool pushMatches(Client& client, const fs::path& p, const Args& args) {
+    if (args.size() != 6 || args.front() != L"push" || args[3] != L"--" || client.cancel)
+        return false;
+    const auto& remote = args[4];
+    auto colon = args.back().find(L':');
+    if (colon == wstring::npos)
+        return false;
+    auto local = args.back().substr(0, colon), target = args.back().substr(colon + 1);
+    if (!local.starts_with(L"refs/heads/") || !target.starts_with(L"refs/heads/"))
+        return false;
+    try {
+        auto url = client.run(p, {L"remote", L"get-url", L"--all", L"--", remote});
+        if (url.empty() || url.find(L'\n') != url.size() - 1 ||
+            url != client.run(p, {L"remote", L"get-url", L"--push", L"--all", L"--", remote}))
+            return false;
+        auto refs = client.run(p, {L"-c", L"credential.interactive=false", L"ls-remote", L"--refs",
+                                   L"--", remote, target});
+        auto hash = client.run(p, {L"rev-parse", L"--verify", local});
+        return !hash.empty() && hash.back() == L'\n' &&
+               refs == hash.substr(0, hash.size() - 1) + L"\t" + target + L"\n";
+    } catch (...) {
+        return false;
+    }
+}
+
+struct SyncIssue {
+    wstring summary, details;
+    bool fetch;
+};
+
 struct Browser final : ToolWindow {
     Client git;
     // One Git command at a time, including local reads requested during a transfer.
@@ -257,7 +310,7 @@ struct Browser final : ToolWindow {
         wstring label, progress;
     };
     std::shared_ptr<Transfer> transfer;
-    std::map<fs::path, wstring> networkErrors;
+    std::map<fs::path, SyncIssue> networkErrors;
     // A network completion must not replace a selection while its diff is loading.
     fs::path pendingFolder;
     bool pendingRefresh = false;
@@ -267,7 +320,7 @@ struct Browser final : ToolWindow {
         if (syncDisabled())
             return;
         auto task = std::make_shared<Transfer>();
-        task->label = label;
+        task->label = root.filename().wstring() + L" · " + label;
         transfer = task;
         networkErrors.erase(root);
         redraw();
@@ -285,28 +338,36 @@ struct Browser final : ToolWindow {
                 });
             };
             wstring error;
+            bool retried = false, matched = false;
             try {
                 if (!fs::exists(p / L".git"))
                     throw wstring(L"仓库已移动或删除");
-                task->client.run(p, args);
+                retried = runTransfer(args, task->client.cancel, [&](const Args& cmd) {
+                    task->client.run(p, cmd);
+                });
             } catch (const wstring& e) {
                 error = e;
+                matched = pushMatches(task->client, p, args);
             } catch (...) {
                 error = L"远程操作失败";
             }
-            post([this, p, error = std::move(error), task] {
+            post([this, p, error = std::move(error), task, retried, matched, fetch = args.front() == L"fetch"] {
                 if (transfer != task)
                     return;
                 transfer.reset();
                 redraw();
-                if (!error.empty())
-                    networkErrors[p] = task->label + L"未完成 · " + error;
+                if (!error.empty()) {
+                    auto summary = task->label + (matched ? L"命令异常，目标分支与本地一致" : L"未完成");
+                    if (storeFailure(error))
+                        summary += L" · Windows 凭据保存失败，请查看详情";
+                    networkErrors[p] = {summary, summary + L"\n\n" + error, fetch};
+                }
                 if (root != p || !repo())
                     return;
                 if (busy)
                     pendingRefresh = true;
                 else
-                    refresh();
+                    refresh(retried ? L"重试获取成功" : (!fetch && error.empty() ? task->label + L"成功" : L""));
             });
         });
     }
@@ -813,12 +874,14 @@ struct Browser final : ToolWindow {
                     git.run(p, {L"check-ref-format", push.back().substr(push.back().find(L':') + 1)});
                 git.run(p, args);
                 return [this, label, commit, push] {
-                    if (commit)
+                    if (commit) {
+                        networkErrors.erase(root);
                         SetWindowText(edit, L"");
+                    }
                     if (!push.empty())
-                        sync(push, L"提交成功，正在推送");
+                        sync(push, L"本地提交成功，推送");
                     else
-                        refresh(label + L"完成");
+                        refresh(commit ? L"本地提交成功，尚未推送" : label + L"完成");
                 };
             },
             commit);
@@ -1072,6 +1135,7 @@ struct Browser final : ToolWindow {
         case 9:
             if (confirm(h, L"仅从列表移除该项目，保留本地文件？", L"移除")) {
                 std::erase(roots, root);
+                networkErrors.erase(root);
                 autoPullRoots.erase(root);
                 settingsCache.erase(root);
                 root.clear();
@@ -1093,6 +1157,7 @@ struct Browser final : ToolWindow {
         case 12:
             refresh();
             break;
+        case 33:
         case 13:
             fetchRemote();
             break;
@@ -1190,7 +1255,7 @@ struct Browser final : ToolWindow {
             break;
         case 32:
             if (networkErrors.contains(root)) {
-                showDetails(h, L"同步详情", networkErrors.at(root));
+                showDetails(h, L"同步详情", networkErrors.at(root).details);
                 networkErrors.erase(root);
             }
             break;
@@ -1728,7 +1793,12 @@ struct Browser final : ToolWindow {
             g.text(status + L"  " + output.substr(start), footer, pal.accent, 13, true);
             button(g, 99, box(w - 84, v - 33, 72, 30), 0, false, L"取消");
         } else if (repo() && networkErrors.contains(root) && !failed) {
-            g.text(networkErrors.at(root), footer, 0xe86859, 13);
+            const auto& issue = networkErrors.at(root);
+            if (issue.fetch) {
+                footer.right -= 100;
+                button(g, 33, box(w - 180, v - 34, 96, 32), 0, false, L"重试获取");
+            }
+            g.text(issue.summary, footer, 0xe86859, 13);
             button(g, 32, box(w - 80, v - 34, 72, 32), 0, false, L"详情");
         } else {
             g.text(status.empty()

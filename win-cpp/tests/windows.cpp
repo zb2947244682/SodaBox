@@ -1674,7 +1674,37 @@ void exercise(bool loopback) {
                                    L"commit", L"--allow-empty", L"-m", L"auto"});
                 return setup.run(source, {L"rev-parse", L"HEAD"});
             };
+            auto pushArgs = gitbox::pushBranch(L"local", L"origin", L"main");
+            verify(gitbox::pushMatches(setup, firstRepo, pushArgs));
+            int attempts = 0;
+            std::atomic_bool cancelled = false;
+            const wstring failure = L"fatal: Unable to persist credentials with the 'wincredman' credential store.";
+            verify(gitbox::runTransfer({L"fetch"}, cancelled, [&](const gitbox::Args& args) {
+                if (++attempts == 1)
+                    throw failure;
+                verify(args == gitbox::Args{L"-c", L"credential.interactive=false", L"fetch"});
+            }));
+            verify(attempts == 2);
+            auto checkFailure = [&](const gitbox::Args& args, const wstring& reason, int expected) {
+                attempts = 0;
+                try {
+                    gitbox::runTransfer(args, cancelled, [&](const auto&) {
+                        ++attempts;
+                        throw reason;
+                    });
+                    verify(false);
+                } catch (const wstring& error) {
+                    verify(error.contains(reason) && attempts == expected);
+                }
+            };
+            checkFailure(pushArgs, failure, 1);
+            checkFailure({L"pull"}, failure, 1);
+            checkFailure({L"fetch"}, L"unreachable", 1);
+            checkFailure({L"fetch"}, failure, 2);
+            cancelled = true;
+            checkFailure({L"fetch"}, failure, 1);
             auto tip = advanceRemote();
+            verify(!gitbox::pushMatches(setup, firstRepo, pushArgs));
             gitView.enter(firstRepo);
             for (int i = 0; i < 220 && (gitView.busy || gitView.syncing()); ++i)
                 pump(20);

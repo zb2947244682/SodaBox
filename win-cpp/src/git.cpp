@@ -156,7 +156,9 @@ wstring Client::run(const fs::path& cwd, Args args, bool allowDiff) {
     need(GetExitCodeProcess(process.h, &code) != 0);
     if (code && !(allowDiff && code == 1)) {
         auto msg = decode(err.bytes.empty() ? out.bytes : err.bytes);
-        throw msg.empty() ? L"Git 退出码 " + to_wstring(code) : msg.substr(0, 8192);
+        if (msg.size() > 8192)
+            msg = msg.substr(0, 2048) + L"\n… 中间日志已省略 …\n" + msg.substr(msg.size() - 6144);
+        throw msg.empty() ? L"Git 退出码 " + to_wstring(code) : msg;
     }
     if (out.bytes.size() >= cap)
         throw wstring(L"输出超过 16 MiB，请用外部工具查看");

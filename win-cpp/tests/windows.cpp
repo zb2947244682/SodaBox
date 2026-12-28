@@ -1623,10 +1623,11 @@ void exercise(bool loopback) {
             gitView.action(29);
             verify(!cache->loading && cache->loaded == stamp);
             puts("Git title toggle, owned details and async settings cache OK");
-            auto verifySyncLocked = [&] {
+            verify(gitView.syncButton(L"push") == 15);
+            auto verifySyncLocked = [&](int expected) {
                 UpdateWindow(gitView.h);
                 auto active = gitView.transfer;
-                verify(active && gitView.at({350, 80}) != 14 && gitView.at({430, 80}) != 15 &&
+                verify(active && active->button == expected && gitView.at({350, 80}) != 14 && gitView.at({430, 80}) != 15 &&
                        gitView.at({500, 80}) != 13);
                 gitView.action(13);
                 gitView.action(14);
@@ -1634,7 +1635,7 @@ void exercise(bool loopback) {
                 verify(gitView.transfer == active && !gitView.busy);
             };
             gitView.action(13);
-            verifySyncLocked();
+            verifySyncLocked(13);
             verify(gitView.syncing() && !gitView.busy && gitView.hash == before &&
                    gitView.at({320, 164}) == 3000);
             verify(gitView.at({gitView.w - 50, gitView.v - 18}) == 98);
@@ -1653,7 +1654,7 @@ void exercise(bool loopback) {
             UpdateWindow(gitView.h);
             verify(gitView.at({350, 80}) == 14 && gitView.at({500, 80}) == 13);
             gitView.action(14);
-            verifySyncLocked();
+            verifySyncLocked(14);
             verify(gitView.syncing() && !gitView.busy && gitView.hash == before &&
                    gitView.state.commits.size() == 1);
             for (int i = 0; i < 220 && (gitView.busy || gitView.syncing()); ++i)

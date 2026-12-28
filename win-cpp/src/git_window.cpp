@@ -3,6 +3,7 @@
 #include <commctrl.h>
 #include <shlwapi.h>
 #include <shlobj.h>
+#include <cmath>
 #include <fstream>
 #include <map>
 #include <set>
@@ -305,7 +306,12 @@ struct Browser final : ToolWindow {
             save();
         }
     }
+    static constexpr UINT_PTR syncTimer = 715;
+    static int syncButton(const wstring& command) {
+        return command == L"fetch" ? 13 : command == L"pull" ? 14 : command == L"push" ? 15 : 0;
+    }
     struct Transfer {
+        int button = 0;
         Client client;
         wstring label, progress;
     };
@@ -321,7 +327,9 @@ struct Browser final : ToolWindow {
             return;
         auto task = std::make_shared<Transfer>();
         task->label = root.filename().wstring() + L" · " + label;
+        task->button = syncButton(args.front());
         transfer = task;
+        SetTimer(h, syncTimer, 75, nullptr);
         networkErrors.erase(root);
         redraw();
         worker.run([this, p = root, task, args = std::move(args)] {
@@ -354,6 +362,7 @@ struct Browser final : ToolWindow {
             post([this, p, error = std::move(error), task, retried, matched, fetch = args.front() == L"fetch"] {
                 if (transfer != task)
                     return;
+                KillTimer(h, syncTimer);
                 transfer.reset();
                 redraw();
                 if (!error.empty()) {
@@ -1333,6 +1342,11 @@ struct Browser final : ToolWindow {
         return false;
     }
     LRESULT event(UINT m, WPARAM a, LPARAM b) override {
+        if (m == WM_TIMER && a == syncTimer) {
+            if (syncing() && repo() && IsWindowVisible(h) && !IsIconic(h))
+                redraw();
+            return 0;
+        }
         if (m == WM_MOUSELEAVE || m == WM_CAPTURECHANGED) {
             hovered = Divider::None;
             if (m == WM_CAPTURECHANGED)
@@ -1754,8 +1768,19 @@ struct Browser final : ToolWindow {
         auto tool = [&](int id, float pos, UINT icon, const wchar_t* label, bool active = false) {
             auto r = box(pos, 56, 72, 58);
             if (id >= 13 && id <= 15 && syncDisabled()) {
-                g.glyph(icon, box(pos, 58, 72, 29), pal.sub);
-                g.text(label, box(pos, 86, 72, 24), pal.sub, 13, true, true);
+                bool running = transfer && transfer->button == id;
+                auto color = running ? pal.accent : pal.sub;
+                g.glyph(icon, box(pos, 58, 72, 29), color);
+                g.text(label, box(pos, 86, 72, 24), color, 13, true, true);
+                if (running) {
+                    float phase = float((GetTickCount64() / 75) % 10);
+                    for (int i = 0; i < 10; ++i) {
+                        float angle = (phase - i) * 0.62831853f;
+                        float x = pos + 51 + 4.8f * std::cos(angle);
+                        float y = 80 + 4.8f * std::sin(angle);
+                        g.fill(box(x - 1.3f, y - 1.3f, 2.6f, 2.6f), color, 1.3f, 1.f - i * .09f);
+                    }
+                }
                 return;
             }
             buttons.emplace_back(id, r);
@@ -1853,6 +1878,7 @@ void stopGit() {
     b.git.cancel = true;
     if (b.transfer) {
         b.transfer->client.cancel = true;
+        KillTimer(b.h, b.syncTimer);
         b.transfer.reset();
     }
     b.settingsClient.cancel = true;

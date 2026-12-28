@@ -242,6 +242,7 @@ JNIEXPORT jboolean JNICALL JNI(restore)(JNIEnv *e, jobject obj, jlong h, jbyteAr
     struct mCore *c = p->c;
     if (!state) {
         p->busyTicks = 0;
+        p->mix.rate = 0;
         c->reset(c);
         if (p->flash1m) {
             struct GBA *gba = c->board;
@@ -263,7 +264,7 @@ JNIEXPORT jboolean JNICALL JNI(restore)(JNIEnv *e, jobject obj, jlong h, jbyteAr
     bool ok = compatible && c->loadState(c, ptr);
     if (ok && extra) memcpy((uint8_t *)gba->memory.wram + SIZE_WORKING_RAM,
                             ptr + c->stateSize(c), extra);
-    if (ok) p->busyTicks = 0;
+    if (ok) p->busyTicks = p->mix.rate = 0;
     (*e)->ReleaseByteArrayElements(e, state, ptr, JNI_ABORT);
     return ok;
 }

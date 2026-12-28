@@ -8,6 +8,7 @@
 #include "qrcodegen.hpp"
 #include "batch.h"
 #include "usb.h"
+#include <cmath>
 #include <fstream>
 #include <bcrypt.h>
 #include <format>
@@ -489,14 +490,31 @@ static void run() {
             expect(m.samples > 600 && m.samples < 1000);
             SpeedAudio mix{};
             for (int rate : {1, 2, 3, 4, 5, 6, 7, 8, 1}) {
-                short signal[16]{};
-                for (int i = 0; i < rate; ++i) {
-                    signal[i * 2] = short(100 + i * 2);
-                    signal[i * 2 + 1] = short(-300 - i * 2);
+                // 440 Hz at 48 kHz, split across arbitrary video frame boundaries.
+                int total = 0, crossings = 0;
+                short previousSample = 0;
+                for (int base = 0; base < rate * 24000;) {
+                    short signal[1606];
+                    int n = std::min(803, rate * 24000 - base);
+                    for (int i = 0; i < n; ++i) {
+                        signal[2 * i] = short(15000 * std::sin((base + i) * 6.283185307 * 440 / 48000));
+                        signal[2 * i + 1] = -signal[2 * i];
+                    }
+                    int count = speedAudioPush(&mix, rate, 0, signal, n);
+                    for (int i = 0; i < count; ++i) {
+                        short sample = mix.pcm[2 * i];
+                        expect(sample == -mix.pcm[2 * i + 1]);
+                        if (rate == 1)
+                            expect(sample == signal[2 * i]);
+                        if (total >= 2400 && previousSample <= 0 && sample > 0)
+                            ++crossings;
+                        previousSample = sample;
+                        ++total;
+                    }
+                    base += n;
+                    expect(total == base / rate);
                 }
-                expect(speedAudioPush(&mix, rate, 0, signal, rate - 1) == 0);
-                expect(speedAudioPush(&mix, rate, 0, signal + (rate - 1) * 2, 1) == 1);
-                expect(mix.pcm[0] == 99 + rate && mix.pcm[1] == -299 - rate);
+                expect(total == 24000 && crossings >= 196 && crossings <= 200);
             }
             auto picture = m.picture();
             expect(picture->data[2] >= 240);

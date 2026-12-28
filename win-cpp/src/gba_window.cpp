@@ -289,6 +289,7 @@ struct Session : GameControls {
                             file, root, importing ? command.path : fs::path{}, game.get());
                         rom = file;
                         game = std::move(next);
+                        mix.rate = 0;
                         engine.start(fs::path(game->savePath).replace_extension(L".cheats.txt"),
                                      game->cheatCore());
                         auto resumed = importing ? ResumeResult{} : game->resumeLatest();
@@ -332,6 +333,7 @@ struct Session : GameControls {
                     case Op::ReadState:
                         audio.silence();
                         game->loadPortable(command.path);
+                        mix.rate = 0;
                         update.frame = game->picture();
                         update.message = L"已读取便携即时存档";
                         break;
@@ -365,6 +367,7 @@ struct Session : GameControls {
                         need(bool(game));
                         audio.silence();
                         game->restore(slot);
+                        mix.rate = 0;
                         update.frame = game->picture();
                         update.message = label + L" 已读取";
                         break;
@@ -373,6 +376,7 @@ struct Session : GameControls {
                         audio.silence();
                         game->flush();
                         game->reset();
+                        mix.rate = 0;
                         game->run(0);
                         update.frame = game->picture();
                         update.message = L"游戏已复位";

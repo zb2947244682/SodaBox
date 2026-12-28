@@ -1,4 +1,5 @@
 #include <jni.h>
+#include "../../../../app/src/main/cpp/speed_audio.h"
 #include <ctime>
 #include <sstream>
 #include <charconv>
@@ -14,11 +15,7 @@ struct Session {
     std::vector<Write> locks;
     bool dirty = false;
     bool touched = false;
-    int factor = 1, accumulated = 0, left = 0, right = 0;
-    void resetAudio(int speed) {
-        factor = speed;
-        accumulated = left = right = 0;
-    }
+    SpeedAudio mix{};
     std::unique_ptr<NDS> nds;
 };
 
@@ -103,31 +100,16 @@ extern "C" JNIEXPORT jint JNICALL DS(frame)(JNIEnv* env, jobject, jlong ptr, jin
     else if (s.touched) ds.ReleaseScreen();
     s.touched = touch >= 0;
     if (speed != 1 && speed != 2 && speed != 4 && speed != 8) return -1;
-    if (s.factor != speed) s.resetAudio(speed);
-    s16 audio[4096], frame[4096];
+    s16 frame[4096];
     int samples = 0;
     for (int i = 0; i < speed; i++) {
         for(const auto& w:s.locks) std::memcpy(ds.MainRAM+w.offset,&w.value,w.width);
         ds.RunFrame();
         if (!ds.IsRunning()) return -1;
-        if (speed == 1) {
-            samples = ds.SPU.ReadOutput(audio, 2048);
-            break;
-        }
-        // Keep every accelerated frame, carrying partial stereo groups between calls.
         const int n = ds.SPU.ReadOutput(frame, 2048);
-        for (int j = 0; j < n; ++j) {
-            s.left += frame[2*j];
-            s.right += frame[2*j+1];
-            if (++s.accumulated == speed) {
-                audio[2*samples] = s.left / speed;
-                audio[2*samples+1] = s.right / speed;
-                ++samples;
-                s.accumulated = s.left = s.right = 0;
-            }
-        }
+        samples = speedAudioPush(&s.mix, speed, samples, frame, n);
     }
-    env->SetShortArrayRegion(pcm, 0, samples*2, audio);
+    env->SetShortArrayRegion(pcm, 0, samples*2, s.mix.pcm);
     for (int i=0; i<2; i++) {
         auto* src = ds.GPU.Framebuffer[ds.GPU.FrontBuffer][i].get();
         if (src) env->SetIntArrayRegion(pixels, i*49152, 49152, reinterpret_cast<jint*>(src));
@@ -157,7 +139,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL DS(dump)(JNIEnv* env, jobject, jlong ptr
 extern "C" JNIEXPORT jboolean JNICALL DS(restore)(JNIEnv* env, jobject, jlong ptr, jbyteArray data) {
     auto& s = *reinterpret_cast<Session*>(ptr);
     auto& ds = *s.nds;
-    reinterpret_cast<Session*>(ptr)->resetAudio(1);
+    reinterpret_cast<Session*>(ptr)->mix.rate = 0;
     ds.SPU.DrainOutput();
     s.touched = false;
     if (!data) { boot(ds); return true; }

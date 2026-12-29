@@ -154,13 +154,6 @@ internal fun DrawScope.drawCase(s: ResolvedTheme, screen: Rect, hinge: Float?,
         if (caption == null) return
         if (extra > 3.5f*u) {
             stamp(caption,rect.center.x,surround.bottom-extra*.55f,2.85f*u)
-        } else if (landscape && rect.left >= 10*u) {
-            // Full-height LCDs have only side rails. Leave the game pixels untouched.
-            val center = Offset(rect.left-6.2f*u,h*.5f)
-            rotate(-90f,center) {
-                round(center.x-19*u,center.y-2.3f*u,38*u,4.6f*u,2*u,dark)
-                stamp(caption,center.x,center.y,2.55f*u)
-            }
         } else if (!landscape && rect.top > 9*u) {
             round(rect.center.x-20*u,rect.top-8.3f*u,40*u,4.7f*u,2*u,dark)
             stamp(caption,rect.center.x,rect.top-6*u,2.45f*u)

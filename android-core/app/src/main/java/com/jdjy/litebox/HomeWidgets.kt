@@ -23,8 +23,8 @@ import com.jdjy.flashcast.MainActivity
 import com.jdjy.flashcast.ui.theme.FlashCastTheme
 import com.zui.compose.*
 
-internal val tools = listOf("哔哩哔哩下载", "远程协助", "投屏器", "令盾验证码", "打赏", "关于")
-internal val desc = listOf("解析链接，保存视频", "连接电脑，收发文件", "共享屏幕，接收投屏", "动态口令与备份", "请作者喝杯咖啡", "版本与使用说明")
+internal val tools = listOf("哔哩哔哩下载", "远程协助", "投屏器", "令盾验证码", "打赏", "关于", "文件管理")
+internal val desc = listOf("解析链接，保存视频", "连接电脑，收发文件", "共享屏幕，接收投屏", "动态口令与备份", "请作者喝杯咖啡", "版本与使用说明", "双栏浏览，批量整理")
 internal val hues =
     listOf(Color(0xffff91b4), Color(0xffb09aff), Color(0xff78c6ff), Color(0xff55dbc3), Color(0xffff8296), Color(0xff9cb8ff), Color(0xff49e5ce))
 
@@ -66,10 +66,11 @@ fun Glyph(i: Int) {
                 drawRoundRect(tint, Offset(x, y), Size(w, h), CornerRadius(r), Stroke(2.3f))
             when (i) {
                 6 -> {
-                    frame(3f, 2f, 26f, 28f, 5f)
-                    frame(10f, 6f, 12f, 7f, 1f)
-                    frame(10f, 19f, 12f, 7f, 1f)
-                    line(4f, 16f, 28f, 16f)
+                    frame(2f, 8f, 28f, 20f, 4f)
+                    line(4f, 8f, 4f, 4f)
+                    line(4f, 4f, 12f, 4f)
+                    line(12f, 4f, 16f, 8f)
+                    line(16f, 12f, 16f, 24f)
                 }
                 0 -> {
                     frame(3f, 8f, 26f, 20f, 5f)

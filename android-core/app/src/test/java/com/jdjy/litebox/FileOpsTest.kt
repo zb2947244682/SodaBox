@@ -11,6 +11,25 @@ import java.util.zip.ZipOutputStream
 class FileOpsTest {
     @get:Rule val temp = TemporaryFolder()
 
+    @Test fun textEditing() {
+        val file = temp.newFile()
+        val initial = "\uFEFF标题\r\n第二行"
+        file.writeText(initial)
+        val doc = TextDocument(file.inputStream())
+        assertEquals("标题\n第二行", doc.text)
+        doc.save(file, doc.text + "\n第三行")
+        assertEquals(initial + "\r\n第三行", file.readText())
+        assertThrows(Exception::class.java) { doc.save(file, "覆盖") }
+        assertThrows(Exception::class.java) { TextDocument(byteArrayOf(0, 1).inputStream()) }
+        assertTrue(isHtml("hello.HTML"))
+        assertTrue(isText("config.JSON"))
+    }
+
+    @Test fun apkNames() {
+        listOf("a.apk", "a.APK.1", "测试.apk.10", "a.apk.1.2").forEach { assertTrue(isApk(it)) }
+        listOf("a.apk.zip", "a.apks", "fake.apk.exe").forEach { assertFalse(isApk(it)) }
+    }
+
     @Test fun swipeSelection() {
         val rows = (1..7).map { File("row$it") }
         val single = rangeSelection(rows, emptySet(), null, rows[1])
@@ -38,13 +57,15 @@ class FileOpsTest {
         ops.transfer(listOf(renamed), dst, true)
         assertFalse(renamed.exists())
         val moved = File(dst, "新.txt")
-        ops.trash(moved)
-        assertFalse(moved.exists())
-        ops.dispose(ops.deleted().single().first, true)
         assertEquals("汽水", moved.readText())
-        ops.trash(moved)
-        ops.dispose(ops.deleted().single().first, false)
-        assertTrue(ops.deleted().isEmpty())
+        assertThrows(Exception::class.java) { ops.deleteAll(listOf(renamed, moved)) }
+        assertFalse(moved.exists())
+        assertFalse(ops.bin.exists())
+        ops.importFile(dst, "导入.txt") { "hello".byteInputStream() }
+        assertEquals("hello", File(dst, "导入.txt").readText())
+        assertThrows(Exception::class.java) { ops.importFile(dst, "../oops") { "bad".byteInputStream() } }
+        ops.delete(folder)
+        assertFalse(folder.exists())
         ops.zip(listOf(File(dst, "资料")), "资料.zip")
         val out = File(root, "out").apply { mkdir() }
         ops.unzip(File(dst, "资料.zip"), out)

@@ -59,9 +59,9 @@ private fun Line(text: String, color: Color, size: Int, modifier: Modifier = Mod
 }
 
 @Composable
-private fun Chip(text: String, active: Boolean = false, enabled: Boolean = true, click: () -> Unit) {
-    Box(Modifier.clip(shape).background(if (active) accent.copy(.18f) else Color.Transparent)
-        .clickable(enabled = enabled, onClick = click).heightIn(min = 42.dp).padding(horizontal = 9.dp),
+internal fun Chip(text: String, active: Boolean = false, enabled: Boolean = true, click: () -> Unit) {
+    Box(Modifier.padding(2.dp).clip(shape).background(if (active) accent.copy(.18f) else Color.Transparent)
+        .clickable(enabled = enabled, onClick = click).heightIn(min = 44.dp).padding(horizontal = 10.dp, vertical = 7.dp),
         contentAlignment = Alignment.Center) {
         Line(text, if (!enabled) sub.copy(.4f) else if (active) mint else ink, 14)
     }
@@ -71,7 +71,7 @@ private fun Chip(text: String, active: Boolean = false, enabled: Boolean = true,
 private fun RowScope.FileAction(icon: Lucide, text: String, danger: Boolean = false, click: () -> Unit) {
     val color = if (danger) Color(0xffff98a3) else accent
     Row(Modifier.weight(1f).clip(shape).background(color.copy(.08f)).clickable(onClick = click)
-        .heightIn(min = 46.dp).padding(9.dp), verticalAlignment = Alignment.CenterVertically,
+        .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         ZuiIcon(icon, null, size = 17.dp, tint = color)
         Line(text, if (danger) color else ink, 14)
@@ -79,6 +79,8 @@ private fun RowScope.FileAction(icon: Lucide, text: String, danger: Boolean = fa
 }
 
 class FilesActivity : ComponentActivity() {
+    private val installer = ApkInstaller(this)
+    private val incoming by lazy { incomingFiles(intent) }
     private var granted by mutableStateOf(false)
     private var refresh by mutableIntStateOf(0)
     private val prefs by lazy { getSharedPreferences("file_browser", MODE_PRIVATE) }
@@ -93,6 +95,14 @@ class FilesActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (intent.action == Intent.ACTION_SEND && intent.type == "text/plain" &&
+            !intent.hasExtra(Intent.EXTRA_STREAM) && intent.clipData?.getItemAt(0)?.uri == null &&
+            intent.hasExtra(Intent.EXTRA_TEXT)) {
+            startActivity(Intent(this, HomeActivity::class.java).setAction(Intent.ACTION_SEND)
+                .putExtra(Intent.EXTRA_TEXT, intent.getStringExtra(Intent.EXTRA_TEXT)?.take(4096)))
+            finish()
+            return
+        }
         setContent {
             FlashCastTheme {
                 Column(Modifier.fillMaxSize().background(Brush.verticalGradient(
@@ -103,7 +113,7 @@ class FilesActivity : ComponentActivity() {
                         Stack {
                             CardBox {
                                 Label("访问本机文件", 19, ink, true)
-                                Label("双栏浏览、复制、移动和回收站需要“所有文件访问权限”。仅在本机处理文件，你可以随时在系统设置中关闭权限。", 14, sub)
+                                Label("双栏浏览、复制、移动和删除需要“所有文件访问权限”。仅在本机处理文件，你可以随时在系统设置中关闭权限。", 14, sub)
                                 Action("前往授权", true) {
                                     runCatching {
                                         startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
@@ -133,7 +143,8 @@ class FilesActivity : ComponentActivity() {
                 uris.size == 1 -> Intent(Intent.ACTION_SEND).setType(type).putExtra(Intent.EXTRA_STREAM, uris.first())
                 else -> Intent(Intent.ACTION_SEND_MULTIPLE).setType(type).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
             }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            startActivity(if (share) Intent.createChooser(request, "分享文件") else request)
+            startActivity(Intent.createChooser(request, if (share) "分享文件" else "打开文件")
+                .putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName)))
         }.onFailure { toast("没有可用的应用，或文件无法打开") }
     }
 
@@ -155,8 +166,9 @@ class FilesActivity : ComponentActivity() {
         var hidden by remember { mutableStateOf(prefs.getBoolean("hidden", true)) }
         var sort by remember { mutableIntStateOf(prefs.getInt("sort", 0)) }
         var marks by remember { mutableStateOf(prefs.getStringSet("marks", emptySet()).orEmpty().toSet()) }
-        var hint by remember { mutableStateOf(!prefs.getBoolean("swiped", false)) }
-        var permanent by remember { mutableStateOf(false) }
+        var hint by remember { mutableStateOf(!prefs.getBoolean("leftSwipeHint", false)) }
+        var failure by remember { mutableStateOf("") }
+        val legacy = remember(refresh) { ops.hasLegacyTrash() }
         var record by remember { mutableStateOf<Pair<File, File>?>(null) }
         val date = remember { SimpleDateFormat("yy-MM-dd HH:mm", Locale.getDefault()) }
         fun size(bytes: Long) = Formatter.formatShortFileSize(this@FilesActivity, bytes)
@@ -192,7 +204,7 @@ class FilesActivity : ComponentActivity() {
             }
         }
         BackHandler { back() }
-        fun show(name: String, value: String = "") { menu = name; input = value; permanent = false }
+        fun show(name: String, value: String = "") { menu = name; input = value }
         fun runOp(title: String, work: () -> Unit) {
             menu = ""
             busy = title
@@ -202,7 +214,7 @@ class FilesActivity : ComponentActivity() {
                     toast(title + "完成")
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
-                    toast(title + "未完成 · " + (e.message ?: "请检查权限和可用空间"))
+                    failure = title + "未完成\n" + (e.message ?: "请检查权限和可用空间")
                 } finally {
                     clear()
                     busy = ""
@@ -256,6 +268,50 @@ class FilesActivity : ComponentActivity() {
                 if (!p.loading) p.positions.remove(dir)?.let { p.scroll.scrollToItem(it) }
             }
         }
+        var viewer by remember { mutableStateOf<Viewed?>(null) }
+        var received by remember { mutableStateOf(emptyList<Incoming>()) }
+        var reviewing by remember { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (incoming.isNotEmpty()) {
+                try {
+                    received = withContext(Dispatchers.IO) { incoming.map { inspectFile(it) } }
+                    reviewing = true
+                } catch (e: Exception) {
+                    failure = "无法读取分享的文件，请在来源应用中重新分享。"
+                }
+            } else if (intent.action in listOf(Intent.ACTION_VIEW, Intent.ACTION_SEND, Intent.ACTION_SEND_MULTIPLE)) {
+                failure = "未收到可读取的文件"
+            }
+        }
+        fun saveIncoming() {
+            val files = received
+            reviewing = false
+            received = emptyList()
+            runOp("保存") {
+                batch(files, { it.name }) { item ->
+                    ops.importFile(here, item.name) { openIncoming(item.uri) }
+                }
+            }
+        }
+        viewer?.let { item ->
+            key(item) {
+                Viewer(item, here, ops) {
+                    viewer = null
+                    refresh++
+                }
+            }
+            return
+        }
+        if (received.isNotEmpty()) {
+            if (reviewing) IncomingDialog(received, here, { reviewing = false }, { saveIncoming() },
+                { val uri = received.single().uri; installer.prepare { openIncoming(uri) } },
+                { viewer = it })
+            else Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Line("待保存 " + received.size + " 项", mint, 14, Modifier.weight(1f))
+                Chip("保存到此处", true) { reviewing = true }
+                Chip("取消") { received = emptyList() }
+            }
+        }
         ToolHeader("文件管理", { if (busy.isEmpty()) finish() }) {
             ZuiButton({ show("查找", current.query) }, variant = ButtonVariant.Ghost, iconOnly = true) {
                 ZuiIcon(Lucide.Search, "查找")
@@ -268,15 +324,15 @@ class FilesActivity : ComponentActivity() {
             Line(here.path, accent, 14, lines = 2)
             val dirs = activeRows.count { it.folder }
             Line(if (chosen.isEmpty()) "$dirs 个文件夹 · ${activeRows.size - dirs} 个文件 · 可用 $available"
-                else "已选 ${chosen.size} 项 · 再次右划可连续选择", sub, 12)
+                else "已选 ${chosen.size} 项 · 再次左滑可连续选择", sub, 12)
         }
         if (hint) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Line("右划选中，再右划连续选择 · 长按操作", mint, 12, Modifier.weight(1f), 2)
-                Chip("知道了") { hint = false; prefs.edit().putBoolean("swiped", true).apply() }
+                Line("左滑选中，再左滑连续选择 · 长按操作", mint, 12, Modifier.weight(1f), 2)
+                Chip("知道了") { hint = false; prefs.edit().putBoolean("leftSwipeHint", true).apply() }
             }
         }
-        Row(Modifier.fillMaxWidth().weight(1f).padding(6.dp), horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(Modifier.fillMaxWidth().weight(1f).padding(horizontal = 10.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             panes.forEachIndexed { index, p ->
                 val active = side == index
                 val rows = if (active) activeRows else visible(p)
@@ -289,9 +345,9 @@ class FilesActivity : ComponentActivity() {
                         Line(if (index == 0) "左" else "右", sub, 11)
                     }
                     if (p.query.isNotEmpty()) Chip("清除筛选 · " + p.query, true) { p.query = ""; clear() }
-                    LazyColumn(Modifier.fillMaxSize(), state = p.scroll) {
+                    LazyColumn(Modifier.fillMaxSize(), state = p.scroll, contentPadding = PaddingValues(vertical = 6.dp)) {
                         if (p.dir != root) item {
-                            Chip("↑  上级目录", true) { go(index, p.dir.parentFile!!) }
+                            Box(Modifier.padding(horizontal = 6.dp, vertical = 3.dp)) { Chip("↑  上级目录", true) { go(index, p.dir.parentFile!!) } }
                         }
                         if (p.loading || rows.isEmpty()) item {
                             Label(when {
@@ -324,10 +380,12 @@ class FilesActivity : ComponentActivity() {
                                             if (selected.isEmpty() || anchor == file) anchor = null
                                         }
                                         entry.folder -> go(index, file)
+                                        isApk(file.name) -> installer.prepare { file.inputStream() }
                                         file.extension.equals("zip", true) -> {
                                             selected = setOf(file)
                                             show("打开 ZIP")
                                         }
+                                        isText(file.name) || file.viewed().media -> viewer = file.viewed()
                                         else -> sendFiles(listOf(file), false)
                                     }
                                 })
@@ -336,7 +394,7 @@ class FilesActivity : ComponentActivity() {
                 }
             }
         }
-        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 5.dp),
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp).horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
             if (chosen.isEmpty()) {
                 Chip("后退", enabled = current.past.isNotEmpty()) {
@@ -356,6 +414,14 @@ class FilesActivity : ComponentActivity() {
             }
         }
         if (busy.isNotEmpty()) Dialog({}) { CardBox { Label("正在$busy…", 16, accent) } }
+        if (failure.isNotEmpty()) Dialog({ failure = "" }) {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                CardBox {
+                    Label(failure, 14, ink, literal = true)
+                    Action("知道了", true) { failure = "" }
+                }
+            }
+        }
         if (menu.isEmpty()) return
         Dialog({ menu = "" }) {
             Column(Modifier.verticalScroll(rememberScrollState())) {
@@ -379,7 +445,7 @@ class FilesActivity : ComponentActivity() {
                                     Chip("移除") { mark(File(path)) }
                                 }
                             }
-                            SheetAction(Lucide.Trash2, "回收站") { show("回收站") }
+                            if (legacy) SheetAction(Lucide.Folder, "找回旧版文件") { show("回收站") }
                         }
                         "回收站" -> {
                             Label("原路径记录保存在本机应用数据里，卸载或清除应用数据前请先还原需要的文件。", 13, sub)
@@ -423,7 +489,7 @@ class FilesActivity : ComponentActivity() {
                                 }
                             }
                             Chip("全选当前列表") { selected = activeRows.map { it.file }.toSet(); menu = "" }
-                            Label("右划选中，再右划另一项连续选择。单击切换单项，长按打开操作菜单。", 13, sub)
+                            Label("左滑选中，再左滑另一项连续选择。单击切换单项，长按打开操作菜单。", 13, sub)
                         }
                         "新建" -> {
                             SheetAction(Lucide.Folder, "新建文件夹") { show("新建文件夹") }
@@ -450,6 +516,13 @@ class FilesActivity : ComponentActivity() {
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 FileAction(Lucide.Info, "属性") { show("属性") }
                                 FileAction(Lucide.File, "压缩 ZIP") { show("压缩 ZIP", first.name + ".zip") }
+                            }
+                            if (allFiles && chosen.size == 1) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    FileAction(Lucide.File, "其他应用") { menu = ""; clear(); sendFiles(chosen, false) }
+                                    if (!first.viewed().media && !isApk(first.name))
+                                        FileAction(Lucide.Pencil, "文本编辑") { menu = ""; clear(); viewer = first.viewed() }
+                                }
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (allFiles) FileAction(Lucide.ArrowRight, "分享") { menu = ""; sendFiles(chosen, true) }
@@ -482,15 +555,21 @@ class FilesActivity : ComponentActivity() {
                             if (chosen.size == 1 && first != null) {
                                 Label(first.path, 14, sub, literal = true)
                                 Label("修改时间  " + date.format(Date(first.lastModified())), 13, sub)
+                                if (menu == "属性") {
+                                    Label("权限  " + (if (first.canRead()) "可读" else "不可读") + " · " +
+                                        (if (first.canWrite()) "可写" else "不可写"), 13, sub)
+                                    val data by produceState("读取中…", first) {
+                                        value = withContext(Dispatchers.IO) {
+                                            if (first.isDirectory) "类型  文件夹" else metadata(first.viewed()).ifBlank { "类型  文件" }
+                                        }
+                                    }
+                                    Label(data, 14, ink, literal = true)
+                                }
                             } else Label("已选 ${chosen.size} 项", 14, sub)
                             Label(stats, 14, ink)
                             if (menu == "删除") {
-                                Chip(if (permanent) "□ 移动到回收站" else "✓ 移动到回收站", !permanent) { permanent = !permanent }
-                                if (permanent) Label("永久删除后无法恢复", 14, Color(0xffff98a3))
-                                Action(if (permanent) "确认永久删除" else "确认删除", !permanent) {
-                                    val erase = permanent
-                                    runOp("删除") { chosen.forEach { if (erase) ops.delete(it) else ops.trash(it) } }
-                                }
+                                Label("将永久删除所选项目及其全部内容，删除后无法恢复。", 14, Color(0xffff98a3))
+                                Action("确认永久删除") { runOp("删除") { ops.deleteAll(chosen) } }
                             }
                         }
                         else -> {
@@ -541,10 +620,10 @@ private fun FileRow(entry: Entry, checked: Boolean, date: String, size: String,
             var dx = 0f
             val minimum = 24.dp.toPx()
             detectHorizontalDragGestures(onDragStart = { dx = 0f }, onDragEnd = {
-                if (dx >= minimum) onSwipe()
+                if (dx <= -minimum) onSwipe()
             }) { change, delta -> change.consume(); dx += delta }
         }.combinedClickable(onClick = tap, onLongClick = hold)
-        .padding(horizontal = 8.dp, vertical = 9.dp),
+        .padding(horizontal = 10.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
         if (checked) Line("✓", mint, 18, Modifier.width(21.dp))
         else ZuiIcon(if (entry.folder) Lucide.Folder else Lucide.File, null, size = 21.dp,

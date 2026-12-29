@@ -162,25 +162,12 @@ class HomeActivity : ComponentActivity() {
                                 }
                             }
                             Label("全部工具", 15, sub, true)
-                            val order = listOf(listOf(0, 2), listOf(1, 3), listOf(6), listOf(4, 5))
+                            val order = listOf(listOf(0, 2), listOf(1, 3), listOf(6, 4), listOf(5, -1))
                             for (row in order) {
                                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                     for (i in row) {
-                                        if (i == 6) {
-                                            Row(Modifier.weight(1f).clip(RoundedCornerShape(22.dp))
-                                                .background(Brush.linearGradient(listOf(hues[i].copy(.15f), panel)))
-                                                .border(1.dp, hues[i].copy(.16f), RoundedCornerShape(22.dp))
-                                                .clickable { startActivity(Intent(this@HomeActivity, FilesActivity::class.java)) }
-                                                .padding(16.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                                horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                                                Glyph(i)
-                                                Column(Modifier.weight(1f)) {
-                                                    Label(tools[i], 17, ink, true)
-                                                    Label(desc[i], 12, sub)
-                                                }
-                                                Label("↗", 20, hues[i])
-                                            }
+                                        if (i == -1) {
+                                            Spacer(Modifier.weight(1f))
                                             continue
                                         }
                                         Column(
@@ -199,6 +186,7 @@ class HomeActivity : ComponentActivity() {
                                                 .clickable {
                                                     when (i) {
                                                         2 -> startActivity(Intent(this@HomeActivity, MainActivity::class.java))
+                                                        6 -> startActivity(Intent(this@HomeActivity, FilesActivity::class.java))
                                                         4 -> support = true
                                                         5 -> about = true
                                                         else -> page = i

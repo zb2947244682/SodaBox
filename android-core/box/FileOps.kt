@@ -2,7 +2,8 @@ package com.jdjy.litebox
 
 import java.io.File
 import java.nio.file.Files
-import java.util.UUID
+import java.io.InputStream
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
@@ -12,6 +13,23 @@ internal fun rangeSelection(items: List<File>, selected: Set<File>, anchor: File
     val b = items.indexOf(end)
     return if (a < 0 || b < 0) selected + end
     else selected + items.subList(minOf(a, b), maxOf(a, b) + 1)
+}
+
+internal fun isApk(name: String) = Regex("""(?i)\.apk(?:\.[0-9]+)*$""").containsMatchIn(name)
+
+internal fun <T> batch(items: List<T>, name: (T) -> String, work: (T) -> Unit) {
+    var failed = 0
+    val reasons = mutableListOf<String>()
+    for (item in items) {
+        try {
+            work(item)
+        } catch (e: Exception) {
+            if (e is java.util.concurrent.CancellationException) throw e
+            failed++
+            if (reasons.size < 8) reasons += name(item) + " · " + (e.message ?: "目录受限或空间不足")
+        }
+    }
+    if (failed > 0) throw IOException("完成 " + (items.size - failed) + " 项，失败 $failed 项\n" + reasons.joinToString("\n"))
 }
 
 internal class FileOps(val root: File, private val records: File) {
@@ -58,8 +76,14 @@ internal class FileOps(val root: File, private val records: File) {
         source(f)
         if (f.isDirectory) {
             check(dest.mkdir()) { "无法创建 ${dest.name}" }
-            children(f).forEach { copyTree(it, File(dest, it.name)) }
-        } else Files.copy(f.toPath(), dest.toPath())
+            val children = f.listFiles() ?: error("无法读取 " + f.path)
+            children.forEach { copyTree(it, File(dest, it.name)) }
+        } else {
+            val size = f.length()
+            check(dest.createNewFile()) { "无法创建 " + dest.name }
+            val copied = f.inputStream().use { input -> dest.outputStream().use { input.copyTo(it, 65536) } }
+            check(size == copied && dest.length() == size) { "文件复制不完整" }
+        }
     }
 
     // Only publish complete files. Never merge with or replace existing user data.
@@ -74,14 +98,62 @@ internal class FileOps(val root: File, private val records: File) {
         }
     }
 
-    fun transfer(files: List<File>, dir: File, cut: Boolean) {
-        val pairs = files.map {
-            source(it)
-            require(!dir.toPath().startsWith(it.toPath())) { "无法放入自身或子目录" }
-            it to target(dir, it.name)
+    fun importFile(dir: File, name: String, open: () -> InputStream) {
+        val dest = target(dir, name)
+        staged(dest) { out ->
+            open().use { input -> out.outputStream().use { input.copyTo(it, 65536) } }
         }
-        pairs.forEach { (f, dest) ->
-            if (cut) move(f, dest) else staged(dest) { copyTree(f, it) }
+    }
+
+    // Compare the published copy before removing any source on a failed native move.
+    private fun verifyCopy(src: File, dest: File, verified: MutableList<File>) {
+        source(src)
+        checkPath(dest)
+        if (src.isDirectory) {
+            val entries = src.listFiles() ?: error("无法读取 " + src.path)
+            check(entries.size == dest.list()?.size) { "目录已变化，已保留源目录" }
+            entries.forEach { verifyCopy(it, File(dest, it.name), verified) }
+        } else {
+            check(dest.isFile && src.length() == dest.length())
+            src.inputStream().buffered().use { a ->
+                dest.inputStream().buffered().use { b ->
+                    val left = ByteArray(65536)
+                    val right = ByteArray(65536)
+                    while (true) {
+                        val n = a.read(left)
+                        if (n < 0) { check(b.read() == -1); break }
+                        check(b.read(right) == n && left.contentEquals(right)) { "副本校验失败，已保留源文件" }
+                    }
+                }
+            }
+        }
+        verified.add(src)
+    }
+
+    fun transfer(files: List<File>, dir: File, cut: Boolean) {
+        checkPath(dir)
+        batch(files, { it.name }) { f ->
+            source(f)
+            require(!dir.toPath().startsWith(f.toPath()) &&
+                !dir.path.startsWith(f.path + File.separator, true) && !dir.path.equals(f.path, true)) {
+                "无法放入自身或子目录"
+            }
+            val dest = target(dir, f.name)
+            if (cut) {
+                try {
+                    move(f, dest)
+                    return@batch
+                } catch (e: IOException) {
+                    if (dest.exists() || !f.exists()) throw e
+                }
+            }
+            staged(dest) { copyTree(f, it) }
+            if (cut) {
+                val verified = mutableListOf<File>()
+                verifyCopy(f, dest, verified)
+                // A newly added child is never part of the deletion list.
+                verified.forEach { Files.delete(it.toPath()) }
+            }
         }
     }
 
@@ -143,20 +215,7 @@ internal class FileOps(val root: File, private val records: File) {
     }
 
     // Restore destinations come only from the app's private index.
-    fun trash(f: File) {
-        source(f)
-        check(bin.canonicalFile == bin && (bin.mkdir() || bin.isDirectory))
-        records.mkdirs()
-        val id = UUID.randomUUID().toString()
-        val record = File(records, id)
-        record.writeText(f.path)
-        try {
-            move(f, File(bin, id))
-        } catch (e: Exception) {
-            record.delete()
-            throw e
-        }
-    }
+    fun hasLegacyTrash() = !records.list().isNullOrEmpty()
 
     fun deleted(): List<Pair<File, File>> = records.listFiles().orEmpty().sortedByDescending { it.lastModified() }
         .filter { File(bin, it.name).exists() }.map { it to File(it.readText()) }
@@ -172,10 +231,14 @@ internal class FileOps(val root: File, private val records: File) {
     }
 
     private fun removeTree(f: File) {
-        if (!Files.isSymbolicLink(f.toPath()) && f.isDirectory)
-            (f.listFiles() ?: error("无法读取目录")).forEach(::removeTree)
-        Files.delete(f.toPath())
+        if (!Files.isSymbolicLink(f.toPath()) && f.isDirectory) {
+            val entries = f.listFiles() ?: error("无法读取目录 " + f.path)
+            batch(entries.toList(), { it.name }, ::removeTree)
+        }
+        if (!f.delete()) Files.deleteIfExists(f.toPath())
     }
+
+    fun deleteAll(files: List<File>) = batch(files, { it.name }, ::delete)
 
     fun delete(f: File) {
         source(f)

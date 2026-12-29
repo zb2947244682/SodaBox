@@ -1,10 +1,11 @@
 <!doctype html>
 <html lang="zh-CN">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <!--
 @md_license@
 @math_license@
+@mermaid_license@
 -->
 <style>
 body{background:#fff;color:#192036;font:16px/1.8 "Segoe UI","Microsoft YaHei UI",sans-serif;margin:0}
@@ -32,6 +33,13 @@ blockquote{margin-left:0;padding-left:1em;border-left:4px solid #8591e8}
 a{color:#4358cf} .dark a{color:#afbbff}
 table{border-collapse:collapse}td,th{border:1px solid #8992a677;padding:.4em .9em}
 math{font-family:"Cambria Math",math;font-size:1.16em}
+.diagram{margin:1em 0;padding:12px;border:1px solid #8992a644;border-radius:10px}
+.diagram-view{overflow:auto;text-align:center}
+.diagram img{display:block;margin:auto;max-width:100%;cursor:zoom-in}
+.diagram img.large{max-width:none;cursor:zoom-out}
+.diagram summary{cursor:pointer;font-size:.86em;color:inherit;opacity:.8}
+#share-copy .diagram details{display:none}
+#share-copy .diagram img{max-width:100%;width:auto}
 </style>
 <article></article>
 <script>@markdown@</script>
@@ -131,14 +139,61 @@ document.addEventListener('click',e=>{
     e.preventDefault();
     if(e.ctrlKey && /^https?:\/\//i.test(link.href)) chrome.webview.postMessage(link.href);
 });
+let revision=0;
+function ready(){
+    document.fonts.ready.then(()=>chrome.webview.postMessage('md-ready'));
+}
+window.drawDiagrams=async function(){
+    const version=revision;
+    const blocks=document.querySelectorAll('article pre > code.language-mermaid');
+    if(!blocks.length) return;
+    try {
+        const engine=window.mermaid;
+        engine.initialize({startOnLoad:false,securityLevel:'strict',suppressErrorRendering:true,
+            theme:document.body.classList.contains('dark')?'dark':'default',
+            fontFamily:'Segoe UI, Microsoft YaHei UI, sans-serif',htmlLabels:false,
+            flowchart:{htmlLabels:false,useMaxWidth:false}});
+        let index=0;
+        for(const code of blocks){
+            if(version!==revision) return;
+            const pre=code.parentElement;
+            try {
+                const {svg}=await engine.render('chart'+version+'_'+(++index),code.textContent);
+                const img=new Image();
+                img.alt='Mermaid 图表 '+index;
+                img.title='点击切换原始大小';
+                img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+                await img.decode();
+                img.onclick=()=>img.classList.toggle('large');
+                const box=document.createElement('figure'), view=document.createElement('div');
+                box.className='diagram';
+                view.className='diagram-view';
+                view.append(img);
+                const details=document.createElement('details'), summary=document.createElement('summary');
+                summary.textContent='查看图表源码';
+                pre.replaceWith(box);
+                details.append(summary,pre);
+                box.append(view,details);
+            } catch {
+                pre.before('图表未能渲染，请检查 Mermaid 语法。');
+            }
+        }
+    } catch { /* Keep the source visible if the renderer cannot initialize. */ }
+    finally { if(version===revision) ready(); }
+};
 chrome.webview.addEventListener('message',e=>{
     document.body.classList.toggle('dark',e.data[0]==='1');
     const article=document.querySelector('article');
     try {
+        ++revision;
         article.innerHTML=md.render(e.data.slice(1));
         window.scrollTo(0,0);
         void article.offsetHeight;
-        document.fonts.ready.then(()=>chrome.webview.postMessage('md-ready'));
+        if(article.querySelector('pre > code.language-mermaid')){
+            if(window.mermaid) window.drawDiagrams();
+            else chrome.webview.postMessage('md-diagrams');
+        }
+        else ready();
     } catch {
         article.textContent='预览失败，请检查 Markdown 或公式格式。';
         chrome.webview.postMessage('md-failed');

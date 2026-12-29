@@ -150,7 +150,12 @@ FetchContent_Declare(note_md SOURCE_SUBDIR unused
 FetchContent_Declare(note_math SOURCE_SUBDIR unused
  URL https://registry.npmjs.org/katex/-/katex-0.16.28.tgz
  URL_HASH SHA256=BD5BA27F5080A92011BFD8B575125432C9CBE7FDDA84CC3305C8323AF22A3AA3)
-FetchContent_MakeAvailable(note_web note_md note_math)
+FetchContent_Declare(note_mermaid SOURCE_SUBDIR unused
+ URL https://registry.npmjs.org/mermaid/-/mermaid-11.17.2.tgz
+ URL_HASH SHA256=6AD2F42C3FC26BBF9E45CBB6D11898972573EA52B33A5F4FF51952899F950FFD)
+FetchContent_MakeAvailable(note_web note_md note_math note_mermaid)
+file(READ "${note_mermaid_SOURCE_DIR}/LICENSE" mermaid_license)
+set(diagrams "${note_mermaid_SOURCE_DIR}/dist/mermaid.min.js")
 foreach(lib md math)
  file(READ "${note_${lib}_SOURCE_DIR}/LICENSE" ${lib}_license)
 endforeach()
@@ -159,7 +164,8 @@ file(READ "${note_math_SOURCE_DIR}/dist/katex.min.js" katex)
 configure_file(src/preview.html preview.html @ONLY)
 set(preview_rc "${CMAKE_CURRENT_BINARY_DIR}/preview.rc")
 file(WRITE "${preview_rc}" "107 RCDATA \"${CMAKE_CURRENT_BINARY_DIR}/preview.html\"\n")
-set_source_files_properties("${preview_rc}" PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/preview.html")
+file(APPEND "${preview_rc}" "207 RCDATA \"${diagrams}\"\n")
+set_source_files_properties("${preview_rc}" PROPERTIES OBJECT_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/preview.html;${diagrams}")
 foreach(app SodaBox window_checks)
  target_sources(${app} PRIVATE "${preview_rc}")
 endforeach()

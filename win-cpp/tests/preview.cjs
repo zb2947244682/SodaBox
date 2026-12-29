@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const page = require('node:fs').readFileSync(process.argv[2], 'utf8');
-const article = {};
+const article = {querySelector:()=>null};
 let render, click, opened, scroll;
 const ctx = vm.createContext({
     window: {scrollTo(x, y) { scroll = [x, y]; }},

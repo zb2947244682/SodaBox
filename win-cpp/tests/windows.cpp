@@ -2679,11 +2679,23 @@ int main(int argc, char** argv) {
             auto quick = std::make_shared<Bytes>();
             auto& host = notes::shareHost;
             host.create(L"test", WS_POPUP, WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE);
-            convert(host.h, L"0# 剪贴板\r\n\r\n**排版测试**",
+            convert(host.h, L"0# 剪贴板\r\n\r\n~~~mermaid\r\nflowchart TD\r\nA[开始] --> B[结束]\r\n~~~",
                     [quick](Bytes data) { *quick = std::move(data); });
             for (int i = 0; i < 160 && quick->empty(); ++i)
                 pump(50);
             verify(!quick->empty() && decode({}, quick.get())->h < wide->h);
+            verify(quickView.diagramsRequested);
+            ComPtr<ICoreWebView2> diagramView;
+            check(quickView.controller->get_CoreWebView2(&diagramView));
+            auto rendered = std::make_shared<bool>(false);
+            check(diagramView->ExecuteScript(L"document.querySelector('.diagram img')?.naturalWidth > 0",
+                Microsoft::WRL::Callback<ICoreWebView2ExecuteScriptCompletedHandler>(
+                    [rendered](HRESULT hr, LPCWSTR value) -> HRESULT {
+                        *rendered = SUCCEEDED(hr) && value && !wcscmp(value, L"true");
+                        return S_OK;
+                    }).Get()));
+            for (int i=0; i<40 && !*rendered; ++i) pump(50);
+            verify(*rendered);
             verify(!IsWindowVisible(host.h) && pad.reading && !pad.dirty && controller);
             cancelConversion();
             verify(exportPreview()->h == wide->h);

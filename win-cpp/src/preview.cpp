@@ -19,7 +19,7 @@ struct Renderer {
     std::shared_ptr<wstring> pending;
     ComPtr<ICoreWebView2Controller> controller;
     RECT bounds{};
-    bool capturing = false;
+    bool capturing = false, diagramsRequested = false;
     Capture completion;
     void finishCapture(unsigned, const Capture&, Bytes = {});
     void capture(Capture);
@@ -132,8 +132,8 @@ void Renderer::fail(unsigned id) {
             previewFailed();
     });
 }
-static wstring page() {
-    auto res = FindResourceW(nullptr, MAKEINTRESOURCE(107), RT_RCDATA);
+static wstring previewResource(int resource) {
+    auto res = FindResourceW(nullptr, MAKEINTRESOURCE(resource), RT_RCDATA);
     need(res != nullptr);
     auto bytes = static_cast<const char*>(LockResource(LoadResource(nullptr, res)));
     int size = int(SizeofResource(nullptr, res));
@@ -146,6 +146,7 @@ static wstring page() {
 }
 void Renderer::load(unsigned id, ICoreWebView2Controller* c, const std::shared_ptr<wstring>& content) {
     controller = c;
+    diagramsRequested = false;
     check(c->put_Bounds(bounds));
     ComPtr<ICoreWebView2> web;
     check(c->get_CoreWebView2(&web));
@@ -180,6 +181,20 @@ void Renderer::load(unsigned id, ICoreWebView2Controller* c, const std::shared_p
                     post([this, id, url = wstring(uri)] {
                         if (id != generation)
                             return;
+                        if (url == L"md-diagrams" && !diagramsRequested && controller) {
+                            // Keep the large offline bundle out of NavigateToString and plain documents.
+                            diagramsRequested = true;
+                            ComPtr<ICoreWebView2> view;
+                            try {
+                                check(controller->get_CoreWebView2(&view));
+                                auto script = previewResource(207) + L"\n;window.drawDiagrams();void 0;";
+                                check(view->ExecuteScript(script.c_str(), nullptr));
+                            } catch (...) {
+                                if (view) view->ExecuteScript(L"window.drawDiagrams()", nullptr);
+                                else fail(id);
+                            }
+                            return;
+                        }
                         if (completion) {
                             if (url == L"md-ready" && !capturing) {
                                 try {
@@ -215,7 +230,7 @@ void Renderer::load(unsigned id, ICoreWebView2Controller* c, const std::shared_p
             })
             .Get(),
         &token));
-    check(web->NavigateToString(page().c_str()));
+    check(web->NavigateToString(previewResource(107).c_str()));
     check(c->put_IsVisible(TRUE));
 }
 void Renderer::show(HWND h, wstring text, Capture callback) {

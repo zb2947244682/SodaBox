@@ -43,7 +43,7 @@ function consoleIcon(id){
     if(['GBA','PSP'].includes(id)) shape+='<path fill="#18393a" d="M8 5h8v7H8z"/><path stroke="#b7f4df" d="M9 6h5"/>';
     if(id==='NDS')shape+='<path fill="'+color+'" d="M4 1h16v7H4zM4 8h16v7H4z"/><path fill="#18393a" d="M8 2h8v5H8zm0 7h8v5H8z"/>';
     if(['PSX','SFC','PS3','PS2','NES'].includes(id))shape+='<path d="M9 8h5m-5 2h5"/><path fill="#ff7060" d="M17 9h2v2h-2zm3-3h2v2h-2z"/>';
-    if(!id)shape='<path fill="none" d="M4 2h9v9H4zM13 11h2v2h2v2h2" stroke-width="2"/>';
+    if(!id)shape='<path stroke="currentColor" fill="none" d="M4 2h9v9H4zM13 11h2v2h2v2h2" stroke-width="2"/>';
     return '<svg viewBox="0 0 24 16" fill="none" stroke="#18393a" shape-rendering="crispEdges">'+shape+'</svg>';
 }
 const button=(cmd,text,cls='',title='')=>'<button data-do="'+esc(cmd)+'" class="'+cls+'" title="'+esc(title)+'">'+text+'</button>';

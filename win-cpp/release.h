@@ -1,4 +1,4 @@
-// source: c989da1cc61c03aa83f65823db5c0aaffdf0db9ce0b3cfe5dda06cf616a242ea
-#define LITEBOX_VERSION 1,0,151,0
-#define LITEBOX_VERSION_TEXT "1.0.151"
+// source: fa1a41fea9c66dce73c5fdfcc7bd4c1aa67329a6a0750db376b2059e2de52427
+#define LITEBOX_VERSION 1,0,152,0
+#define LITEBOX_VERSION_TEXT "1.0.152"
 #define LITEBOX_MADE_ON "2026-12-29"

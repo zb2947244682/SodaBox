@@ -82,7 +82,7 @@ class NdsPlayer : ComponentActivity() {
                         }
                     }
                 }
-                DsGame(session, defaultZoom = -1, skin = skin, television = television) { areas -> ScreenOverlay(profile, areas) }
+                DsGame(session, skin = skin, television = television) { areas -> ScreenOverlay(profile, areas) }
             }
             LaunchedEffect(session) {
                 try {

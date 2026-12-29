@@ -197,8 +197,8 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
     var autoHide by remember { mutableStateOf(prefs.getBoolean("autoHideGameKeys", false)) }
     val hideKeys = deckOptions.hideAll
     var landscapeZoom by remember { mutableIntStateOf(prefs.getInt("landscapeZoom",0)) }
-    var portraitZoom by remember { mutableIntStateOf(prefs.getInt("portraitZoom", -1)) }
-    var fit by remember { mutableStateOf(prefs.getBoolean("fit", true)) }
+    var portraitZoom by remember { mutableIntStateOf(prefs.getInt("portraitZoom", 0)) }
+    var fit by remember { mutableStateOf(prefs.getBoolean("fit", false)) }
     var portrait by remember { mutableStateOf(prefs.getBoolean("portrait", true)) }
     var flat by remember { mutableStateOf(prefs.getBoolean("flatKeys", false)) }
     var stretch by remember { mutableStateOf(prefs.getBoolean("stretch", false)) }
@@ -1588,12 +1588,12 @@ internal fun WatchConsole(frame: Bitmap?, ended: Boolean, mode: String, reason: 
     val ctx = androidx.compose.ui.platform.LocalContext.current
     val prefs = remember { ctx.getSharedPreferences("library", 0) }
     val portrait = remember { prefs.getBoolean("portrait", true) }
-    val fit = remember { prefs.getBoolean("fit", true) }
+    val fit = remember { prefs.getBoolean("fit", false) }
     val stretch = remember { prefs.getBoolean("stretch", false) }
     val flat = remember { prefs.getBoolean("flatKeys", false) }
     GameViewport(if (androidx.compose.ui.platform.LocalConfiguration.current.smallestScreenWidthDp >= 600) null else portrait)
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val zoom = if (maxHeight > maxWidth) prefs.getInt("portraitZoom", -1) else prefs.getInt("landscapeZoom", 0)
+        val zoom = if (maxHeight > maxWidth) prefs.getInt("portraitZoom", 0) else prefs.getInt("landscapeZoom", 0)
         val placement = rememberScreenPlacement("gba", maxHeight > maxWidth)
         ConsoleShell()
         GameDisplay(fit, stretch = stretch, zoom = zoom, placement = placement) { frame }

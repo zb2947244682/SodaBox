@@ -144,6 +144,17 @@ int main(int argc, char**) {
             pack::read(file, out, progress);
             need(fs::file_size(out / (newer ? L"test.bin" : L"test.txt")) == items.front().size);
         }
+        const auto dirName = path / L"素材.v2";
+        const pack::Item fileItem{dirName / L"图片.png", 0, false};
+        const pack::Item folderItem{dirName / L"子目录.1", 0, true};
+        need(pack::defaultArchivePath({}, L".zip").empty());
+        need(pack::defaultArchivePath({fileItem}, L".zip") == dirName / L"图片.zip");
+        need(pack::defaultArchivePath({folderItem}, L".7z") == dirName / L"子目录.1.7z");
+        for (wstring ext : {L".zip", L".7z", L".iso"}) {
+            auto expected = dirName / (L"素材.v2" + ext);
+            need(pack::defaultArchivePath({fileItem, folderItem}, ext) == expected);
+            need(pack::defaultArchivePath({folderItem, fileItem}, ext) == expected);
+        }
         auto source = path / L"中文 空格";
         fs::create_directories(source / L"空目录");
         std::ofstream(source / L"数据.txt") << std::string(524288, 'X');

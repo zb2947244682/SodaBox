@@ -6,6 +6,16 @@ struct Item {
     uint64_t size;
     bool folder;
 };
+inline fs::path defaultArchivePath(const vector<Item>& items, const wstring& ext) {
+    if (items.empty())
+        return {};
+    const auto& first = items.front();
+    auto dir = first.name.parent_path();
+    auto name = items.size() > 1 ? dir.filename() : fs::path{};
+    if (name.empty() || name == L"." || name == L"..")
+        name = first.folder ? first.name.filename() : first.name.stem();
+    return dir / (name.wstring() + ext);
+}
 using Progress = std::function<void(uint64_t, uint64_t)>;
 // Drag-and-drop and game imports address entries by their exact archive path.
 enum class Layout { Preserve, AvoidDuplicateRoot };

@@ -59,6 +59,7 @@ struct PackWindow final : ToolWindow {
     bool busy = false;
     wstring ext = L".zip";
     fs::path source, output;
+    bool customOutput = false;
     float fraction = -1;
     fs::file_time_type stamp{};
     vector<Item> items;
@@ -129,6 +130,7 @@ struct PackWindow final : ToolWindow {
         source.clear();
         stamp = {};
         output.clear();
+        customOutput = false;
         fraction = -1;
         status.clear();
         ext = L".zip";
@@ -148,8 +150,8 @@ struct PackWindow final : ToolWindow {
         if (std::any_of(items.begin(), items.end(), [&](auto& e) { return e.name == p; }))
             return;
         items.push_back({p, isDir ? 0 : fs::file_size(p), isDir});
-        if (output.empty())
-            output = p.parent_path() / ((isDir ? p.filename() : p.stem()).wstring() + ext);
+        if (!customOutput && items.size() <= 2)
+            output = defaultArchivePath(items, ext);
         first = std::max(0, int(items.size()) - 7);
     }
     void start(bool listing = false, wstring password = {}, int drag = -1) {
@@ -336,7 +338,9 @@ struct PackWindow final : ToolWindow {
                 checked.clear();
                 first = 0;
                 if (items.empty())
-                    output.clear();
+                    customOutput = false;
+                if (!customOutput)
+                    output = defaultArchivePath(items, ext);
             }
         }
         if (id == 6 || id == 7 || id == 14) {
@@ -351,8 +355,10 @@ struct PackWindow final : ToolWindow {
                     output = p / output.filename();
             } else {
                 auto p = save(h, output);
-                if (!p.empty())
+                if (!p.empty()) {
                     output = p.replace_extension(ext);
+                    customOutput = true;
+                }
             }
         }
         if (id == 10) {

@@ -1,7 +1,7 @@
 #include "tools.h"
 #include "core_package.hpp"
 #include "retro_video.hpp"
-#include "pixel_frame.hpp"
+#include "orbit_frame.hpp"
 #include "game_input.hpp"
 #include <Xinput.h>
 #include <chrono>
@@ -184,8 +184,8 @@ struct Player final : ToolWindow {
     }
     void drop() override { image.Reset(); }
     void paint(Canvas& g) override {
-        pixels::sky(g, box(0, 0, w, v), dpi, isDark());
-        float top = immersive ? 0 : 58;
+        orbit::sky(g, box(0, 0, w, v), dpi, isDark());
+        float top = immersive ? 0 : 76;
         if (!immersive) {
             header(g, Icon::Grid, title.c_str(), 8);
             const wstring names[] = {paused ? L"继续" : L"暂停",
@@ -195,6 +195,7 @@ struct Player final : ToolWindow {
                                      L"快存",
                                      L"快读",
                                      L"沉浸 F11"};
+            g.text(arcade::slotHint,box(0,v-76,w,26),pal.accent,14,true,true);
             float width = std::min(104.f, (w - 32) / 7);
             for (int i = 0; i < 7; i++)
                 button(g, i + 1, box((w - width * 7) / 2 + i * width, v - 48, width - 5, 39), 0, false,
@@ -241,6 +242,7 @@ struct Player final : ToolWindow {
         }
     }
     int pending{};
+    unsigned pendingSlot{};
     void action(int id) override {
         if (id == 1)
             paused = !paused;
@@ -251,7 +253,7 @@ struct Player final : ToolWindow {
         else if (id == 4)
             slot = slot % 10 + 1;
         else if (id == 5 || id == 6)
-            pending = id;
+            pending = id, pendingSlot = slot;
         else if (id == 7)
             fullscreen();
         else if (id == 8)
@@ -262,6 +264,13 @@ struct Player final : ToolWindow {
     }
     LRESULT event(UINT m, WPARAM a, LPARAM b) override {
         if (m == WM_KEYDOWN && !(b & (1 << 30))) {
+            if (int cmd = arcade::slotCommand(UINT(a))) {
+                if (!pending) {
+                    slot = abs(cmd);
+                    action(cmd > 0 ? 5 : 6);
+                }
+                return 0;
+            }
             if (a == VK_F11 || (immersive && a == VK_ESCAPE))
                 action(7);
             if (a == VK_F6)
@@ -402,22 +411,23 @@ struct Player final : ToolWindow {
             if (quit)
                 break;
             if (pending) {
+                const auto target = pendingSlot;
                 try {
                     auto n = serialize_size();
                     need(n && n <= modules::limit);
-                    fs::path file = base.wstring() + L".slot" + to_wstring(slot);
+                    fs::path file = base.wstring() + L".slot" + to_wstring(target);
                     if (pending == 5) {
                         Bytes data(n);
                         need(serialize(data.data(), n));
                         write(file, data.data(), n);
-                        status = L"已保存到槽 " + to_wstring(slot);
+                        status = L"已保存到槽 " + to_wstring(target);
                     } else {
                         auto data = modules::read(file);
                         need(unserialize(data.data(), data.size()));
-                        status = L"已读取槽 " + to_wstring(slot);
+                        status = L"已读取槽 " + to_wstring(target);
                     }
                 } catch (...) {
-                    status = L"槽位为空或核心不支持";
+                    status = L"槽 " + to_wstring(target) + (pending == 5 ? L" 保存失败" : L" 为空或读取失败");
                 }
                 pending = 0;
                 until = GetTickCount64() + 1800;

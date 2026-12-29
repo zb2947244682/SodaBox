@@ -99,12 +99,10 @@ ID2D1Brush* Canvas::color(UINT c, float a) {
     return brush.Get();
 }
 void Canvas::fill(R r, UINT c, float rad, float a) {
-    if (isArcadeApp()) t->FillRectangle(r, color(c, a));
-    else t->FillRoundedRectangle(RoundedRect(r, rad, rad), color(c, a));
+    t->FillRoundedRectangle(RoundedRect(r, rad, rad), color(c, a));
 }
 void Canvas::stroke(R r, UINT c, float rad, float thick) {
-    if (isArcadeApp()) t->DrawRectangle(r, color(c), thick);
-    else t->DrawRoundedRectangle(RoundedRect(r, rad, rad), color(c), thick);
+    t->DrawRoundedRectangle(RoundedRect(r, rad, rad), color(c), thick);
 }
 void Canvas::line(P a, P b, UINT c, float thick) {
     t->DrawLine(a, b, color(c), thick);
@@ -366,12 +364,12 @@ void Window::button(Canvas& g, int id, R r, UINT code, bool sel, const wstring& 
     if (isArcadeApp() && !label.empty() && height(r)>=28) {
         const bool active=primary || sel;
         const UINT border=pal.line;
-        fg=active ? 0x18393a : pal.ink;
+        fg=active ? 0x302957 : pal.ink;
         if(down==id) r.top+=2;
-        g.fill(r,border,2);
+        g.fill(r,border,12);
         g.fill({r.left+1.5f,r.top+1.5f,r.right-1.5f,r.bottom-(down==id?1.5f:3.5f)},
-               active ? (isDark()?pal.accent:pal.soft) : over?pal.hover:pal.panel,1);
-        if(over) g.stroke(r,pal.accent,2,1.5f);
+               active ? (isDark()?pal.accent:pal.soft) : over?pal.hover:pal.panel,11);
+        if(over) g.stroke(r,pal.accent,12,1.5f);
     } else if (primary || over || sel)
         g.fill(r, primary ? (over ? 0x505bd9 : 0x5965e8) : sel ? pal.soft : pal.hover, 8);
     if (sel && over && !primary)

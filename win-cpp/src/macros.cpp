@@ -1,4 +1,5 @@
 #include "game_panel.hpp"
+#include "gba.h"
 #include <fstream>
 #include <format>
 namespace cheats {
@@ -104,7 +105,7 @@ wstring Channel::status() const {
         return L"● 宏录制中 · Ctrl+M 结束";
     if (v == -2)
         return L"宏录制完成 · Ctrl+M 保存";
-    return v ? std::format(L"宏播放中 · Ctrl+{} 停止", keys[v - 1]) : L"";
+    return v ? std::format(L"宏播放中 · Ctrl+{}{} 停止", gba::standalone && v<=9 ? L"Shift+" : L"", keys[v - 1]) : L"";
 }
 bool Channel::shortcut(UINT key, HANDLE signal) {
     int index = key == '0'                 ? 9
@@ -162,7 +163,7 @@ struct MacroPanel final : GamePanel {
         button(g, 210, box(x + 90, 228, 92, 36), 0, !loop, L"单次");
         button(g, 211, box(x + 188, 228, 92, 36), 0, loop, L"循环");
         if (!draft) {
-            g.text(std::format(L"快捷键   Ctrl + {}     再按一次停止", keys[current]), box(x, 276, len, 36),
+            g.text(std::format(L"快捷键   Ctrl + {}{}     再按一次停止", gba::standalone && current<9 ? L"Shift + " : L"", keys[current]), box(x, 276, len, 36),
                    pal.sub, 13);
             button(g, 207, box(x, v - 114, 40, 38), Icon::Trash);
             button(g, 204, box(w - 273, v - 114, 104, 38), Icon::Launch, true,

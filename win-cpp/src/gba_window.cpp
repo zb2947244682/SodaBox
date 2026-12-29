@@ -1,7 +1,7 @@
 #include "gba_audio.hpp"
 #include <wincodec.h>
 #include "gba.h"
-#include "../arcade/pixel_frame.hpp"
+#include "../arcade/orbit_frame.hpp"
 #include "../arcade/game_input.hpp"
 #include "cheats.h"
 #include "gamepad.h"
@@ -557,7 +557,7 @@ Layout layout(R viewport, float dpi, bool shell) {
         float sx = std::min(cx / 893.f, (w - cx) / 1030.f);
         float sy = cy / 533.f;
         if (standalone) {
-            // The pixel shell has equal grips and a centered LCD. Keep the integer pixel origin.
+            // The handheld shell has equal grips and a centered LCD. Keep the integer pixel origin.
             body = box((x - 515 * sx) / dpi, (y - (818 * sy - cy) / 2) / dpi,
                        (cx + 1030 * sx) / dpi, 818 * sy / dpi);
         } else {
@@ -1312,7 +1312,7 @@ struct Player final : ToolWindow {
             int selected = popupMenu(
                 h,
                 {{12, L"显示滤镜 · " + wstring(filters[int(config.filter)]), Icon::Palette, L"F3"},
-                 {13, L"像素掌机", Icon::Monitor, L"F2", config.shell}},
+                 {13, standalone ? L"星轨掌机" : L"像素掌机", Icon::Monitor, L"F2", config.shell}},
                 L"画面设置");
             if (selected)
                 action(selected);
@@ -1420,7 +1420,7 @@ struct Player final : ToolWindow {
                     shellImage.reset();
                     shellTexture.Reset();
                 }
-                notice(config.shell ? L"像素掌机  ·  F2 切换" : L"纯画面  ·  F2 切换");
+                notice(config.shell ? (standalone ? L"星轨掌机  ·  F2 切换" : L"像素掌机  ·  F2 切换") : L"纯画面  ·  F2 切换");
                 break;
             }
             case 8: {
@@ -1435,7 +1435,7 @@ struct Player final : ToolWindow {
                     options.push_back({n, L"槽位 " + to_wstring(n), Icon::Save,
                                        fs::exists(path) ? L"有存档" : L"空", slot == n});
                 }
-                int choice = popupMenu(h, options, L"即时存档 · 再次保存覆盖当前槽位");
+                int choice = popupMenu(h, options, standalone ? L"Shift+1–9 覆盖存档 · Ctrl+1–9 读档" : L"即时存档 · 再次保存覆盖当前槽位");
                 if (choice == saveNow || choice == loadNow)
                     request(choice == saveNow ? Op::Snapshot : Op::Restore);
                 else if (choice > 0 && choice <= slots)
@@ -1672,6 +1672,15 @@ struct Player final : ToolWindow {
             sync(m == WM_KILLFOCUS || (m == WM_ACTIVATE && LOWORD(a) == WA_INACTIVE));
             return value;
         }
+        if (standalone && m == WM_KEYDOWN && !room && frame && session) {
+            if (int cmd = arcade::slotCommand(UINT(a))) {
+                if (!(b & (1LL << 30)) && !modal && !busy) {
+                    slot = abs(cmd);
+                    action(cmd > 0 ? 7 : 9);
+                }
+                return 0;
+            }
+        }
         if (m == WM_KEYDOWN || m == WM_KEYUP || m == WM_SYSKEYUP) {
             int binding = config.index(UINT(a));
             if (binding == turboA || binding == turboB) {
@@ -1815,7 +1824,7 @@ struct Player final : ToolWindow {
         case 7:
             return L"保存并覆盖当前槽位 · Shift+F6";
         case 8:
-            return L"存档 Shift+F6 · 读档 F6 · 选择槽位";
+            return standalone ? arcade::slotHint : L"存档 Shift+F6 · 读档 F6 · 选择槽位";
         case 9:
             return L"读取当前槽位 · F6";
         case 10:
@@ -1921,10 +1930,10 @@ struct Player final : ToolWindow {
         ink.area = dest;
         const Scene scene{viewport, dest, dpi};
         if (standalone && display.shell) {
-            pixels::sky(g, viewport, dpi, isDark());
+            orbit::sky(g, viewport, dpi, isDark());
             std::array<R,10> keys;
             for(int i=0;i<10;++i) keys[i]=display.control(i);
-            pixels::handheld(g, display.body, dest, keys, pal, dpi,
+            orbit::handheld(g, display.body, dest, keys, shellTexture,
                 session ? session->keys.load() | session->rapid.load() : 0, hot);
         } else if (full && display.shell)
             drawScene(g, scene);
@@ -2059,7 +2068,7 @@ struct Player final : ToolWindow {
             auto macroStatus = session && !room ? session->codes.status() : wstring{};
             if (!status.empty() || !macroStatus.empty() || (!frame && !room) || paused) {
                 auto text =
-                    status.empty() ? L"Esc 退出     Shift+F6 存档     F6 读档     Shift+~ 复位" : status;
+                    status.empty() ? (standalone && !room ? arcade::slotHint : L"Esc 退出     Shift+F6 存档     F6 读档     Shift+~ 复位") : status;
                 if (status.empty() && !macroStatus.empty())
                     text = macroStatus;
                 float span = std::min(w - 20, 48.f + float(text.size()) * 15.f);
@@ -2081,7 +2090,7 @@ struct Player final : ToolWindow {
             button(g, 28, box(w - 270, v - 90, 132, 39), Icon::Monitor, false, L"联机与直播");
             button(g, 11, box(w - 130, v - 90, 112, 39), Icon::Refresh, false, L"复位");
         } else {
-            g.text(speedHint + L"     Shift+F6 存档     F6 读档     F11 全屏     Pause 暂停",
+            g.text(speedHint + (standalone ? L"     Shift+1–9 存档     Ctrl+1–9 读档     F11 全屏" : L"     Shift+F6 存档     F6 读档     F11 全屏     Pause 暂停"),
                    box(20, v - 90, w - 40, 38), pal.sub, 14, false, true);
         }
         wstring line = to_wstring(display.zoom) + L"× 像素     ";
@@ -2099,7 +2108,7 @@ struct Player final : ToolWindow {
         }
         if (session && !room && frame) {
             auto info = session->codes.status();
-            if (!info.empty())
+            if (!info.empty() && status.empty())
                 line = info;
         }
         float left = frame ? 264.f : 22.f;
@@ -2114,6 +2123,12 @@ struct Player final : ToolWindow {
         if (!room && !standalone)
             button(g, 27, box(w - 150, v - 45, 132, 34), runInBackground ? Icon::Check : 0, runInBackground,
                    runInBackground ? L"后台运行 · 开" : L"后台运行 · 关");
+        if (standalone && frame && !room) {
+            const float span = linkX-left-8;
+            g.text(arcade::slotHint, box(left,v-48,span,20),pal.accent,13,true,true);
+            g.text(line,box(left,v-28,span,20),error && !status.empty() ? 0xe05454 : pal.sub,12,false,true);
+            return;
+        }
         g.text(line, box(left, v - 47, linkX - left - 8, 36), error && !status.empty() ? 0xe05454 : pal.sub,
                13, false, true);
     }

@@ -47,7 +47,7 @@ add_test(NAME arcade_library COMMAND arcade_checks)
 set_tests_properties(arcade_library PROPERTIES TIMEOUT 30)
 
 target_compile_definitions(RapidGBA PRIVATE SODA_ARCADE)
-set_property(SOURCE src/gba_window.cpp APPEND PROPERTY OBJECT_DEPENDS "${ui}/pixel_frame.hpp")
+set_property(SOURCE src/gba_window.cpp APPEND PROPERTY OBJECT_DEPENDS "${ui}/orbit_frame.hpp")
 
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${ui}/release-key.txt")
 file(READ "${ui}/release-key.txt" key)

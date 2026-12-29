@@ -12,6 +12,16 @@ int wmain(int argc, wchar_t** argv) {
             fs::remove_all(dir, ec);
         }};
         need(defaultRoot(0x0c) == L"D:\\EGAME" && defaultRoot(0x04) == L"C:\\EGAME");
+        for (int n=1; n<=9; ++n) {
+            for (UINT key : {UINT('0'+n), UINT(VK_NUMPAD0+n)}) {
+                need(arcade::slotCommand(key,true,false,false)==n);
+                need(arcade::slotCommand(key,false,true,false)==-n);
+                need(!arcade::slotCommand(key,true,true,false));
+                need(!arcade::slotCommand(key,false,false,false));
+                need(!arcade::slotCommand(key,true,false,true));
+            }
+        }
+        need(!arcade::slotCommand('0',true,false,false));
         Shelf shelf(dir);
         shelf.setRoot(dir / "EGAME");
         auto file = shelf.root / "GBA" / L"测试 ROM.gba";

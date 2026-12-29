@@ -10,28 +10,28 @@ import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.*
 
 // Keep the static moulding in its own display list, independent of the emulator texture.
 @Composable
 internal fun HandheldCase(style: ResolvedTheme, screen: Rect, hinge: Float? = null,
                           touch: Rect? = null, joined: Boolean = false, badge: String = "SODA   ADVANCE") {
+    val decal=orbitPrint()
     Canvas(Modifier.fillMaxSize().graphicsLayer {}) {
-        drawCase(style, screen, hinge, touch, joined, badge)
+        drawCase(style, screen, hinge, touch, joined, badge, decal)
     }
 }
 
 internal fun DrawScope.drawCase(s: ResolvedTheme, screen: Rect, hinge: Float?,
-                                 touch: Rect?, joined: Boolean, badge: String = "SODA   ADVANCE") {
+                                 touch: Rect?, joined: Boolean, badge: String = "SODA   ADVANCE", decal:ImageBitmap?=null) {
     val w = size.width
     val h = size.height
     if (w <= 0 || h <= 0) return
     val u = minOf(w, h, 640.dp.toPx()) / 100f
-    val pixel = s.pixel
     val dark = lerp(s.frame, Color.Black, .48f)
     val light = lerp(s.shell, Color.White, if (s.dark) .34f else .72f)
     val shade = lerp(s.shell, dark, .49f)
-    val rim = if (pixel) .56f*u else .28f*u
+    val rim = .28f*u
     val ds = touch != null
     val landscape = !ds && h <= w
     val split = hinge?.takeIf { it in 4*u..h-4*u }
@@ -56,20 +56,19 @@ internal fun DrawScope.drawCase(s: ResolvedTheme, screen: Rect, hinge: Float?,
         drawCircle(dark, 1.04f*u, at)
         drawCircle(color, .68f*u, at)
         drawCircle(Color.White.copy(.85f), .24f*u, at-Offset(.18f*u,.18f*u))
-        if (!pixel) drawCircle(Brush.radialGradient(listOf(color.copy(.4f),Color.Transparent),at,2.4f*u),2.4f*u,at)
+        drawCircle(Brush.radialGradient(listOf(color.copy(.4f),Color.Transparent),at,2.4f*u),2.4f*u,at)
     }
     fun speaker(x: Float, y: Float, columns: Int, rows: Int, pitch: Float) {
         for (i in 0 until columns) for (j in 0 until rows) {
             val p = Offset(x+(i-(columns-1)*.5f)*pitch, y+(j-(rows-1)*.5f)*pitch)
             val radius = pitch*.255f
             drawCircle(light.copy(.8f),radius,p+Offset(0f,radius*.65f))
-            if (pixel) drawRect(dark,p-Offset(radius,radius),Size(radius*2,radius*2))
-            else drawCircle(dark,radius,p)
+            drawCircle(dark,radius,p)
         }
     }
     fun stamp(text: String, x: Float, y: Float, height: Float) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            typeface = Typeface.create(if (pixel) "monospace" else "sans-serif", Typeface.BOLD_ITALIC)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD_ITALIC)
             textSize = height
             letterSpacing = .1f
             textAlign = Paint.Align.CENTER
@@ -78,26 +77,45 @@ internal fun DrawScope.drawCase(s: ResolvedTheme, screen: Rect, hinge: Float?,
         drawContext.canvas.nativeCanvas.drawText(text,x,y-(paint.ascent()+paint.descent())/2,paint)
     }
 
-    // Chamfered caps and mould line. The alloy carries a fine directional grain.
+    // Chamfered caps and mould line. The star print is clipped to each half of the case.
     drawRect(dark)
     fun plate(y: Float, bottom: Float) {
         val r = Rect(.55f*u,y+.6f*u,w-.55f*u,bottom-.65f*u)
-        val radius = minOf(r.height*.21f, if (landscape) 12*u else if (pixel) 3*u else 5*u)
+        val radius = minOf(r.height*.21f, if (landscape) 12*u else 5*u)
         val face = r.deflate(1.15f*u)
         round(r.left,r.top,r.width,r.height,radius,shade)
         bevel(r,radius,light.copy(.58f))
-        if (pixel) round(face.left,face.top,face.width,face.height,radius*.8f,s.shell)
-        else {
-            val material = Brush.linearGradient(listOf(shade, light, s.shell, lerp(s.shell,light,.32f),shade),
-                face.topLeft,face.bottomRight)
-            drawRoundRect(material,face.topLeft,face.size,CornerRadius(radius*.8f))
-            val mask = Path().apply { addRoundRect(RoundRect(face,CornerRadius(radius*.8f))) }
-            clipPath(mask) {
-                var row = face.top
-                while (row < face.bottom) {
-                    drawLine(Color.White.copy(.055f),Offset(face.left,row),Offset(face.right,row),1f)
-                    row += 1.4f.dp.toPx()
+        val material = Brush.linearGradient(listOf(lerp(s.shell,s.turbo,.24f),s.shell,
+            lerp(s.shell,s.trim,.5f),lerp(s.shell,s.face,if(s.dark) .26f else .62f)),face.topLeft,face.bottomRight)
+        drawRoundRect(material,face.topLeft,face.size,CornerRadius(radius*.8f))
+        val mask=Path().apply { addRoundRect(RoundRect(face,CornerRadius(radius*.8f))) }
+        clipPath(mask) {
+            rotate(-22f,face.center) {
+                for(i in 0..2) drawOval(if(i==1) s.key.copy(.45f) else Color.White.copy(.42f),
+                    Offset(-w*.29f,face.top+face.height*.21f+i*2.8f*u),
+                    Size(w*1.58f,face.height*.55f),style=Stroke(if(i==1) 2*u else .4f*u))
+            }
+            for(i in 1..58) {
+                val point=Offset(w*((i*37)%101)/101f,face.top+face.height*((i*67)%103)/103f)
+                if(i%3==0) spark(point,(1+i%5*.54f)*u,if(i%2==0) Color.White.copy(.84f) else s.face.copy(.72f))
+                else drawCircle(Color.White.copy(.46f),.42f*u,point)
+            }
+            // Print on an exposed grip or below the hinge, behind all controls.
+            val right=w-maxOf(screen.right,touch?.right ?: 0f)
+            val grip=h<=w && right>14*u
+            val lower=split!=null && face.top>split && h>w
+            if(decal!=null && (grip || lower)) {
+                val side=if(grip) minOf(right*.68f,23*u) else minOf(w*.23f,face.height*.28f)
+                val x=if(grip) w-right*.58f else w*.50f
+                val cy=when {
+                    !grip -> face.top+side*.66f
+                    ds && screen.center.y>h*.3f -> screen.center.y-7*u-side/2
+                    ds -> screen.center.y+7*u+side/2
+                    else -> h*.34f
                 }
+                val n=side.toInt().coerceAtLeast(1)
+                if(cy-side/2>face.top && cy+side/2<face.bottom) drawImage(decal,dstOffset=IntOffset((x-side/2).toInt(),(cy-side/2).toInt()),
+                    dstSize=IntSize(n,n),alpha=if(s.dark) .78f else 1f,filterQuality=FilterQuality.Medium)
             }
         }
         bevel(face,radius*.8f,light.copy(.78f))
@@ -109,15 +127,11 @@ internal fun DrawScope.drawCase(s: ResolvedTheme, screen: Rect, hinge: Float?,
         plate(split,h)
         val rad = minOf(if (ds) 1.52f*u else 2.9f*u,split*.2f,(h-split)*.2f)
         round(0f,split-rad,w,rad*2,0f,dark)
-        val metal = Brush.verticalGradient(listOf(shade,light,s.shell,shade,dark),split-rad,split+rad)
+        val hingePaint = Brush.verticalGradient(listOf(shade,light,s.shell,shade,dark),split-rad,split+rad)
         fun barrel(start: Float, end: Float) {
             val x = start*w+.32f*u
             val len = (end-start)*w-.64f*u
-            if (pixel) {
-                round(x,split-rad,len,2*rad,0f,shade)
-                round(x,split-rad,len,1.33f*rad,0f,s.shell)
-                round(x,split-rad,len,.32f*rad,0f,light)
-            } else drawRoundRect(metal,Offset(x,split-rad),Size(len,2*rad),CornerRadius(.5f*u))
+            drawRoundRect(hingePaint,Offset(x,split-rad),Size(len,2*rad),CornerRadius(.5f*u))
             for (at in listOf(x+1.25f*u,x+len-1.25f*u))
                 drawLine(dark.copy(.5f),Offset(at,split-rad),Offset(at,split+rad),rim)
         }
@@ -133,7 +147,7 @@ internal fun DrawScope.drawCase(s: ResolvedTheme, screen: Rect, hinge: Float?,
         val extra = if (caption == null) 0f else minOf(4.35f*u, ((split ?: h)-rect.bottom-6.1f*u).coerceAtLeast(0f))
         val d = if (ds) 1.85f*u else 3.15f*u
         val surround = Rect(rect.left-d,rect.top-d,rect.right+d,rect.bottom+d+extra)
-        val radius = if (pixel) d*.45f else d*1.18f
+        val radius = d*1.18f
         bevel(surround.inflate(.42f*u),radius,light.copy(.68f),.72f*u)
         drawRoundRect(dark,surround.topLeft,surround.size,CornerRadius(radius))
         bevel(surround,radius,shade)
@@ -218,10 +232,7 @@ internal fun Modifier.keyWell(style: ResolvedTheme, mask: Int, enabled: Boolean)
         val dish = Brush.verticalGradient(listOf(shade,style.shell),size.height*.5f-r,size.height*.5f+r)
         onDrawBehind {
             drawCircle(lip,r+edge,center+Offset(0f,edge))
-            if (style.pixel) {
-                drawCircle(shade,r)
-                drawCircle(lerp(style.shell,shade,.34f),r-edge)
-            } else drawCircle(dish,r)
+            drawCircle(dish,r)
         }
     }
 }

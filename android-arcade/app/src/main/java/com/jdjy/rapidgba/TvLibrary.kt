@@ -44,7 +44,7 @@ internal fun TvButton(title: String, first: Boolean = false, manage: (() -> Unit
         .focusDetail(palette,active)
         .then(if (manage == null) Modifier.clickable(onClick = click)
             else Modifier.combinedClickable(onClick = click, onLongClick = manage))
-        .heightIn(min = 46.dp).padding(start=12.dp,top=10.dp,end=if(palette.pixel)12.dp else 26.dp,bottom=10.dp), contentAlignment = Alignment.CenterStart) {
+        .heightIn(min = 46.dp).padding(start=12.dp,top=10.dp,end=26.dp,bottom=10.dp), contentAlignment = Alignment.CenterStart) {
         val tint = if (active) palette.onPrimary else ink
         if (art == null) Row(verticalAlignment=Alignment.CenterVertically) {
             val device=if(manage==null) com.jdjy.arcade.platforms.firstOrNull { it.title==title } else null

@@ -21,7 +21,7 @@ private val artwork=android.util.LruCache<String,ImageBitmap>(24)
 internal fun ArcadeImage(key:String,modifier:Modifier) {
     val ctx=LocalContext.current
     val image=remember(key) { artwork.get(key) ?: ctx.assets.open("arcade/$key.webp").use {
-        BitmapFactory.decodeStream(it).asImageBitmap().also { bmp -> if(key!="poster") artwork.put(key,bmp) }
+        BitmapFactory.decodeStream(it).asImageBitmap().also { bmp -> artwork.put(key,bmp) }
     } }
     Image(image,null,modifier,contentScale=ContentScale.Crop,filterQuality=FilterQuality.Low)
 }
@@ -232,7 +232,7 @@ private fun HardwareIcon(i:Int) {
     val edge=Color(0xff192b42)
     val body=listOf(0xffaf91ff,0xffeafbff,0xff657991,0xff4658a0,0xffed6968,0xffc5cfd9,0xffaaa7d4)[i].let { Color(it) }
     val style=palette
-    val paper=if(style.pixel) Color(0xffe9ebe4) else style.trim
+    val paper=style.trim
     val red=Color(0xffff546a)
     val glass=style.key
     Canvas(Modifier.size(42.dp,27.dp)) {
@@ -240,21 +240,18 @@ private fun HardwareIcon(i:Int) {
         fun block(x:Int,y:Int,w:Int,h:Int,c:Color=edge) {
             val xy=androidx.compose.ui.geometry.Offset(x*u,y*u)
             val sz=androidx.compose.ui.geometry.Size(w*u,h*u)
-            if(!style.pixel && c==red && w==h) drawCircle(style.key,w*u/2,xy+androidx.compose.ui.geometry.Offset(w*u/2,h*u/2))
-            else if(style.pixel) drawRect(c,xy,sz)
+            if(c==red && w==h) drawCircle(style.key,w*u/2,xy+androidx.compose.ui.geometry.Offset(w*u/2,h*u/2))
             else drawRoundRect(if(c==body) style.trim else c,xy,sz,androidx.compose.ui.geometry.CornerRadius(minOf(w,h)*u*.18f))
         }
         fun case(x:Int,y:Int,w:Int,h:Int,c:Color) {
-            if(!style.pixel) {
+            run {
                 val r=minOf(w,h)*u*.24f
                 val xy=androidx.compose.ui.geometry.Offset(x*u,y*u)
                 drawRoundRect(style.frame,xy,androidx.compose.ui.geometry.Size(w*u,h*u),androidx.compose.ui.geometry.CornerRadius(r))
-                drawRoundRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White,style.trim,Color(0xff76808c)),
+                drawRoundRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White,style.trim,c),
                     startY=y*u,endY=(y+h)*u),xy+androidx.compose.ui.geometry.Offset(u,u),
                     androidx.compose.ui.geometry.Size((w-2)*u,(h-2)*u),androidx.compose.ui.geometry.CornerRadius(r-u))
-                return
             }
-            block(x+1,y,w-2,h);block(x,y+1,w,h-2);block(x+1,y+1,w-2,h-2,c)
         }
         fun pad(x:Int,y:Int){block(x+1,y,2,4);block(x,y+1,4,2)}
         when(i) {

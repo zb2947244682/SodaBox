@@ -62,7 +62,6 @@ import kotlin.math.*
 
 @Composable internal fun CoverBadge(modifier:Modifier) {
     val style=palette
-    if(style.pixel) return
     Canvas(modifier.size(40.dp,20.dp)) {
         val u=size.width/8
         run {

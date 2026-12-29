@@ -51,7 +51,7 @@ const row=html=>'<div class="row">'+html+'</div>';
 const bar=html=>'<div class="bar">'+html+'</div>';
 const panel=html=>'<div class="panel stack">'+html+'</div>';
 const toast=msg=>{clearTimeout(timer);$('output').textContent=msg;$('output').hidden=false;timer=setTimeout(()=>$('output').hidden=true,3100)};
-const theme=()=>{document.documentElement.classList.toggle('dark',get('dark',false));document.documentElement.dataset.skin=get('skin','mint');send('skin',get('skin','mint'),get('dark',false)?'dark':'light')};
+const theme=()=>{document.documentElement.classList.toggle('dark',get('dark',false));send('skin','orbit',get('dark',false)?'dark':'light')};
 const toggle=()=>button('layout',icon(single?'grid':'list'),'',single?'切换为网格':'切换为单列');
 const select=(name,items,selected)=>'<select id="'+name+'">'+items.map(id=>'<option value="'+id+'" '+(id===selected?'selected':'')+'>'+(id||'全部平台')+'</option>').join('')+'</select>';
 const titleOf=path=>path.split('\\').pop().replace(/\.[^.]+$/,'');
@@ -137,10 +137,7 @@ const avatar=i=>'<img src="avatar'+i+'.webp" alt="头像 '+(i+1)+'">';
 function profile(){
     return panel(row(avatar(user.avatar)+'<div class="grow"><h2>'+esc(user.name)+'</h2><p>玩家 ID　'+user.id+'</p></div>'+button('edit','编辑资料','on')))+
     panel('<h3>GBA 工具</h3>'+row(button('controls','按键映射')+button('link','链接下载')+button('share','发送游戏')+button('player:GBA','打开播放器')))+
-    panel('<h3>界面皮肤</h3>'+row(['薄荷牧场','莓果汽水','海盐蓝'].map((label,i)=>{
-        const key=['mint','berry','ocean'][i];
-        return button('skin:'+key,label,get('skin','mint')===key?'on':'');
-    }).join('')+button('theme',get('dark',false)?'日间模式':'夜间模式')))+
+    panel('<h3>星轨汽水</h3>'+row(button('theme',get('dark',false)?'日间模式':'夜间模式')))+
     panel('<h3>游戏根目录</h3><p>'+esc(root||'尚未设置')+'</p>'+row(button('root','打开目录')+button('sync','重新扫描')))+
     panel(bar('<h3>我的点赞 · '+liked.length+'</h3>'+button('myLikes','查看全部 ›')))+
     panel(bar('<h3>我的收藏 · '+favorites.length+'</h3>'+button('myFav','查看全部 ›')));
@@ -180,7 +177,6 @@ function action(cmd){
     case 'search':go('find');$('#query').focus();return;
     case 'layout':set('single',single=!single);break;
     case 'theme':set('dark',!get('dark',false));theme();break;
-    case 'skin':set('skin',arg);theme();break;
     case 'source':source=arg;break;
     case 'liked':mode=!mode;break;
     case 'back':return back();

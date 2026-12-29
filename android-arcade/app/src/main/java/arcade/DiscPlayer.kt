@@ -367,7 +367,7 @@ class DiscPlayer : ComponentActivity() {
                     val pivot = if (height > width) screen.bottom + minOf(width*.13f,(height-screen.bottom)*.24f) else null
                     HandheldCase(palette, screen.toRect(), pivot, badge = "SODA   " + system.id.uppercase())
                 }
-                Box(Modifier.absoluteOffset { screen.topLeft }.size(w,h).themeFrame(palette,profile.allowsFrame() && !palette.pixel)) {
+                Box(Modifier.absoluteOffset { screen.topLeft }.size(w,h).themeFrame(palette,profile.allowsFrame())) {
                     var size by remember { mutableStateOf(IntSize.Zero) }
                     AndroidView({ view },Modifier.fillMaxSize().onSizeChanged { size=it })
                     DiscFilter(view,size,filter,system.aspect)

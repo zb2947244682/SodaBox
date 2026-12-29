@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "soda.orbit",
+  "title": "星轨汽水",
+  "base": {
+    "radius": 17,
+    "stroke": 1,
+    "depth": 2,
+    "outset": 6
+  },
+  "variants": {
+    "light": {
+      "key": "#ffbfdc",
+      "face": "#ff91bd",
+      "turbo": "#7de4ff",
+      "utility": "#faf4ff",
+      "frame": "#322957",
+      "trim": "#b5b4ff",
+      "shell": "#b3ceff",
+      "canvas": "#eef3ff",
+      "surface": "#fffcff",
+      "raised": "#e4e9ff",
+      "selected": "#ffd8ec",
+      "text": "#302957",
+      "edge": "#837bb9",
+      "muted": "#595680",
+      "accent": "#6242b2",
+      "highlight": "#933978",
+      "focus": "#8733b9",
+      "danger": "#ac2854",
+      "onPrimary": "#ffffff"
+    },
+    "dark": {
+      "key": "#f7add8",
+      "face": "#ff91bd",
+      "turbo": "#78caff",
+      "utility": "#e1ddff",
+      "frame": "#191733",
+      "trim": "#9085ea",
+      "shell": "#393968",
+      "canvas": "#15172f",
+      "surface": "#252849",
+      "raised": "#353661",
+      "selected": "#514577",
+      "text": "#faf6ff",
+      "edge": "#64649d",
+      "muted": "#c5c9eb",
+      "accent": "#e6bcff",
+      "highlight": "#ffda80",
+      "focus": "#ffd477",
+      "danger": "#ffaac2",
+      "onPrimary": "#271b47"
+    },
+    "tv": {
+      "ring": 4
+    },
+    "nds": {
+      "outset": 4
+    }
+  }
+}

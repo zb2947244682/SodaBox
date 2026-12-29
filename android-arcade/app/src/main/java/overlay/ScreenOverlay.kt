@@ -211,8 +211,8 @@ internal fun ScreenOverlay(profile:OverlayProfile,viewports:List<IntRect>,modifi
                     listOf(Color.Transparent,Color.Transparent,Color.Black.copy(alpha=alpha*.8f)),
                     Offset(x+w/2,y+h/2),hypot(w,h)/2),Offset(x,y),Size(w,h))
                 if(mode==Mask.BEZEL) {
-                    drawRect(Color(0xff12202e).copy(alpha=alpha),Offset(x,y),Size(w,h),style=Stroke(step*4))
-                    drawRect(Color(0xff89ffce).copy(alpha=alpha),Offset(x+step,y+step),
+                    drawRect(Color(0xff302957).copy(alpha=alpha),Offset(x,y),Size(w,h),style=Stroke(step*4))
+                    drawRect(Color(0xffffb6dc).copy(alpha=alpha),Offset(x+step,y+step),
                         Size(max(0f,w-2*step),max(0f,h-2*step)),style=Stroke(max(1f,step/2)))
                 }
             }

@@ -39,7 +39,7 @@ internal const val hingeRadius = 3f
 internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
     if(com.jdjy.theme.ArtControl(text,mask,down,held)) return
     val style=palette
-    if(mask==240 && !style.pixel) return com.jdjy.theme.MetalRocker(style,held,true)
+    if(mask==240) return com.jdjy.theme.OrbitRocker(style,held,true)
     val night = style.dark
     val button = when(mask) {
         1,2 -> palette.face
@@ -57,29 +57,7 @@ internal fun FlatControl(text: String, mask: Int, held: Int, down: Boolean) {
         val h = size.height
         val edge = minOf(w,h) * .035f
         val light = if (night) Color(0xff9aabce) else Color.White
-        val dark = Color(0xff151515)
-        if (mask == 240) {
-            val u = w / 10
-            val cross = Path().apply {
-                moveTo(3.3f*u,0f); lineTo(6.7f*u,0f); lineTo(6.7f*u,3.3f*u)
-                lineTo(w,3.3f*u); lineTo(w,6.7f*u); lineTo(6.7f*u,6.7f*u)
-                lineTo(6.7f*u,h); lineTo(3.3f*u,h); lineTo(3.3f*u,6.7f*u)
-                lineTo(0f,6.7f*u); lineTo(0f,3.3f*u); lineTo(3.3f*u,3.3f*u); close()
-            }
-            drawPath(cross, dark.copy(.72f))
-            drawPath(cross, light, style = Stroke(edge*.5f, join = StrokeJoin.Round))
-            repeat(4) { index ->
-                val bit = when (index) { 0 -> 64; 1 -> 16; 2 -> 128; else -> 32 }
-                val active = held and bit != 0
-                rotate(90f * index) {
-                    if (active) drawRoundRect(light, Offset(3.5f*u,.2f*u), Size(3*u,3*u), CornerRadius(.4f*u))
-                    val color = if (active) dark else light
-                    drawLine(color, Offset(4.25f*u,2*u), Offset(5*u,1.25f*u), .28f*u, StrokeCap.Round)
-                    drawLine(color, Offset(5*u,1.25f*u), Offset(5.75f*u,2*u), .28f*u, StrokeCap.Round)
-                }
-            }
-            return@Canvas
-        }
+        val dark = style.frame
         val ink = if (down || button!=null) dark else light
         val inset = Offset(edge,edge)
         val bounds = Size(w-2*edge,h-2*edge)

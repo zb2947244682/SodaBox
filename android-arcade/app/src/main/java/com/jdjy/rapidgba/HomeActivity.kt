@@ -154,7 +154,7 @@ class HomeActivity : ComponentActivity() {
             ConsoleTheme {
                 androidx.compose.foundation.layout.Box {
                     if(!showBoot) com.jdjy.arcade.Arcade(incoming, { incoming = null }) { finish() }
-                    if (showBoot) MintBoot { showBoot = false }
+                    if (showBoot) OrbitBoot { showBoot = false }
                 }
             }
         }

@@ -54,7 +54,7 @@ struct TitleBar {
             return HTCAPTION;
         return HTCLIENT;
     }
-    void paint(HWND h, HDC dc, int skin) {
+    void paint(HWND h, HDC dc) {
         const auto rect = bounds(h);
         if (rect.right <= 0)
             return;
@@ -71,11 +71,9 @@ struct TitleBar {
         surface->SetDpi(dpi, dpi);
         float width = rect.right * 96.f / dpi;
         const bool dark = isDark();
-        const UINT ink = dark ? 0xf6ffe9 : 0x18393a;
-        const UINT edge = dark ? 0x0a1621 : 0x18393a;
-        const UINT mint[] = {0x6ce6b5, 0xffabc5, 0x80d9ff};
-        const UINT light[] = {0xecf5db, 0xffe8ee, 0xe1f4ff};
-        auto bg = dark ? 0x263645 : 0xfffef1;
+        const UINT ink = dark ? 0xf6ffe9 : 0x302957;
+        const UINT edge = dark ? 0x0a1621 : 0x302957;
+        auto bg = dark ? 0x25284c : 0xffffff;
         surface->BeginDraw();
         surface->SetAntialiasMode(D2D1_ANTIALIAS_MODE_ALIASED);
         Canvas g(surface.Get());
@@ -85,8 +83,8 @@ struct TitleBar {
         for (int i = 0; i < 3; i++) {
             float x = width - (i + 1) * 48.f;
             bool down = pressed == i && hover == i;
-            auto fill = i == 0 ? 0xff867a : (hover == i ? mint[skin] : dark ? 0x374b56 : light[skin]);
-            auto fg = i == 0 || hover == i ? 0x18393a : ink;
+            auto fill = i == 0 ? 0xff867a : (hover == i ? 0xffb9d8 : dark ? 0x343761 : 0xe1e7ff);
+            auto fg = i == 0 || hover == i ? 0x302957 : ink;
             float y = down ? 8.f : 6.f;
             g.fill(box(x + 3, y, 38, down ? 33.f : 35.f), edge, 3);
             g.fill(box(x + 5, y + 2, 34, 29), fill, 1);

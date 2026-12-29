@@ -10,14 +10,14 @@ target_link_libraries(RapidGBA PRIVATE "${sdk}/build/native/x64/WebView2LoaderSt
 set(mobile "${CMAKE_CURRENT_SOURCE_DIR}/../android-arcade/app/src/main")
 set(art "${mobile}/assets/arcade")
 set(ui "${CMAKE_CURRENT_LIST_DIR}")
-set(files "${ui}/index.html" "${ui}/style.css" "${ui}/app.js" "${mobile}/res/font/mint_pixel.ttf" "${art}/catalog.json")
+set(files "${ui}/index.html" "${ui}/style.css" "${ui}/app.js" "${art}/catalog.json")
 foreach(i RANGE 0 79)
   list(APPEND files "${art}/game${i}.webp")
 endforeach()
 foreach(i RANGE 0 15)
   list(APPEND files "${art}/avatar${i}.webp")
 endforeach()
-list(APPEND files "${art}/poster.webp")
+list(APPEND files "${mobile}/res/drawable-nodpi/orbit.png")
 set(icon "${CMAKE_CURRENT_BINARY_DIR}/arcade.ico")
 add_custom_command(OUTPUT "${icon}"
   COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${ui}/icon.ps1"

@@ -26,11 +26,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.*
 import com.jdjy.feedback.uiText
 
-internal val pixelFamily = FontFamily(Font(R.font.mint_pixel))
-internal val mintFont @Composable get() = if(palette.pixelFont) pixelFamily else FontFamily.SansSerif
+internal val mintFont @Composable get() = FontFamily.SansSerif
 internal val mint @Composable get() = palette.key
 internal val butter = Color(0xffffce56)
-internal val deep = Color(0xff18393a)
+internal val deep = Color(0xff302957)
 internal val square @Composable get() = RoundedCornerShape(palette.radius.dp)
 
 internal val LocalMint = staticCompositionLocalOf { ResolvedTheme(ThemeCatalog.fallback,false,ThemeWindow(360,720,false,"gba")) }
@@ -89,7 +88,7 @@ internal fun mintText(value:String):String {
             else -> 0
         }
         if(column==0) null else mintCatalogs.getOrPut(column) { com.jdjy.updates.Catalog(
-            context.assets.open("MintText.tsv").bufferedReader().use { it.readLines() }, column) }
+            context.assets.open("ArcadeText.tsv").bufferedReader().use { it.readLines() }, column) }
     }
     val translated = extra?.translate(value) ?: value
     return uiText(translated)
@@ -103,40 +102,14 @@ internal fun PixelText(value:String, size:Int=16, color:Color=ink, modifier:Modi
             fontWeight=if(strong) FontWeight.Bold else FontWeight.Normal))
 }
 
-// One grid cell is one square pixel, including the small handheld mascot.
-private val glyphs = mapOf(
-    "home" to "0001000/0011100/0111110/1111111/0110110/0110110/0110110",
-    "find" to "0111000/1000100/1000100/1000100/0111000/0000110/0000011",
-    "lib" to "1111110/1000011/1000011/1111111/1101011/1101011/1111111",
-    "net" to "0110011/0110011/0000000/1111011/1111101/1111101/0000000",
-    "me" to "0011100/0011100/0011100/0000000/0111110/1111111/1111111",
-    "sun" to "1001001/0000000/0011100/1011101/0011100/0000000/1001001",
-    "moon" to "0011100/0110001/1110000/1111000/1111111/0111110/0011100",
-    "play" to "0100000/0111000/0111110/0111111/0111110/0111000/0100000",
-    "down" to "0001000/0001000/0101010/0011100/0001000/1000001/1111111",
-    "clock" to "0111110/1001001/1001001/1001101/1000001/1000001/0111110",
-    "plus" to "0000000/0001000/0001000/0111110/0001000/0001000/0000000",
-    "star" to "0001000/0011100/1111111/0111110/0011100/0110110/0100010",
-    "scan" to "1100011/1000001/0000000/1111111/0000000/1000001/1100011",
-).mapValues { it.value.split('/') }
-
 @Composable
 internal fun MintIcon(id:String, tint:Color=ink, side:Int=20) {
     if(com.jdjy.theme.Art(id,Modifier.size(side.dp))) return
     if(id=="pet") {
-        Image(androidx.compose.ui.res.painterResource(R.drawable.soda_pad),null,Modifier.size(side.dp))
+        orbitPrint()?.let { Image(it,null,Modifier.size(side.dp),filterQuality=FilterQuality.Medium) }
         return
     }
-    if(!palette.pixel) { ThemeIcon(id,tint,side); return }
-    val rows = glyphs.getValue(id)
-    Canvas(Modifier.size(side.dp)) {
-        val u=kotlin.math.floor(size.width/rows.size).coerceAtLeast(1f)
-        val x0=(size.width-u*rows.first().length)/2
-        val y0=(size.height-u*rows.size)/2
-        rows.forEachIndexed { y,row -> row.forEachIndexed { x,c ->
-            if(c!='0') drawRect(tint, Offset(x0+x*u,y0+y*u),Size(u,u))
-        } }
-    }
+    ThemeIcon(id,tint,side)
 }
 
 @Composable
@@ -173,7 +146,7 @@ internal fun MintHeader(tab:Int, tabs: ((Int)->Unit)? = null, platform:()->Unit)
     Row(Modifier.fillMaxWidth().padding(horizontal=if(narrow) 9.dp else 15.dp,vertical=8.dp),
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(if(narrow) 5.dp else 9.dp)) {
         val heading=listOf("汽水游戏厅","发现游戏","游戏库","联机中心","我的")[tab]
-        if(!narrow && !com.jdjy.theme.hasWordArt(heading)) MintIcon("pet",side=33)
+        if(!narrow && !com.jdjy.theme.hasWordArt(heading)) MintIcon("pet",side=48)
         if(!com.jdjy.theme.WordArt(heading,32,Modifier.weight(1f)))
             PixelText(heading,if(narrow) 16 else 21,ink,Modifier.weight(1f),true)
         if (tabs != null) {
@@ -191,8 +164,8 @@ internal fun MintHeader(tab:Int, tabs: ((Int)->Unit)? = null, platform:()->Unit)
                 }
             }
         }
-        if(tabs==null && tab!=2 && tab!=3 && !narrow && !palette.pixel && palette.artPath==null)
-            Box(Modifier.size(105.dp,43.dp).clip(square).themeBackground(poster=true))
+        if(tabs==null && tab!=2 && tab!=3 && !narrow && palette.artPath==null)
+            OrbitTrail(Modifier.size(76.dp,40.dp))
         if(tab==2 || tab==3) MintButton("GBA ▾",action=platform)
         Box(Modifier.mintClick(panel){
             change(if(dark) Appearance.LIGHT else Appearance.DARK)

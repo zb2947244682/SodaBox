@@ -365,7 +365,7 @@ static void run() {
     for (int id : {102, 103, 111})
         expect(FindResource(module, MAKEINTRESOURCE(id), RT_RCDATA) == nullptr);
     expect(FindResource(rapid, MAKEINTRESOURCE(111), RT_RCDATA) != nullptr);
-    expect(FindResource(rapid, L"mint_pixel_ttf", RT_RCDATA) != nullptr);
+    expect(FindResource(rapid, L"orbit_png", RT_RCDATA) != nullptr);
     for (int id : {102, 103})
         expect(FindResource(rapid, MAKEINTRESOURCE(id), RT_RCDATA) == nullptr);
     for (int id : {104, 105, 106, 108})

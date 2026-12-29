@@ -16,7 +16,7 @@ internal val Mask.title get()=when(this) {
     Mask.LCD -> "LCD 网格"
     Mask.LINES -> "扫描线"
     Mask.CRT -> "CRT 暗角"
-    Mask.BEZEL -> "薄荷边框"
+    Mask.BEZEL -> "星轨边框"
     Mask.CUSTOM -> "自定义遮罩"
 }
 

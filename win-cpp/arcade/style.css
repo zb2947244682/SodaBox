@@ -1,20 +1,17 @@
-@font-face{font-family:Mint;src:url(mint_pixel.ttf)}
-:root{--base:#ecf5db;--ink:#18393a;--edge:#18393a;--muted:#47665d;--panel:#fffef1;--mint:#6ce6b5;--accent:#11604a;--gold:#ffce56;--side:202px;color-scheme:light}
-:root[data-skin=berry]{--base:#ffe8ee;--mint:#ffabc5;--accent:#902551}
-:root[data-skin=ocean]{--base:#e1f4ff;--mint:#80d9ff;--accent:#165583}
-:root.dark{--base:#182734;--ink:#f6ffe9;--edge:#0a1621;--muted:#b5cbd0;--panel:#263645;--accent:var(--mint);color-scheme:dark}
+ :root{--base:#eff3ff;--ink:#302957;--edge:#938bcb;--muted:#58567e;--panel:#fff;--pink:#ffbfdc;--accent:#6141b4;--gold:#ffda77;--side:202px;color-scheme:light}
+:root.dark{--base:#161932;--ink:#faf6ff;--edge:#56598c;--muted:#c4c8ee;--panel:#25284c;--accent:#ffafd6;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--base);color:var(--ink);font:17px/1.45 Mint,"Microsoft YaHei",sans-serif;user-select:none}
+body{margin:0;background:radial-gradient(ellipse at top right,#a898ff38,transparent 60%),linear-gradient(140deg,#66d9ff2b,transparent 45%,#ff92cc28),var(--base);background-attachment:fixed;color:var(--ink);font:17px/1.45 "Microsoft YaHei",sans-serif;user-select:none}
 img,svg{image-rendering:auto;display:block}
 svg{width:21px;height:21px;flex:none}svg[aria-hidden]{fill:currentColor}
 aside{position:fixed;inset:0 auto 0 0;width:var(--side);background:var(--panel);border-right:3px solid var(--edge);padding:22px 16px;display:flex;flex-direction:column;overflow:auto}
 h1,h2,h3,p{margin:0;overflow-wrap:anywhere}
 h1,h2,h3,b,strong{font-weight:normal;-webkit-text-stroke:.45px}
 h1{font-size:23px;display:flex;align-items:center;gap:7px;margin-bottom:32px;white-space:nowrap}
-h1 svg{width:38px;height:38px}
+h1 svg{display:none}h1:before{content:"";width:48px;height:48px;background:center/contain no-repeat url(orbit.png)}
 h2{font-size:26px}h3{font-size:21px}
 nav,.stack{display:grid;gap:15px}
-button,input,select,.panel,dialog,.hero{color:inherit;font:inherit;background:var(--panel);border:2px solid var(--edge);border-radius:4px;box-shadow:0 3px 0 var(--edge);padding:9px 14px;min-width:0}
+button,input,select,.panel,dialog,.hero{color:inherit;font:inherit;background:var(--panel);border:2px solid var(--edge);border-radius:16px;box-shadow:0 3px 0 var(--edge);padding:9px 14px;min-width:0}
 button,select{cursor:pointer}
 button{display:inline-flex;align-items:center;justify-content:center;gap:9px;transition:transform 80ms;white-space:nowrap}
 button:hover:not(:disabled),select:hover{outline:2px solid var(--accent);outline-offset:2px;transform:translateY(-1px)}
@@ -22,7 +19,7 @@ button:active:not(:disabled){transform:translateY(3px);box-shadow:none}
 :focus-visible{outline:3px dashed var(--accent);outline-offset:3px}
 button:disabled{cursor:default;opacity:.72}
 nav button{justify-content:start;padding:12px 17px;gap:15px;border-color:transparent;background:transparent;box-shadow:none;font-size:18px}
-nav button.on,.on,.gold{background:var(--mint);color:#18393a;border-color:var(--edge);box-shadow:0 3px 0 var(--edge)}
+nav button.on,.on,.gold{background:var(--pink);color:#302957;border-color:var(--edge);box-shadow:0 3px 0 var(--edge)}
 .gold{background:var(--gold)}
 footer{margin-top:auto;padding-top:28px;display:grid;gap:12px}
 footer button{padding:8px;justify-content:flex-start;overflow:hidden}
@@ -51,8 +48,8 @@ section{display:grid;gap:21px;grid-template-columns:minmax(0,1fr)}
 .card{display:flex;flex-direction:column;align-items:stretch;padding:0;overflow:hidden;text-align:left;white-space:normal;gap:0;justify-content:flex-start}
 .art{position:relative;aspect-ratio:1.5;flex:none;width:100%}
 .art img{width:100%;height:100%;position:absolute;object-fit:cover}
-.tag{background:#c8e6de;color:#18393a;font-size:14px;padding:2px 7px;display:inline-block;white-space:nowrap}
-.art .tag{position:absolute;bottom:7px;left:7px;border:2px solid #18393a}
+.tag{background:#c8e6de;color:#302957;font-size:14px;padding:2px 7px;display:inline-block;white-space:nowrap}
+.art .tag{position:absolute;bottom:7px;left:7px;border:2px solid #302957}
 .GBA,.t0{background:#81edc0}.NDS,.t1{background:#d9baff}.PSP,.t2{background:#82dcff}.PS2,.t3{background:#adbeff}.NES,.t4{background:#ffa591}.PSX,.t5{background:#ffdf79}.SFC,.t6{background:#ffb9da}.PS3,.t7{background:#ffbe73}
 .info{display:flex;flex:1;flex-direction:column;gap:10px;padding:12px;min-width:0}
 .info strong,.info p{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
@@ -74,8 +71,8 @@ dialog{color:var(--ink);width:min(520px,90vw);padding:22px}
 dialog::backdrop{background:#081d29aa}
 .avatars{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
 .avatars button{padding:5px}.avatars img{width:100%}
-output{position:fixed;bottom:34px;left:50%;transform:translateX(-50%);padding:12px 20px;background:#18393a;color:white;z-index:8;border:2px solid #ffce56}
-#intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:end;flex-direction:column;background:linear-gradient(transparent 52%,#10172d),center/cover url(poster.webp);color:white;padding-bottom:6vh;pointer-events:none;animation:hide 200ms 1.1s forwards}
+output{position:fixed;bottom:34px;left:50%;transform:translateX(-50%);padding:12px 20px;background:#302957;color:white;z-index:8;border:2px solid #ffce56}
+#intro{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:end;flex-direction:column;background:center 30%/auto 60% no-repeat url(orbit.png),radial-gradient(ellipse at center,#ad98ff55,transparent 70%),var(--base);color:var(--ink);padding-bottom:6vh;pointer-events:none;animation:hide 200ms 1.1s forwards}
 #intro b{font-size:46px;color:#ffdf79;text-shadow:3px 4px #14213b}
 @keyframes hide{to{opacity:0;visibility:hidden}}
 @media(max-width:1140px){:root{--side:160px}aside{padding:18px 10px}h1{font-size:19px}h1 svg{width:28px}nav button{font-size:16px;padding:10px;gap:9px}.grid:not(.list){grid-template-columns:repeat(auto-fill,minmax(166px,1fr))}.showcase{gap:16px}.platforms{gap:9px}.platforms button{padding:6px}.portals .row button{padding:7px;font-size:15px}.hero{align-self:center}}

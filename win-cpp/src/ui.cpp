@@ -2,18 +2,13 @@
 #include <map>
 #include <dwrite_3.h>
 
-// Only the arcade executable carries the Android pixel font.
-int arcadeSkin = 0;
-static HRSRC arcadeFont() {
-    static auto resource = FindResourceW(nullptr, L"mint_pixel_ttf", RT_RCDATA);
-    return resource;
+static bool isArcadeApp() {
+    static auto resource = FindResourceW(nullptr, L"orbit_png", RT_RCDATA);
+    return resource != nullptr;
 }
 static Palette arcadePalette(bool dark) {
-    constexpr UINT base[]{0xecf5db,0xffe8ee,0xe1f4ff};
-    constexpr UINT active[]{0x6ce6b5,0xffabc5,0x80d9ff};
-    constexpr UINT accent[]{0x11604a,0x902551,0x165583};
-    if(dark) return {0x182734,0x263645,0xf6ffe9,0xb5cbd0,0x0a1621,0x374b56,0x22554e,active[arcadeSkin]};
-    return {base[arcadeSkin],0xfffef1,0x18393a,0x47665d,0x18393a,base[arcadeSkin],active[arcadeSkin],accent[arcadeSkin]};
+    if(dark) return {0x161932,0x25284c,0xfaf6ff,0xc4c8ee,0x53568b,0x343761,0x4b4079,0xffafd6};
+    return {0xeff3ff,0xffffff,0x302957,0x58567e,0x817ab4,0xe1e7ff,0xffc5e3,0x6141b4};
 }
 
 static std::mutex lockJobs;
@@ -104,11 +99,11 @@ ID2D1Brush* Canvas::color(UINT c, float a) {
     return brush.Get();
 }
 void Canvas::fill(R r, UINT c, float rad, float a) {
-    if (arcadeFont()) t->FillRectangle(r, color(c, a));
+    if (isArcadeApp()) t->FillRectangle(r, color(c, a));
     else t->FillRoundedRectangle(RoundedRect(r, rad, rad), color(c, a));
 }
 void Canvas::stroke(R r, UINT c, float rad, float thick) {
-    if (arcadeFont()) t->DrawRectangle(r, color(c), thick);
+    if (isArcadeApp()) t->DrawRectangle(r, color(c), thick);
     else t->DrawRoundedRectangle(RoundedRect(r, rad, rad), color(c), thick);
 }
 void Canvas::line(P a, P b, UINT c, float thick) {
@@ -144,46 +139,13 @@ void Canvas::arrow(P a, P b, UINT c, float thickness, bool halo) {
         t->DrawGeometry(path.Get(), color(c == 0x171927 ? 0xffffff : 0x08152a, .34f), 1.6f);
     t->FillGeometry(path.Get(), color(c));
 }
-struct ArcadeTypeface {
-    ComPtr<IDWriteFontCollection1> collection;
-    wstring family;
-    ArcadeTypeface() {
-        if(!arcadeFont()) return;
-        try {
-            ComPtr<IDWriteFactory5> factory5;
-            check(write.As(&factory5));
-            ComPtr<IDWriteInMemoryFontFileLoader> loader;
-            check(factory5->CreateInMemoryFontFileLoader(&loader));
-            check(factory5->RegisterFontFileLoader(loader.Get()));
-            ComPtr<IDWriteFontFile> file;
-            check(loader->CreateInMemoryFontFileReference(write.Get(),LockResource(LoadResource(nullptr,arcadeFont())),
-                SizeofResource(nullptr,arcadeFont()),nullptr,&file));
-            ComPtr<IDWriteFontSetBuilder1> builder;
-            check(factory5->CreateFontSetBuilder(&builder));
-            check(builder->AddFontFile(file.Get()));
-            ComPtr<IDWriteFontSet> fonts;
-            check(builder->CreateFontSet(&fonts));
-            check(factory5->CreateFontCollectionFromFontSet(fonts.Get(),&collection));
-            ComPtr<IDWriteFontFamily> face;
-            check(collection->GetFontFamily(0,&face));
-            ComPtr<IDWriteLocalizedStrings> names;
-            check(face->GetFamilyNames(&names));
-            UINT32 length{};
-            check(names->GetStringLength(0,&length));
-            family.resize(length+1);
-            check(names->GetString(0,family.data(),length+1));
-            family.resize(length);
-        } catch(...) {collection.Reset();}
-    }
-};
 static IDWriteTextFormat* textFormat(float size, bool bold, bool center, bool wrap) {
     writing();
-    static ArcadeTypeface pixel;
     static std::map<std::tuple<float, bool, bool, bool>, ComPtr<IDWriteTextFormat>> cache;
     auto& f = cache[{size, bold, center, wrap}];
     if (!f) {
         check(write->CreateTextFormat(
-            pixel.collection ? pixel.family.c_str() : L"Microsoft YaHei UI", pixel.collection.Get(), bold ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL,
+            L"Microsoft YaHei UI", nullptr, bold ? DWRITE_FONT_WEIGHT_SEMI_BOLD : DWRITE_FONT_WEIGHT_NORMAL,
             DWRITE_FONT_STYLE_NORMAL, DWRITE_FONT_STRETCH_NORMAL, size, L"zh-CN", &f));
         f->SetParagraphAlignment(DWRITE_PARAGRAPH_ALIGNMENT_CENTER);
         if (center)
@@ -240,7 +202,7 @@ void Window::create(const wchar_t* name, DWORD style, DWORD ex) {
 }
 void Window::setTheme() {
     BOOL dark = isDark();
-    pal = arcadeFont() ? arcadePalette(dark) : dark ? night : day;
+    pal = isArcadeApp() ? arcadePalette(dark) : dark ? night : day;
     DwmSetWindowAttribute(h, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
     if (fieldWindow)
         fieldWindow->setTheme();
@@ -401,7 +363,7 @@ void Window::button(Canvas& g, int id, R r, UINT code, bool sel, const wstring& 
     buttons.emplace_back(id, r);
     bool over = hot == id;
     UINT fg = primary ? 0xffffff : sel ? pal.accent : pal.ink;
-    if (arcadeFont() && !label.empty() && height(r)>=28) {
+    if (isArcadeApp() && !label.empty() && height(r)>=28) {
         const bool active=primary || sel;
         const UINT border=pal.line;
         fg=active ? 0x18393a : pal.ink;
@@ -414,7 +376,7 @@ void Window::button(Canvas& g, int id, R r, UINT code, bool sel, const wstring& 
         g.fill(r, primary ? (over ? 0x505bd9 : 0x5965e8) : sel ? pal.soft : pal.hover, 8);
     if (sel && over && !primary)
         g.fill(r, pal.accent, 8, .08f);
-    if (down == id && !arcadeFont()) {
+    if (down == id && !isArcadeApp()) {
         g.fill(r, pal.ink, 8, .12f);
         r.top += 2;
     }

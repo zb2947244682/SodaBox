@@ -53,7 +53,7 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
             val (x,cy)=points[i]
             val w=if(i in 10..11) d*1.5f else d
             var down by remember { mutableStateOf(false) }
-            val cap=if(style.pixel) Color(0x99142739) else if(i<4) style.face.copy(.84f) else style.frame.copy(.78f)
+            val cap=if(i<4) style.face.copy(.84f) else style.frame.copy(.78f)
             Box(Modifier.offset(x-w/2,cy-d/2).size(w,d).padding(2.dp)
                 .then(if(style.artPath==null) Modifier.background(if(down) style.key.copy(.87f) else cap,CircleShape)
                     .border(1.dp,Color.White.copy(.65f),CircleShape) else Modifier)
@@ -67,9 +67,9 @@ internal fun discLayout(system:DiscPlatform):PadLayout {
                     }
                 },contentAlignment=Alignment.Center) {
                 if(!com.jdjy.theme.ArtControl(listOf("↑","↓","←","→").getOrNull(i-4) ?: name,0,down)) {
-                if(i<4 && !style.pixel) Canvas(Modifier.fillMaxSize()){keyDetail(style,down)}
+                if(i<4) Canvas(Modifier.fillMaxSize()){keyDetail(style,down)}
                 PixelText(listOf("↑","↓","←","→").getOrNull(i-4) ?: name,
-                    if(i<8) 20 else 12,if(down || (i<4 && !style.pixel)) Color.Black else Color.White)
+                    if(i<8) 20 else 12,if(down || (i<4)) Color.Black else Color.White)
                 }
             }
         }

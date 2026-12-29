@@ -16,6 +16,7 @@ import java.io.File
 class CaseTest {
     @Test fun shellsFollowBothScreens() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
+        val decal=printArt(android.graphics.BitmapFactory.decodeResource(ctx.resources,com.jdjy.rapidgba.R.drawable.orbit).asImageBitmap())
         val snapshot = InstrumentationRegistry.getArguments().getString("preview") == "yes"
         for (spec in ThemeCatalog.all(ctx)) for (wide in listOf(false,true)) {
             val w = if (wide) 800 else 360
@@ -33,14 +34,14 @@ class CaseTest {
                 }
                 bitmap.eraseColor(0)
                 CanvasDrawScope().draw(Density(1f),LayoutDirection.Ltr,canvas,Size(w.toFloat(),h.toFloat())) {
-                    drawCase(style,lcd,pivot,ds?.bottom,ds?.joined == true)
+                    drawCase(style,lcd,pivot,ds?.bottom,ds?.joined == true,decal=decal)
                     for (r in listOfNotNull(lcd,ds?.bottom)) drawRect(androidx.compose.ui.graphics.Color.Black,r.topLeft,r.size)
                 }
                 val colors = mutableSetOf<Int>()
                 for (x in 0 until w step 3) for (y in 0 until h step 3) colors += bitmap.getPixel(x,y)
                 check(colors.size > 6)
-                if (snapshot && zoom == -1 && mode in -1..0 && !dark) {
-                    File(ctx.cacheDir,"case-${spec.folder}-$w-$mode.png").outputStream().use {
+                if (snapshot && zoom == -1 && mode in -1..0) {
+                    File(ctx.cacheDir,"case-${spec.folder}-$w-$mode-$dark.png").outputStream().use {
                         bitmap.compress(Bitmap.CompressFormat.PNG,100,it)
                     }
                 }

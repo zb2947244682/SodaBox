@@ -18,7 +18,7 @@ internal data class ThemeWindow(val width:Int,val height:Int,val tv:Boolean,val 
 private fun JSONObject.valuesMap() = keys().asSequence().associateWith { getString(it) }
 
 internal object ThemeCatalog {
-    val fallback=ThemeSpec("MINT","像素 · 夏日汽水",0,"mint",emptyMap(),emptyMap())
+    val fallback=ThemeSpec("soda.orbit","星轨汽水",100,"orbit",emptyMap(),emptyMap())
     @Volatile private var loaded:List<ThemeSpec>?=null
     fun all(context:Context):List<ThemeSpec> = loaded ?: synchronized(this) {
         loaded ?: read(context).also { loaded=it }
@@ -39,7 +39,7 @@ internal object ThemeCatalog {
         }
         return (entries+fallback).distinctBy { it.id }.sortedBy { it.order }
     }
-    fun find(themes:List<ThemeSpec>,id:String?)=themes.firstOrNull { it.id==id } ?: fallback
+    fun find(themes:List<ThemeSpec>,id:String?)=themes.firstOrNull { it.id==id } ?: themes.firstOrNull() ?: fallback
 }
 
 // Resolve once per configuration change. No JSON, asset decoding or preferences on the frame path.
@@ -56,42 +56,34 @@ internal class ResolvedTheme(val spec:ThemeSpec,val dark:Boolean,window:ThemeWin
         val value=tokens[key] ?: return default
         return if(value.matches(Regex("#[0-9a-fA-F]{6}"))) Color(android.graphics.Color.parseColor(value)) else default
     }
-    private val deep=Color(0xff18393a)
-    val key=color("key",Color(0xff6ce6b5))
-    val utility=color("utility",Color(0xffe4ebf1))
-    val face=color("face",Color(0xffffce56))
-    val turbo=color("turbo",Color(0xffff746a))
-    val shell=color("shell",if(dark) Color(0xff235552) else Color(0xff9ee9bf))
-    val canvas=color("canvas",if(dark) Color(0xff182734) else Color(0xffecf5db))
-    val surface=color("surface",if(dark) Color(0xff263645) else Color(0xfffffef1))
-    val raised=color("raised",if(dark) Color(0xff374b56) else Color(0xffdef3db))
-    val selected=color("selected",if(dark) Color(0xff22554e) else Color(0xffbaefd5))
-    val edge=color("edge",if(dark) Color(0xff0a1621) else deep)
-    val text=color("text",if(dark) Color(0xfff6ffe9) else deep)
-    val muted=color("muted",if(dark) Color(0xffb5cbd0) else Color(0xff47665d))
-    val accent=color("accent",if(dark) key else Color(0xff11604a))
-    val highlight=color("highlight",if(dark) Color(0xffffce56) else Color(0xff764209))
-    val danger=color("danger",if(dark) Color(0xffffad9e) else Color(0xff9b302e))
+    val key=color("key",if(dark) Color(0xfff7add8) else Color(0xffffbfdc))
+    val face=color("face",if(dark) Color(0xffff91bd) else Color(0xffff91bd))
+    val turbo=color("turbo",if(dark) Color(0xff78caff) else Color(0xff7de4ff))
+    val utility=color("utility",if(dark) Color(0xffe1ddff) else Color(0xfffaf4ff))
+    val frame=color("frame",if(dark) Color(0xff191733) else Color(0xff322957))
+    val trim=color("trim",if(dark) Color(0xff9085ea) else Color(0xffb5b4ff))
+    val shell=color("shell",if(dark) Color(0xff393968) else Color(0xffb3ceff))
+    val canvas=color("canvas",if(dark) Color(0xff15172f) else Color(0xffeef3ff))
+    val surface=color("surface",if(dark) Color(0xff252849) else Color(0xfffffcff))
+    val raised=color("raised",if(dark) Color(0xff353661) else Color(0xffe4e9ff))
+    val selected=color("selected",if(dark) Color(0xff514577) else Color(0xffffd8ec))
+    val text=color("text",if(dark) Color(0xfffaf6ff) else Color(0xff302957))
+    val edge=color("edge",if(dark) Color(0xff64649d) else Color(0xff837bb9))
+    val muted=color("muted",if(dark) Color(0xffc5c9eb) else Color(0xff595680))
+    val accent=color("accent",if(dark) Color(0xffe6bcff) else Color(0xff6242b2))
+    val highlight=color("highlight",if(dark) Color(0xffffda80) else Color(0xff933978))
+    val focus=color("focus",if(dark) Color(0xffffd477) else Color(0xff8733b9))
+    val danger=color("danger",if(dark) Color(0xffffaac2) else Color(0xffac2854))
+    val onPrimary=color("onPrimary",if(dark) Color(0xff271b47) else Color(0xffffffff))
     val positive=accent
     val primary=accent
-    val onPrimary=color("onPrimary",if(dark) deep else Color.White)
-    val frame=color("frame",deep)
-    val trim=color("trim",key)
-    val focus=color("focus",if(dark) Color(0xffffdf7f) else Color(0xff973700))
     val radius=number("radius",4,28)
     val stroke=number("stroke",2,4)
     val depth=number("depth",3,6)
     val ring=number("ring",if(window.tv) 4 else 3,6).coerceAtLeast(2)
     val outset=number("outset",6,16)
-    val pixelFont=tokens["font"]!="system"
-    val finish=tokens["finish"]?.takeIf { it=="metal" } ?: "flat"
-    val pixel=finish=="flat"
     val artAliases=tokens.filterKeys { it.startsWith("icon.") }.mapKeys { it.key.removePrefix("icon.") }
     val artPath=if(tokens["art"]=="art") "themes/${spec.folder}/art" else null
-    val wallpaper=tokens["wallpaper"]?.takeIf { it.matches(Regex("[a-z0-9_-]+\\.webp")) }
-        ?.let { "themes/${spec.folder}/$it" }
-    val opacity=number("opacity",if(dark) 16 else 12,65)/100f
-    val anchor=number("anchor",50,100)/100f
     val card=listOf(surface,surface)
     val button=listOf(raised,raised)
     val action=listOf(primary,primary)
@@ -100,7 +92,7 @@ internal class ResolvedTheme(val spec:ThemeSpec,val dark:Boolean,window:ThemeWin
 // Single launch snapshot for :nds, :disc and :screen. Resolve SYSTEM in the destination.
 internal fun Intent.themeSnapshot(context:Context):Intent {
     val library=context.getSharedPreferences("library",0)
-    return putExtra("skin",library.getString("skin","MINT"))
+    return putExtra("skin",ThemeCatalog.fallback.id)
         .putExtra("appearance",library.getString("appearance","SYSTEM"))
         .putExtra("language",context.getSharedPreferences("appLanguage",0).getString("tag",""))
 }

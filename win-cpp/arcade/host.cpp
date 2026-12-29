@@ -18,7 +18,6 @@
 #include <sstream>
 
 extern fs::path dataDir();
-extern int arcadeSkin;
 extern fs::path arcadeDownloadFolder;
 extern std::function<void(const fs::path&, bool)> arcadeGameChanged;
 void openArcadeTool(int);
@@ -272,7 +271,6 @@ struct Arcade {
         }
         if (op == L"skin") {
             theme = value == L"dark" ? 2 : 1;
-            arcadeSkin = id == L"berry" ? 1 : id == L"ocean" ? 2 : 0;
             arcade::TitleBar::invalidate(window);
             BOOL dark = theme == 2;
             DwmSetWindowAttribute(window, DWMWA_USE_IMMERSIVE_DARK_MODE, &dark, sizeof(dark));
@@ -454,7 +452,7 @@ HRESULT Arcade::resource(ICoreWebView2WebResourceRequestedEventArgs* args) {
                                                  {L".js", L"text/javascript; charset=utf-8"},
                                                  {L".css", L"text/css; charset=utf-8"},
                                                  {L".webp", L"image/webp"},
-                                                 {L".ttf", L"font/ttf"},
+                                                 {L".png", L"image/png"},
                                                  {L".json", L"application/json"}};
     ComPtr<ICoreWebView2WebResourceResponse> response;
     auto ext = fs::path(key).extension().wstring();
@@ -562,7 +560,7 @@ LRESULT CALLBACK process(HWND h, UINT m, WPARAM w, LPARAM l) {
             PAINTSTRUCT ps{};
             auto dc = BeginPaint(h, &ps);
             try {
-                app->title.paint(h, dc, arcadeSkin);
+                app->title.paint(h, dc);
             } catch (...) {
             }
             EndPaint(h, &ps);
@@ -570,7 +568,7 @@ LRESULT CALLBACK process(HWND h, UINT m, WPARAM w, LPARAM l) {
         }
         case WM_PRINTCLIENT:
             try {
-                app->title.paint(h, reinterpret_cast<HDC>(w), arcadeSkin);
+                app->title.paint(h, reinterpret_cast<HDC>(w));
             } catch (...) {
             }
             return 0;

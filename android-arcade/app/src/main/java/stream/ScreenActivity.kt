@@ -273,7 +273,7 @@ class ScreenActivity: ComponentActivity() {
                         val touch = if (side) display.copy(left=display.center.x) else display.copy(top=display.center.y)
                         HandheldCase(palette,top,pivot,touch,joined=true)
                     } else HandheldCase(palette,display,pivot,badge=if (id=="gba") "SODA   ADVANCE" else "SODA   "+id.uppercase())
-                    Canvas(Modifier.size(width,height).align(align).themeFrame(palette,!palette.pixel).pointerInput(nds,side) {
+                    Canvas(Modifier.size(width,height).align(align).themeFrame(palette).pointerInput(nds,side) {
                         if(nds) awaitEachGesture {
                             fun move(p:Offset) {
                                 val x=if(side) p.x*2/size.width-1 else p.x/size.width

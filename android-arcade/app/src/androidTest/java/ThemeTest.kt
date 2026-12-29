@@ -28,25 +28,18 @@ class ThemeTest {
         for(i in 0..15) dimensions("avatar$i",true)
     }
 
-    @Test fun retiredSkinsFallBackToSummer() {
-        check(themes.map { it.id } == listOf("MINT","soda.alloy"))
-        check(ThemeCatalog.find(themes,"retired").title=="像素 · 夏日汽水")
+    @Test fun singleThemeAndRetiredAssets() {
+        check(themes.single().id=="soda.orbit")
+        check(context.assets.list("themes")!!.toList()==listOf("orbit"))
+        check(context.assets.list("themes/orbit")!!.toList()==listOf("theme.json"))
+        check(BitmapFactory.decodeResource(context.resources,com.jdjy.rapidgba.R.drawable.orbit).hasAlpha())
     }
 
     @Test fun builtinsAndLegacySelection() {
-        for (id in listOf("MINT","soda.alloy"))
-            check(ThemeCatalog.find(themes,id).id==id)
-        check(ThemeCatalog.find(themes,"missing").id=="MINT")
+        for (id in listOf("MINT","soda.alloy","missing",null))
+            check(ThemeCatalog.find(themes,id)===themes.single())
         val intent=Intent().themeSnapshot(context)
         check(intent.hasExtra("appearance") && intent.hasExtra("skin") && intent.hasExtra("language"))
-        for (spec in themes) {
-            val theme=ResolvedTheme(spec,false,ThemeWindow(390,780,false,"gba"))
-            theme.wallpaper?.let { path ->
-                val options=BitmapFactory.Options().apply { inJustDecodeBounds=true }
-                context.assets.open(path).use { BitmapFactory.decodeStream(it,null,options) }
-                check(options.outWidth in 1..2048 && options.outHeight in 1..2048)
-            }
-        }
     }
 
     @Test fun dayNightAcrossWindowsAndPlatforms() {
@@ -66,11 +59,11 @@ class ThemeTest {
     }
 
     @Test fun badFieldsAndOverrideOrder() {
-        val spec=ThemeCatalog.fallback.copy(base=mapOf("radius" to "-10","wallpaper" to "../oops.webp","key" to "bad"),
+        val spec=ThemeCatalog.fallback.copy(base=mapOf("radius" to "-10","key" to "bad"),
             variants=mapOf("dark" to mapOf("radius" to "5"),"tv" to mapOf("radius" to "12"),
                 "tv.dark" to mapOf("radius" to "15"),"nds.dark" to mapOf("radius" to "17")))
         val plain=ResolvedTheme(spec,false,ThemeWindow(320,640,false,"gba"))
-        check(plain.radius==0 && plain.wallpaper==null && plain.key==Color(0xff6ce6b5))
+        check(plain.radius==0 && plain.key==Color(0xffffbfdc))
         check(ResolvedTheme(spec,true,ThemeWindow(960,540,true,"nds")).radius==17)
     }
 }

@@ -48,6 +48,6 @@ Windows 上的构建脚本统一使用系统 `%TEMP%` 存放一次性文件和�
 
 ## Windows 汽水游戏厅
 
-运行 `.\win-cpp\build.cmd arcade E:\Soda`。旧入口 `gba` 仍有效。首次构建需要从 NuGet 获取固定版本并验证 SHA-256 的 WebView2 SDK，运行需要 WebView2 Runtime。C++23 宿主与大厅界面位于 `win-cpp/arcade`，封面、像素字体和目录来自安卓资源，资源由 RC 编入 EXE，独立核心无需跟随主程序重新打包。
+运行 `.\win-cpp\build.cmd arcade E:\Soda`。旧入口 `gba` 仍有效。首次构建需要从 NuGet 获取固定版本并验证 SHA-256 的 WebView2 SDK，运行需要 WebView2 Runtime。C++23 宿主与大厅界面位于 `win-cpp/arcade`，封面、星轨汽水角色插画和目录来自安卓资源，资源由 RC 编入 EXE，独立核心无需跟随主程序重新打包。
 
 用 `.\win-cpp\build.cmd arcade-test E:\Soda` 验证目录扫描、核心安装和内置 GBA 测试程序。另可执行 `汽水游戏厅.exe --check-ui` 逐页检查渲染并将八张预览保存在系统临时目录的 SodaArcade-check-进程号下。详见 [PC 游戏厅说明](win-cpp/RapidGBA.md)。

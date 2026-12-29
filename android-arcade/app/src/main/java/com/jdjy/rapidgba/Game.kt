@@ -1,6 +1,7 @@
 package com.jdjy.rapidgba
 
 import com.jdjy.theme.*
+import androidx.compose.ui.unit.toRect
 import com.jdjy.stream.scanButton
 
 import com.jdjy.feedback.*
@@ -1559,6 +1560,10 @@ private fun GameDisplay(
     BoxWithConstraints(modifier.fillMaxSize()) {
         val lcd=placement.place(lcdBounds(constraints.maxWidth,constraints.maxHeight,fit,stretch,zoom), constraints.maxWidth, constraints.maxHeight)
         val density=androidx.compose.ui.platform.LocalDensity.current
+        if (framed && profile.allowsFrame() && !(stretch && maxWidth >= maxHeight)) {
+            val hinge = if (maxHeight > maxWidth) hingeY(constraints.maxWidth, constraints.maxHeight) else null
+            HandheldCase(palette, lcd.toRect(), hinge)
+        }
         if(framed && profile.allowsFrame()) Box(Modifier.absoluteOffset { lcd.topLeft }
             .size(with(density){lcd.width.toDp()},with(density){lcd.height.toDp()}).themeFrame(palette))
         Canvas(Modifier.fillMaxSize()) {

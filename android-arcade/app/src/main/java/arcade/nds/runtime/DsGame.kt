@@ -341,7 +341,11 @@ internal fun DsGame(
             .size(with(density) { rect.width.toDp() }, with(density) { rect.height.toDp() })
         val style=com.jdjy.rapidgba.palette
         val lcd=LocalArtwork.current["frame_lcd"]
-        Canvas(Modifier.fillMaxSize().themeShell(style).pointerInteropFilter { e ->
+        if (skin?.framed != false) {
+            val pivot = if (g.sideBySide || g.joined) g.space else g.stripStart + g.hinge * .742f
+            HandheldCase(style, g.top, pivot, g.bottom, g.joined)
+        }
+        Canvas(Modifier.fillMaxSize().pointerInteropFilter { e ->
             if(s.menu=="布局"){
                 val pt=Offset(e.x,e.y)
                 when(e.actionMasked){
@@ -369,24 +373,6 @@ internal fun DsGame(
             }
         }) {
             val u = g.unit/100
-            val axis = g.stripStart + g.hinge*.742f
-            if (skin != null) {
-                if(style.pixel) drawRect(skin.shell)
-                val edge = Color(0xff18393a)
-                val seam = if (g.sideBySide) g.space - u else axis
-                drawRect(edge,Offset(0f,seam-u),Size(size.width,u))
-                drawRect(Color.White.copy(alpha=.5f),Offset(0f,seam),Size(size.width,u))
-            } else {
-                val body = Brush.linearGradient(listOf(Color(0xffbcd7e5),Color(0xff83a7c2),Color(0xff56779a)))
-                drawRoundRect(body, size = Size(size.width,axis),cornerRadius = CornerRadius(4*u))
-                drawRoundRect(body,Offset(0f,axis),Size(size.width,size.height-axis),CornerRadius(4*u))
-                val steel = Brush.verticalGradient(listOf(Color(0xff203549),Color(0xffc3dcee),Color(0xff658aa6),Color(0xff344b64)),
-                    axis-1.8f*u,axis+1.8f*u)
-                for ((left,right) in listOf(0f to .19f,.194f to .806f,.81f to 1f))
-                    drawRoundRect(steel,Offset(size.width*left,axis-1.8f*u),Size(size.width*(right-left),3.6f*u),CornerRadius(.7f*u))
-                drawCircle(Color(0xff61ffc2),.62f*u,Offset(size.width*.91f,axis))
-                drawCircle(Color(0xffffde85),.62f*u,Offset(size.width*.938f,axis))
-            }
             for ((index,r) in listOf(g.top,g.bottom).withIndex()) {
                 if (skin?.framed!=false && (!g.joined || index == 0)) {
                     val frame = if (g.joined) Rect(g.top.topLeft,g.bottom.bottomRight) else r
@@ -403,9 +389,6 @@ internal fun DsGame(
                     drawImage(texture,IntOffset(0,index*texture.height/2),IntSize(texture.width,texture.height/2),
                         IntOffset(r.left.roundToInt(),r.top.roundToInt()),IntSize(r.width.roundToInt(),r.height.roundToInt()),
                         filterQuality = if (com.jdjy.feedback.DisplayFilters.smooth(s.filter)) FilterQuality.Low else FilterQuality.None)
-                }
-                if (!g.sideBySide && r.left > 6*u) for (x in listOf(r.left*.48f,size.width-r.left*.48f)) {
-                    for (i in -1..1) for (j in -2..2) drawCircle(Color(0x9931465b),.34f*u,Offset(x+i*1.15f*u,r.center.y+j*1.2f*u))
                 }
             }
             val t = s.touch.get()
@@ -431,7 +414,8 @@ internal fun DsGame(
                 else -> key.title
             }
             val visual = if (key.mask >= 1024) 1 else key.mask
-            Box(box(key.rect).alpha(if (down) 1f else alpha).semantics {
+            Box(box(key.rect).alpha(if (down) 1f else alpha)
+                .keyWell(style, visual, !flat && skin?.framed != false).semantics {
                 contentDescription = key.title
                 if (key.mask == 0) onClick { shortcut(key.title); true }
             }) {

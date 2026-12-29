@@ -261,6 +261,18 @@ class ScreenActivity: ComponentActivity() {
                 val height=width/aspect
                 val align=if(showPad && maxHeight>maxWidth) Alignment.TopCenter else Alignment.Center
                 picture?.let { bitmap ->
+                    val displaySize = with(androidx.compose.ui.platform.LocalDensity.current) {
+                        IntSize(width.roundToPx(),height.roundToPx())
+                    }
+                    val area = IntSize(constraints.maxWidth,constraints.maxHeight)
+                    val display = IntRect(align.align(displaySize,area,androidx.compose.ui.unit.LayoutDirection.Ltr),displaySize).toRect()
+                    val pivot = if (showPad && maxHeight > maxWidth)
+                        display.bottom + (area.height-display.bottom)*.16f else null
+                    if (nds) {
+                        val top = if (side) display.copy(right=display.center.x) else display.copy(bottom=display.center.y)
+                        val touch = if (side) display.copy(left=display.center.x) else display.copy(top=display.center.y)
+                        HandheldCase(palette,top,pivot,touch,joined=true)
+                    } else HandheldCase(palette,display,pivot,badge=if (id=="gba") "SODA   ADVANCE" else "SODA   "+id.uppercase())
                     Canvas(Modifier.size(width,height).align(align).themeFrame(palette,!palette.pixel).pointerInput(nds,side) {
                         if(nds) awaitEachGesture {
                             fun move(p:Offset) {

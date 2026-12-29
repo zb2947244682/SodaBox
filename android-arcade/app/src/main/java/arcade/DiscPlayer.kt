@@ -363,6 +363,10 @@ class DiscPlayer : ComponentActivity() {
                 val base = IntRect(IntOffset((width-sizePx.width)/2, if (height > width) 0 else (height-sizePx.height)/2), sizePx)
                 val screen = placement.place(base, width, height)
                 val profile=rememberOverlay()
+                if (profile.allowsFrame()) {
+                    val pivot = if (height > width) screen.bottom + minOf(width*.13f,(height-screen.bottom)*.24f) else null
+                    HandheldCase(palette, screen.toRect(), pivot, badge = "SODA   " + system.id.uppercase())
+                }
                 Box(Modifier.absoluteOffset { screen.topLeft }.size(w,h).themeFrame(palette,profile.allowsFrame() && !palette.pixel)) {
                     var size by remember { mutableStateOf(IntSize.Zero) }
                     AndroidView({ view },Modifier.fillMaxSize().onSizeChanged { size=it })

@@ -1,6 +1,8 @@
 package com.jdjy.rapidgba
 
 import androidx.compose.ui.window.Popup
+import com.jdjy.theme.keyWell
+import com.jdjy.theme.allowsFrame
 import androidx.compose.ui.window.PopupProperties
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGestures
@@ -133,6 +135,7 @@ internal fun GameDeck(
 ) {
     val ctx = LocalContext.current
     val hidden=LocalDeckOptions.current.hidden
+    val wells = !flat && LocalDeckOptions.current.overlay.allowsFrame()
     val pref = remember(portrait) {
         ctx.getSharedPreferences(if (portrait) "gameDeckPortrait" else "gameDeck", 0)
     }
@@ -329,7 +332,7 @@ internal fun GameDeck(
                             held != 0 || pressing -> min(1f, opacity + .30f)
                             else -> opacity
                         }
-                    },
+                    }.keyWell(palette, b.mask, wells && !overlap && (folding || !stretch)),
                 contentAlignment = Alignment.Center,
             ) {
                 val text = when (id) {

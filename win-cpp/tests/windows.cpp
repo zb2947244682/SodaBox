@@ -901,15 +901,15 @@ void exercise(bool loopback) {
         verify(!p.sceneTexture && !p.full && !p.config.shell && IsZoomed(p.h));
         p.action(14);
         auto channel = p.session;
-        auto chord = [&](int key) {
+        auto chord = [&](int key, int modifier = VK_SHIFT) {
             BYTE state[256]{};
             verify(GetKeyboardState(state));
-            auto prev = state[VK_SHIFT];
-            state[VK_SHIFT] = 128;
+            auto prev = state[modifier];
+            state[modifier] = 128;
             verify(SetKeyboardState(state));
             SendMessage(p.h, WM_KEYDOWN, key, 0);
             SendMessage(p.h, WM_KEYDOWN, key, 1LL << 30);
-            state[VK_SHIFT] = prev;
+            state[modifier] = prev;
             verify(SetKeyboardState(state));
             SendMessage(p.h, WM_KEYUP, key, 0);
         };
@@ -942,6 +942,28 @@ void exercise(bool loopback) {
         verify(channel->speed == 8 && p.locked);
         chord('T');
         verify(channel->speed == 1 && !p.locked);
+        // Exercise the actual standalone dispatch with an isolated ROM/save directory.
+        gba::standalone = true;
+        verify(gba::boostHint(p.config).find(L"Shift+") == wstring::npos);
+        chord('T');
+        verify(channel->speed == 1 && !p.locked);
+        p.config.keys[gba::boostButton] = '3';
+        SendMessage(p.h, WM_KEYDOWN, '3', 0);
+        verify(channel->speed == 8 && p.boosting && !p.locked);
+        SendMessage(p.h, WM_KEYUP, '3', 0);
+        verify(channel->speed == 1 && !p.boosting && !p.locked);
+        chord('3');
+        wait();
+        verify(p.slot == 3 && channel->speed == 1 && !p.locked &&
+               p.status == L"槽位 3 已保存" &&
+               fs::exists(p.folder / L"中文 游戏.slot-3.state"));
+        chord('3', VK_CONTROL);
+        wait();
+        verify(p.slot == 3 && channel->speed == 1 && !p.locked &&
+               p.status == L"槽位 3 已读取");
+        p.config.keys[gba::boostButton] = 'T';
+        p.slot = 1;
+        gba::standalone = false;
         verify(p.config.index(VK_F5) < 0 && !p.busy);
         SendMessage(p.h, WM_KEYDOWN, VK_F5, 0);
         verify(!p.busy && channel->keys == 1);

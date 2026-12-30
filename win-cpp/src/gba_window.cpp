@@ -31,7 +31,8 @@ wstring keyName(UINT vk) {
 }
 wstring boostHint(const Settings& config) {
     auto key = keyName(config.keys[boostButton]);
-    return L"按住 " + key + L" 加速 · Shift+" + key + L" 锁定或取消";
+    return standalone ? L"按住 " + key + L" 临时加速 · 菜单选择持续倍速"
+                      : L"按住 " + key + L" 加速 · Shift+" + key + L" 锁定或取消";
 }
 struct Mapping final : Panel {
     gamepad::Bindings* pad{};
@@ -100,7 +101,8 @@ struct Mapping final : Panel {
         button(g, 10 + boostButton, box(102, 370, 136, 36), 0, true,
                capture == boostButton ? L"按下新键…" : keyName(draft.keys[boostButton]),
                capture == boostButton);
-        g.text(L"倍速和连发均可用 Shift 切换", box(250, 366, 222, 44), pal.sub, 13);
+        g.text(standalone ? L"长按倍速键；Shift 切换连发" : L"倍速和连发均可用 Shift 切换",
+               box(250, 366, 222, 44), pal.sub, 13);
         button(g, 3, box(20, v - 62, 124, 40), Icon::Undo, false, L"恢复默认");
         button(g, 2, box(w - 212, v - 62, 76, 40), 0, false, L"取消");
         button(g, 1, box(w - 126, v - 62, 104, 40), Icon::Save, false, L"保存", true);
@@ -1721,11 +1723,13 @@ struct Player final : ToolWindow {
                     if (room)
                         return 0;
                     if (frame && session && !session->paused && !(GetKeyState(VK_CONTROL) & 0x8000)) {
-                        if (shift) {
+                        // In the standalone arcade, Shift+number belongs to save slots.
+                        // Keep boost momentary on the keyboard; the speed menu still locks it.
+                        if (shift && !standalone) {
                             locked = !locked;
                             notice(locked ? L"已锁定 " + to_wstring(config.speed) + L" 倍速"
                                           : L"已恢复原速");
-                        } else
+                        } else if (!shift)
                             boosting = true;
                         applySpeed();
                     }

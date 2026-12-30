@@ -12,6 +12,19 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class GameScanTest {
+    @Test fun mineralTownPresets() {
+        check(initialRomUrl(null) == remakeRomUrl)
+        check(initialRomUrl(sodaRomUrl) == sodaRomUrl)
+        val custom = "https://example.org/custom.gba"
+        check(initialRomUrl(custom) == custom)
+        val games = withGbaPresets(emptyList())
+        check(games.map { it.url } == listOf(remakeRomUrl, sodaRomUrl))
+        check(games.first().file == "牧场物语 - 矿石镇的伙伴们（重制版）.gba")
+        check(games.first().bytes == 8388608L && games.first().valid)
+        val updated = withGbaPresets(listOf(games.last().copy(bytes=4194304L)) + games)
+        check(updated.size == 2 && updated.last().bytes == 4194304L)
+    }
+
     @Test fun retroOverlayLayers() {
         val dir=File(ctx.cacheDir,id).apply { mkdirs() }
         try {

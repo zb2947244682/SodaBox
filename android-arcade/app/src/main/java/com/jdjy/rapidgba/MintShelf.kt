@@ -31,8 +31,14 @@ internal data class MintGame(
     val size get() = if(bytes<=0) "ROM" else String.format(Locale.ROOT,"%.1f MiB",bytes/1048576.0)
     val key get() = local?.uri?.toString() ?: url.orEmpty()
 }
-private val farm = MintGame(defaultRomUrl.substringAfterLast('/'),"牧场物语 · 矿石镇的伙伴们",0,
-    url=defaultRomUrl,category="经营")
+private val farm = MintGame(sodaRomUrl.substringAfterLast('/'),"牧场物语 · 矿石镇的伙伴们【汽水版】",0,
+    url=sodaRomUrl,category="经营")
+private val remake = MintGame(remakeRomUrl.substringAfterLast('/'),"牧场物语 · 矿石镇的伙伴们（重制版）",0,
+    url=remakeRomUrl,bytes=8L shl 20,category="经营")
+
+internal fun withGbaPresets(entries:List<MintGame>):List<MintGame> =
+    (listOf(remake) + entries + farm).distinctBy { it.file.lowercase(Locale.ROOT) }
+
 // The current Violet endpoint describes one cartridge. A games array can extend the
 // same response. Only plain file names under the existing ROM directory are accepted.
 internal fun parseMintCatalog(text:String):List<MintGame> {
@@ -52,12 +58,12 @@ internal fun parseMintCatalog(text:String):List<MintGame> {
             file.any { it in "/\\?#%" || it.isISOControl() } || !supportedRomSize(size)) return@mapNotNull null
         val title=o.optString("title").trim().take(80).ifEmpty { file.dropLast(4) }
         MintGame(file,title,
-            mintCover(file,title,o.optInt("art",-1)),url=defaultRomUrl.substringBeforeLast('/')+"/"+file,
+            mintCover(file,title,o.optInt("art",-1)),url=sodaRomUrl.substringBeforeLast('/')+"/"+file,
             bytes=size,category=o.optString("category","GBA").take(10))
     }.distinctBy { it.file }.also { require(it.isNotEmpty()) }
 }
 private fun readMintCatalog():List<MintGame>{
-    val http=URL(defaultRomUrl.substringBefore("/roms/")+"/api/v1/cartridge").openConnection() as HttpURLConnection
+    val http=URL(sodaRomUrl.substringBefore("/roms/")+"/api/v1/cartridge").openConnection() as HttpURLConnection
     try {
         http.connectTimeout=4000
         http.readTimeout=5000
@@ -162,12 +168,12 @@ internal fun MintShelf(
     val layout=rememberCardLayout()
     val prefs=remember(ctx){ctx.getSharedPreferences("mintShelf",Context.MODE_PRIVATE)}
     var favorites by remember { mutableStateOf(prefs.getStringSet("stars",emptySet()).orEmpty().toSet()) }
-    var catalog by remember { mutableStateOf(listOf(farm)) }
+    var catalog by remember { mutableStateOf(withGbaPresets(emptyList())) }
 
     var revision by remember {mutableIntStateOf(0)}
     LaunchedEffect(revision) {
         try {
-            catalog=withContext(Dispatchers.IO){readMintCatalog()}
+            catalog=withContext(Dispatchers.IO){withGbaPresets(readMintCatalog())}
         } catch(e:CancellationException){throw e}
         catch(_:Exception){ /* Offline fallback keeps existing links. */ }
     }

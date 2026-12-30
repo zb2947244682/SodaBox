@@ -1241,6 +1241,13 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                     downloadDialog = false
                     pickLibraryFile()
                 }
+                if (updateName == null) {
+                    Label("牧场物语 · 矿石镇的伙伴们", 14, sub)
+                    MenuRow {
+                        MenuTile("重制版", link.trim() == remakeRomUrl) { link = remakeRomUrl }
+                        MenuTile("汽水版", link.trim() == sodaRomUrl) { link = sodaRomUrl }
+                    }
+                }
                 com.zui.compose.ZuiInput(link, { link = it }, Modifier.fillMaxWidth(), placeholder = "https://…")
                 if (link.trim().startsWith("http://", true)) Label("HTTP 未加密，请确认来源可信。", 13, palette.highlight)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {

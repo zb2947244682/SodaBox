@@ -60,3 +60,19 @@ assert.equal(button.dataset.result,undefined);
 ctx.document.execCommand=()=>false;
 click({target:{closest:()=>button}});
 assert.equal(button.dataset.result,'error');
+
+// The clipboard can contain literal doubled backslashes from serialized Markdown.
+for(const slash of ['\\','\\\\']){
+    render('示例\n'+slash+'[ y^2=x^3+ax+b '+slash+']\n\n'+
+           slash+'[\r\n'+slash+'operatorname{rank} E('+slash+'mathbb Q) ='+
+           slash+'operatorname{ord}_{s=1}L(E,s)\r\n'+slash+']\n\n'+
+           '行内 '+slash+'('+slash+'frac{1}{2}'+slash+')');
+    assert.equal(article.innerHTML.match(/<math /g)?.length,3);
+    assert.match(article.innerHTML,/<msup>/);
+    assert.match(article.innerHTML,/<msub>/);
+    assert.match(article.innerHTML,/<mfrac>/);
+    assert.doesNotMatch(article.innerHTML,/katex-error/);
+}
+render('~~~latex\n\\sqrt{2}\n~~~\n\n`\\\\[x\\\\]`\n\n~~~js\n\\\\[x\\\\]\n~~~');
+assert.match(article.innerHTML,/<msqrt>/);
+assert.equal(article.innerHTML.match(/<math /g)?.length,1);

@@ -46,7 +46,15 @@ math{font-family:"Cambria Math",math;font-size:1.16em}
 <script>@katex@</script>
 <script>
 const md = markdownit({html:false, linkify:true});
-function formula(tex, display) {
+// Decode one extra layer only inside matching doubled delimiters.
+const delimiters = [
+    ['$$','$$',true], ['$','$',false],
+    ['\\\\[','\\\\]',true], ['\\\\(','\\\\)',false],
+    ['\\[','\\]',true], ['\\(','\\)',false]
+];
+function formula(tex, display, doubled=false) {
+    if(doubled && !/(?:^|[^\\])\\[a-zA-Z]/.test(tex))
+        tex=tex.replace(/\\\\(?=[a-zA-Z])|\\\\\\\\/g,slashes=>slashes.slice(slashes.length/2));
     const math = katex.renderToString(tex.trim(), {
         displayMode:display, output:'mathml', trust:false, throwOnError:false,
         maxExpand:500, maxSize:30
@@ -55,9 +63,8 @@ function formula(tex, display) {
 }
 md.inline.ruler.before('escape','math',(s,silent)=>{
     const start = s.pos;
-    const open = ['$$','$','\\(','\\['].find(k=>s.src.startsWith(k,start));
+    const [open,close,display] = delimiters.find(([k])=>s.src.startsWith(k,start)) || [];
     if(!open) return false;
-    const close = open==='\\('? '\\)' : open==='\\['? '\\]' : open;
     const from = start+open.length;
     if(open==='$' && /\s/.test(s.src[from])) return false;
     let end = from;
@@ -73,30 +80,35 @@ md.inline.ruler.before('escape','math',(s,silent)=>{
         const t=s.push('math','',0);
         t.content=s.src.slice(from,end);
         t.markup=open;
+        t.meta={display};
     }
     s.pos=end+close.length;
     return true;
 });
-md.renderer.rules.math=(tokens,i)=>formula(tokens[i].content,['$$','\\['].includes(tokens[i].markup));
+md.renderer.rules.math=(tokens,i)=>formula(tokens[i].content,tokens[i].meta.display,tokens[i].markup.length===3);
 md.block.ruler.before('fence','equation',(s,line,last,silent)=>{
     if(s.sCount[line]-s.blkIndent>=4) return false;
     const read=n=>s.src.slice(s.bMarks[n]+s.tShift[n],s.eMarks[n]).trimEnd();
     const first=read(line);
-    const close=first.startsWith('$$') ? '$$' : first.startsWith('\\[') ? '\\]' : '';
+    const [open,close]=delimiters.find(([k,_,display])=>display && first.startsWith(k)) || [];
     if(!close) return false;
     let end=line;
-    if(!first.slice(2).endsWith(close)){
+    const closing=first.indexOf(close,open.length);
+    if(closing>=0 && closing+close.length!==first.length) return false;
+    if(closing<0){
         while(++end<last && !read(end).endsWith(close)) {}
         if(end===last) return false;
     }
     if(silent) return true;
-    s.push('equation','',0).content=s.getLines(line,end+1,s.blkIndent,false).trim().slice(2,-2);
+    const t=s.push('equation','',0);
+    t.markup=open;
+    t.content=s.getLines(line,end+1,s.blkIndent,false).trim().slice(open.length,-close.length);
     s.line=end+1;
     return true;
 },{alt:['paragraph']});
-md.renderer.rules.equation=(tokens,i)=>formula(tokens[i].content,true);
+md.renderer.rules.equation=(tokens,i)=>formula(tokens[i].content,true,tokens[i].markup.length===3);
 const fence=md.renderer.rules.fence;
-md.renderer.rules.fence=(tokens,i,...rest)=>tokens[i].info.trim()==='math' ?
+md.renderer.rules.fence=(tokens,i,...rest)=>/^(math|latex|tex)$/i.test(tokens[i].info.trim()) ?
     formula(tokens[i].content,true) : fence(tokens,i,...rest);
 md.renderer.rules.image=(tokens,i)=>md.utils.escapeHtml('[图片] '+tokens[i].content);
 const copyIcon='<rect x="4" y="8" width="12" height="13" rx="2"/><path d="M8 5V3h11a1 1 0 0 1 1 1v12h-1"/>';

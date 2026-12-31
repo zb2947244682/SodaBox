@@ -31,39 +31,32 @@ internal data class MintGame(
     val size get() = if(bytes<=0) "ROM" else String.format(Locale.ROOT,"%.1f MiB",bytes/1048576.0)
     val key get() = local?.uri?.toString() ?: url.orEmpty()
 }
-private val farm = MintGame(sodaRomUrl.substringAfterLast('/'),"牧场物语 · 矿石镇的伙伴们【汽水版】",0,
-    url=sodaRomUrl,category="经营")
 private val remake = MintGame(remakeRomUrl.substringAfterLast('/'),"牧场物语 · 矿石镇的伙伴们（重制版）",0,
     url=remakeRomUrl,bytes=8L shl 20,category="经营")
 
 internal fun withGbaPresets(entries:List<MintGame>):List<MintGame> =
-    (listOf(remake) + entries + farm).distinctBy { it.file.lowercase(Locale.ROOT) }
+    (listOf(remake) + entries.filterNot { retiredPreset(it.file) }).distinctBy { it.file.lowercase(Locale.ROOT) }
 
-// The current Violet endpoint describes one cartridge. A games array can extend the
-// same response. Only plain file names under the existing ROM directory are accepted.
+// The legacy single-cartridge response describes a retired preset.
+// Only named entries can add titles to the built-in remake.
 internal fun parseMintCatalog(text:String):List<MintGame> {
     val body=JSONObject(text)
-    val entries=body.optJSONArray("games")
-    if(entries==null) {
-        val size=body.getLong("bytes")
-        require(supportedRomSize(size))
-        return listOf(farm.copy(bytes=size))
-    }
+    val entries=body.optJSONArray("games") ?: return emptyList()
     return (0 until minOf(entries.length(),256)).mapNotNull { i ->
         val o=entries.optJSONObject(i) ?: return@mapNotNull null
         if(o.optString("platform","GBA")!="GBA")return@mapNotNull null
         val file=o.optString("filename")
         val size=o.optLong("bytes",-1)
-        if(file.length !in 5..160 || !file.endsWith(".gba",true) ||
+        if(retiredPreset(file) || file.length !in 5..160 || !file.endsWith(".gba",true) ||
             file.any { it in "/\\?#%" || it.isISOControl() } || !supportedRomSize(size)) return@mapNotNull null
         val title=o.optString("title").trim().take(80).ifEmpty { file.dropLast(4) }
         MintGame(file,title,
-            mintCover(file,title,o.optInt("art",-1)),url=sodaRomUrl.substringBeforeLast('/')+"/"+file,
+            mintCover(file,title,o.optInt("art",-1)),url=remakeRomUrl.substringBeforeLast('/')+"/"+file,
             bytes=size,category=o.optString("category","GBA").take(10))
-    }.distinctBy { it.file }.also { require(it.isNotEmpty()) }
+    }.distinctBy { it.file }
 }
 private fun readMintCatalog():List<MintGame>{
-    val http=URL(sodaRomUrl.substringBefore("/roms/")+"/api/v1/cartridge").openConnection() as HttpURLConnection
+    val http=URL(remakeRomUrl.substringBefore("/roms/")+"/api/v1/cartridge").openConnection() as HttpURLConnection
     try {
         http.connectTimeout=4000
         http.readTimeout=5000

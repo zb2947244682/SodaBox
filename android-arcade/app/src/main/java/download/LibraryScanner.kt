@@ -1,6 +1,9 @@
 package com.jdjy.scan
 
 import com.jdjy.download.storageId
+import com.jdjy.arcade.*
+import android.os.Build
+import android.os.Environment
 import android.provider.DocumentsContract.Document
 
 import android.content.Context
@@ -20,11 +23,13 @@ private fun candidate(name: String) = name.endsWith(".$scanPlatform", true) || n
 private fun inside(path: String, base: String) =
     path.equals(base, true) || path.startsWith(base.trimEnd('/') + "/", true)
 
-internal suspend fun scanDevice(roots: List<File>, excluded: List<File>, progress: (String) -> Unit): ScanResult {
+internal suspend fun scanDevice(roots: List<File>, excluded: List<File>,
+    accept: (String)->Boolean = ::candidate, progress: (String) -> Unit): ScanResult {
     val found = mutableListOf<ScanFile>()
     val blocked = excluded.map { it.canonicalPath }
     val paths = ArrayDeque<File>()
-    paths.addAll(roots.map { it.canonicalFile }.distinct())
+    val mounts=roots.map { it.canonicalFile }.distinct()
+    paths.addAll(mounts.filter { dir -> mounts.none { it!=dir && inside(dir.path,it.path) } })
     var skipped = 0
     var visited = 0
     while (paths.isNotEmpty()) {
@@ -40,10 +45,10 @@ internal suspend fun scanDevice(roots: List<File>, excluded: List<File>, progres
                 catch (_: android.system.ErrnoException) { skipped++; continue }
             if (android.system.OsConstants.S_ISLNK(mode)) continue
             if (file.isDirectory) {
-                if (file.name == "Android" && dir in roots) {
-                    file.resolve("media").takeIf { it.isDirectory }?.let(paths::addLast)
-                } else paths.addLast(file)
-            } else if (candidate(file.name) && file.isFile) {
+                if (dir.name=="Android" && dir.parentFile in mounts &&
+                    (file.name=="data" || file.name=="obb")) continue
+                paths.addLast(file)
+            } else if (accept(file.name) && file.isFile) {
                 found += ScanFile(Uri.fromFile(file), file.name, dir.path, file.length(), file.lastModified())
             }
         }
@@ -52,7 +57,7 @@ internal suspend fun scanDevice(roots: List<File>, excluded: List<File>, progres
 }
 
 internal suspend fun scanDocuments(context: Context, source: Uri, excluded: List<Uri>,
-    progress: (String) -> Unit): ScanResult {
+    accept: (String)->Boolean = ::candidate, progress: (String) -> Unit): ScanResult {
     val blocked = excluded.filter { it.authority == source.authority }.map { it.storageId() }
     val paths = ArrayDeque<String>()
     val seen = hashSetOf<String>()
@@ -70,7 +75,7 @@ internal suspend fun scanDocuments(context: Context, source: Uri, excluded: List
         for ((file, directory) in entries) {
             val child = Docs.getDocumentId(file.uri)
             if (directory) paths.addLast(child)
-            else if (candidate(file.name) && seen.add(child)) found += file
+            else if (accept(file.name) && seen.add(child)) found += file
         }
     }
     return ScanResult(found, skipped)
@@ -93,30 +98,61 @@ private fun Context.scanChildren(tree: Uri, parent: String): List<Pair<ScanFile,
     }
 }
 
-internal fun Context.libraryTrees(destination: Uri): List<Uri> =
-    (clientTrees(destination) + listOf("GBA", "NDS").map {
-        Docs.buildTreeDocumentUri(STORAGE, "primary:EGAME/$it")
-    }).distinct()
-
-@androidx.annotation.RequiresApi(30)
-private fun Context.locations(destination: Uri): Pair<List<File>, List<File>> {
-    val volumes = getSystemService(StorageManager::class.java)!!.storageVolumes.mapNotNull { volume ->
-        val id = if (volume.isPrimary) "primary" else volume.uuid ?: return@mapNotNull null
-        volume.directory?.let { id to it }
+internal fun Context.libraryTrees(destination: Uri): List<Uri> {
+    val configured=platforms.mapNotNull { shelf(it.id).getString("tree",null)?.let(Uri::parse) }
+    val defaults=listOf("GBA","NDS").map { Docs.buildTreeDocumentUri(STORAGE,"primary:EGAME/$it") }
+    val trees=(clientTrees(destination)+configured+defaults).distinct()
+    // The system folder picker exposes managed libraries through a different authority.
+    val managed=trees.filter { managed(it) }
+    if(managed.isEmpty() || arcadeRoot()==null) return trees
+    val mounts=volumes()
+    val aliases=managed.mapNotNull { uri ->
+        val id=Docs.getTreeDocumentId(uri)
+        if(platforms.none { it.id==id }) return@mapNotNull null
+        val folder=platformRoot(id)
+        val (volume,root)=mounts.firstOrNull { folder.startsWith(it.second) } ?: return@mapNotNull null
+        Docs.buildTreeDocumentUri(STORAGE,"$volume:"+folder.relativeTo(root).path)
     }
-    val excluded = libraryTrees(destination).filter { it.authority == STORAGE }.mapNotNull {
-        val doc = it.storageId()
-        val root = volumes.firstOrNull { (id, _) -> id.equals(doc.substringBefore(':'), true) }?.second
-        root?.resolve(doc.substringAfter(':'))
-    }
-    check(volumes.isNotEmpty())
-    return volumes.map { it.second } to excluded
+    return (trees+aliases).distinct()
 }
 
-@androidx.annotation.RequiresApi(30)
-internal suspend fun Context.scanStorage(destination: Uri, progress: (String) -> Unit): ScanResult {
+private fun Context.volumes(): List<Pair<String,File>> {
+    if(Build.VERSION.SDK_INT>=30) {
+        return getSystemService(StorageManager::class.java)!!.storageVolumes.mapNotNull { volume ->
+            val root=volume.directory ?: return@mapNotNull null
+            (if(volume.isPrimary) "primary" else volume.uuid ?: root.name) to root
+        }
+    }
+    // API 24–29 has no StorageVolume.directory. Resolve each mounted app directory.
+    val primary=Environment.getExternalStorageDirectory()
+    val others=getExternalFilesDirs(null).mapNotNull { it?.parentFile?.parentFile?.parentFile?.parentFile }
+    return (listOf(primary)+others).distinct().map { (if(it==primary) "primary" else it.name) to it }
+}
+
+internal fun Context.locations(destination: Uri): Pair<List<File>, List<File>> {
+    val volumes=volumes()
+    check(volumes.isNotEmpty())
+    val excluded=libraryTrees(destination).mapNotNull { tree ->
+        when {
+            managed(tree) -> {
+                val id=Docs.getTreeDocumentId(tree)
+                if(arcadeRoot()!=null && platforms.any { it.id==id }) platformRoot(id) else null
+            }
+            tree.authority==STORAGE -> {
+                val doc=tree.storageId()
+                val root=volumes.firstOrNull { (id,_) -> id.equals(doc.substringBefore(':'),true) }?.second
+                root?.resolve(doc.substringAfter(':'))
+            }
+            else -> null
+        }
+    }
+    return volumes.map { it.second } to excluded.distinct()
+}
+
+internal suspend fun Context.scanStorage(destination: Uri, accept:(String)->Boolean = ::candidate,
+    progress: (String) -> Unit): ScanResult {
     val (roots, excluded) = locations(destination)
-    return scanDevice(roots, excluded, progress)
+    return scanDevice(roots, excluded, accept, progress)
 }
 
 private suspend fun Context.fingerprint(source: Uri): ByteArray {
@@ -140,8 +176,7 @@ internal fun Context.deleteScanned(destination: Uri, file: ScanFile): Boolean {
         val path = File(requireNotNull(file.uri.path))
         if (path.name != file.name || path.parent != file.location || path.canonicalFile != path ||
             !path.isFile || path.length() != file.size || path.lastModified() != file.modified) return false
-        if (android.os.Build.VERSION.SDK_INT >= 30 &&
-            locations(destination).second.any { inside(path.path, it.canonicalPath) }) return false
+        if (locations(destination).second.any { inside(path.path, it.canonicalPath) }) return false
         return path.delete()
     }
     if (file.uri.scheme != "content" || !Docs.isTreeUri(file.uri)) return false

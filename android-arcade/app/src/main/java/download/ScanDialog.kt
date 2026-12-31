@@ -16,18 +16,24 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.jdjy.download.STORAGE
+import com.jdjy.arcade.LocalPlatform
+import androidx.activity.result.contract.ActivityResultContracts.RequestPermission
+import android.Manifest.permission.READ_EXTERNAL_STORAGE
 import com.zui.compose.ZuiWrap
 import kotlinx.coroutines.*
 
-private fun hasStorageAccess() = Build.VERSION.SDK_INT >= 30 && Environment.isExternalStorageManager()
+private fun android.content.Context.hasStorageAccess() =
+    if(Build.VERSION.SDK_INT>=30) Environment.isExternalStorageManager()
+    else checkSelfPermission(READ_EXTERNAL_STORAGE)==android.content.pm.PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun rememberStorageAccess(done: (Boolean) -> Unit): () -> Unit {
     val ctx = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(StartActivityForResult()) { done(hasStorageAccess()) }
+    val legacy=rememberLauncherForActivityResult(RequestPermission()) { done(it) }
+    val launcher = rememberLauncherForActivityResult(StartActivityForResult()) { done(ctx.hasStorageAccess()) }
     return {
-        if (hasStorageAccess() || Build.VERSION.SDK_INT < 30) done(hasStorageAccess())
+        if (ctx.hasStorageAccess()) done(true)
+        else if(Build.VERSION.SDK_INT<30) legacy.launch(READ_EXTERNAL_STORAGE)
         else try {
             launcher.launch(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
                 Uri.parse("package:${ctx.packageName}")))
@@ -40,9 +46,10 @@ private fun rememberStorageAccess(done: (Boolean) -> Unit): () -> Unit {
 
 @Composable
 internal fun StorageWelcome(needFolder: Boolean, error: String, choose: () -> Unit) {
-    val prefs = LocalContext.current.getSharedPreferences("library", 0)
+    val ctx=LocalContext.current
+    val prefs = ctx.getSharedPreferences("library", 0)
     var ask by rememberSaveable { mutableStateOf(Build.VERSION.SDK_INT >= 30 &&
-        !hasStorageAccess() && !prefs.getBoolean("storageExplained", false)) }
+        !ctx.hasStorageAccess() && !prefs.getBoolean("storageExplained", false)) }
     var waiting by rememberSaveable { mutableStateOf(false) }
     val request = rememberStorageAccess {
         waiting = false
@@ -72,7 +79,7 @@ internal fun StorageWelcome(needFolder: Boolean, error: String, choose: () -> Un
 }
 
 @Composable
-internal fun GameScanDialog(destination: Uri, close: (Boolean) -> Unit) {
+internal fun GameScanDialog(destination: Uri, platform: LocalPlatform?=null, close: (Boolean) -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var job by remember { mutableStateOf<Job?>(null) }
@@ -87,8 +94,11 @@ internal fun GameScanDialog(destination: Uri, close: (Boolean) -> Unit) {
     var imported by remember { mutableIntStateOf(0) }
     var deleted by remember { mutableIntStateOf(0) }
     val excluded = remember(destination) { ctx.libraryTrees(destination) }
-    val deviceScan = Build.VERSION.SDK_INT >= 30 &&
-        excluded.all { it.authority == STORAGE || it.authority == ctx.packageName + ".tv" }
+    val formats=platform?.extensions?.joinToString("、") { it.uppercase() } ?: "GBA、ZIP"
+    val accept:(String)->Boolean = { name ->
+        val suffix=name.substringAfterLast('.', "").lowercase()
+        if(platform==null) suffix=="gba" || suffix=="zip" else suffix in platform.extensions
+    }
 
     fun scan(source: Uri?) {
         status = "正在扫描…"
@@ -99,8 +109,8 @@ internal fun GameScanDialog(destination: Uri, close: (Boolean) -> Unit) {
             try {
                 result = withContext(Dispatchers.IO) {
                     val progress: (String) -> Unit = { status = it }
-                    val scan = if (source != null) scanDocuments(ctx, source, excluded, progress)
-                    else if (Build.VERSION.SDK_INT >= 30 && hasStorageAccess()) ctx.scanStorage(destination, progress)
+                    val scan = if (source != null) scanDocuments(ctx, source, excluded, accept, progress)
+                    else if (ctx.hasStorageAccess()) ctx.scanStorage(destination, accept, progress)
                     else error("Access denied")
                     scan.copy(files = scan.files.sortedBy { it.name.lowercase() })
                 }
@@ -111,7 +121,7 @@ internal fun GameScanDialog(destination: Uri, close: (Boolean) -> Unit) {
         }
     }
     val request = rememberStorageAccess { granted ->
-        if (granted) scan(null) else status = "未开启所有文件访问权限，可以只扫描指定文件夹。"
+        if (granted) scan(null) else status = "未获得存储访问权限，可选择指定文件夹。"
     }
     val folder = rememberLauncherForActivityResult(OpenDocumentTree()) { it?.let(::scan) }
 
@@ -132,12 +142,17 @@ internal fun GameScanDialog(destination: Uri, close: (Boolean) -> Unit) {
                             continue
                         }
                         val removed = withContext(Dispatchers.IO) {
-                            ctx.importScanned(destination, file, remove) { name ->
+                            val confirm:suspend (String)->Boolean = { name ->
                                 withContext(Dispatchers.Main.immediate) {
                                     val reply = CompletableDeferred<Boolean>()
                                     question = name to reply
                                     try { reply.await() } finally { question = null }
                                 }
+                            }
+                            if(platform==null) ctx.importScanned(destination,file,remove,confirm)
+                            else {
+                                platform.importFile(ctx,destination,file.uri,confirm)
+                                false
                             }
                         }
                         imported++
@@ -206,20 +221,21 @@ internal fun GameScanDialog(destination: Uri, close: (Boolean) -> Unit) {
                                 Label(file.location, 12, sub, m = Modifier.padding(start = 34.dp, bottom = 6.dp), literal = true)
                             }
                         }
-                        GameCheckBox("成功入库后删除对应的源文件", remove) { remove = it }
+                        if(platform==null) GameCheckBox("成功入库后删除对应的源文件", remove) { remove = it }
                         if (remove) Label("删除无法撤销。ZIP 会整包删除，请确认不再需要原件。", 14, danger)
                         if (selection.isNotEmpty()) MenuAction(if (remove) "入库并删除源文件" else "导入所选游戏", true) { start() }
-                        if (selection.isNotEmpty()) MenuAction("删除所选文件") { confirmingDelete = true }
-                    } else Label("未找到游戏库外的 $scanPlatform 或 ZIP 文件。", 14, sub)
+                        if (platform==null && selection.isNotEmpty()) MenuAction("删除所选文件") { confirmingDelete = true }
+                    } else Label("未找到游戏库外的匹配文件。", 14, sub)
                     ZuiWrap {
                         ConsoleAction("重新扫描") { result = null }
                         ConsoleAction("关闭") { close(false) }
                     }
                 }
                 else -> {
-                    Label("查找 $scanPlatform 和 ZIP，自动跳过游戏目录。扫描只列出文件，选中后才会导入。", 15, sub)
+                    Label(formats, 15, accent, literal=true)
+                    Label("扫描内部共享存储和可访问的存储卡，自动跳过游戏库，选中后才会导入。", 15, sub)
                     if (status.isNotEmpty()) Label(status, 14, accent)
-                    if (deviceScan) MenuAction("扫描设备", true) { request() }
+                    MenuAction("扫描全设备", true) { request() }
                     MenuAction("只扫描指定文件夹") {
                         try { folder.launch(null) }
                         catch (_: Exception) { status = "系统文件选择器不可用" }

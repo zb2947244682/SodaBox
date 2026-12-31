@@ -1245,7 +1245,6 @@ internal fun GameLibrary(message: String, exit: () -> Unit, incoming: Uri?, cons
                     Label("牧场物语 · 矿石镇的伙伴们", 14, sub)
                     MenuRow {
                         MenuTile("重制版", link.trim() == remakeRomUrl) { link = remakeRomUrl }
-                        MenuTile("汽水版", link.trim() == sodaRomUrl) { link = sodaRomUrl }
                     }
                 }
                 com.zui.compose.ZuiInput(link, { link = it }, Modifier.fillMaxWidth(), placeholder = "https://…")

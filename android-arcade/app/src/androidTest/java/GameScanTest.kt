@@ -2,6 +2,8 @@ package com.jdjy.rapidgba
 
 import android.net.Uri
 import com.jdjy.scan.*
+import com.jdjy.arcade.platformTree
+import com.jdjy.arcade.NES
 import android.provider.DocumentsContract as Docs
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
@@ -14,15 +16,19 @@ import org.junit.Test
 class GameScanTest {
     @Test fun mineralTownPresets() {
         check(initialRomUrl(null) == remakeRomUrl)
-        check(initialRomUrl(sodaRomUrl) == sodaRomUrl)
+        val retired="牧场物语 - 矿石镇的伙伴们【汽水版】.gba"
+        val old="http://8.141.5.105/roms/$retired"
+        check(initialRomUrl(old) == remakeRomUrl)
+        check(initialRomUrl(old.replace("汽水版","改版")) == remakeRomUrl)
+        check(initialRomUrl("https://example.org/$retired") == "https://example.org/$retired")
         val custom = "https://example.org/custom.gba"
         check(initialRomUrl(custom) == custom)
         val games = withGbaPresets(emptyList())
-        check(games.map { it.url } == listOf(remakeRomUrl, sodaRomUrl))
+        check(games.map { it.url } == listOf(remakeRomUrl))
         check(games.first().file == "牧场物语 - 矿石镇的伙伴们（重制版）.gba")
         check(games.first().bytes == 8388608L && games.first().valid)
-        val updated = withGbaPresets(listOf(games.last().copy(bytes=4194304L)) + games)
-        check(updated.size == 2 && updated.last().bytes == 4194304L)
+        val updated = withGbaPresets(listOf(games.first().copy(file=retired,url=old)) + games)
+        check(updated == games)
     }
 
     @Test fun retroOverlayLayers() {
@@ -110,8 +116,9 @@ class GameScanTest {
     }
 
     @Test fun mintCatalog() {
-        check(parseMintCatalog("""{"bytes":1024}""").single().bytes == 1024L)
+        check(parseMintCatalog("""{"bytes":1024}""").isEmpty())
         val entries = parseMintCatalog("""{"games":[{"filename":"Test.gba","bytes":2048},
+            {"filename":"牧场物语 - 矿石镇的伙伴们【汽水版】.gba","bytes":8388608},
             {"filename":"../test.gba","bytes":2048},{"filename":"bad.gba","bytes":0},
             {"filename":"other.gba","platform":"NDS","bytes":2048}]}""")
         check(entries.single().file == "Test.gba")
@@ -130,6 +137,38 @@ class GameScanTest {
     private val resolver = ctx.contentResolver
     private val tree = Docs.buildTreeDocumentUri(ctx.packageName + ".tv", "games")
     private val id = UUID.randomUUID().toString()
+
+    @Test fun sharedStorageScan() = runBlocking {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT>=30 &&
+            android.os.Environment.isExternalStorageManager())
+        val root=File(android.os.Environment.getExternalStorageDirectory(),"scan-$id")
+        val prefs=ctx.getSharedPreferences("arcade",0)
+        val previous=prefs.getString("root",null)
+        check(root.mkdir())
+        try {
+            val library=File(root,"custom/GBA").apply { check(mkdirs()) }
+            check(prefs.edit().putString("root",library.parent).commit())
+            val destination=ctx.platformTree("gba")
+            val nested=File(root,"other/deep").apply { check(mkdirs()) }
+            File(library,"hidden.gba").writeText("library")
+            File(nested,"test.GBA").writeText("raw")
+            File(root,"test.zip").writeText("archive")
+            File(nested,"other.NES").writeText("game")
+            val results=ctx.scanStorage(destination) {}.files.filter { it.location.startsWith(root.path) }
+            check(results.map { it.name }.sorted()==listOf("test.GBA","test.zip"))
+            val nes=ctx.scanStorage(destination,{ it.endsWith(".nes",true) }) {}.files
+                .single { it.location.startsWith(root.path) }
+            check(nes.name=="other.NES")
+            File(root,"custom/NES").mkdir()
+            NES.importFile(ctx,ctx.platformTree("nes"),nes.uri) { false }
+            check(File(root,"custom/NES/other.NES").readText()=="game")
+            check(File(nested,"other.NES").readText()=="game")
+        } finally {
+            prefs.edit().putString("root",previous).commit()
+            root.deleteRecursively()
+        }
+        Unit
+    }
 
     @Test fun scanAndImport() = runBlocking {
         val root = File(ctx.cacheDir, id).apply { mkdir() }

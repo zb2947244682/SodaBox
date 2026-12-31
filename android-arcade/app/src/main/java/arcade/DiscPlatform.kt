@@ -59,7 +59,11 @@ internal class DiscPlatform(
 
     override suspend fun importFile(context:Context,folder:Uri,uri:Uri,confirm:suspend(String)->Boolean):String {
         val resolver=context.contentResolver
-        val (name,size)=resolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE),null,null,null)?.use {
+        val (name,size)=if(uri.scheme=="file") {
+            val source=java.io.File(requireNotNull(uri.path))
+            require(source.isFile && source.canonicalFile==source)
+            source.name to source.length()
+        } else resolver.query(uri,arrayOf(OpenableColumns.DISPLAY_NAME,OpenableColumns.SIZE),null,null,null)?.use {
             if(it.moveToFirst()) it.getString(0) to it.getLong(1) else null
         } ?: throw ImportFailure("无法读取游戏文件")
         if(name==null || (!accepts(name) && !(this==PS3 && name=="PS3UPDAT.PUP" && context.managed(folder)))) throw ImportFailure("请选择当前平台支持的游戏格式")

@@ -87,6 +87,13 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
             finally { busy = false; conflict = null }
         }
     }
+    var scanning by remember { mutableStateOf(false) }
+    if(scanning) tree?.let { folder ->
+        com.jdjy.scan.GameScanDialog(folder,platform) {
+            scanning=false
+            refresh++
+        }
+    }
     val picker = rememberLauncherForActivityResult(OpenDocument()) { it?.let(::importGame) }
     LaunchedEffect(tree,refresh) {
         val folder = tree ?: return@LaunchedEffect
@@ -144,7 +151,7 @@ internal fun LocalShelf(platform: LocalPlatform, incoming: Uri?, consume: () -> 
                                 com.zui.compose.ZuiInput(query,{query=it},Modifier.fillMaxWidth(),placeholder=mintText("搜游戏"))
                             }
                             LayoutButton(layout)
-                            MintButton("扫描游戏",icon="find") { if (!busy) { message=""; refresh++ } }
+                            MintButton("扫描游戏",icon="find") { if (!busy) { message=""; refresh++; scanning=true } }
                         }
                     }
                     if(folder!=null && context.managed(folder)) {

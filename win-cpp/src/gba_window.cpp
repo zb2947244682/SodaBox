@@ -510,6 +510,8 @@ struct Layout {
                                   {85, 19, 367, 104}};
         auto r = controls[i];
         auto sx = (width(body) - width(screen)) / 1030, sy = height(body) / 818;
+        if (standalone && i >= 4 && i <= 7)
+            return orbit::directionKey(i, body, sx, sy);
         float x = r.left < 513 ? body.left + r.left * sx : screen.right + (r.left - 1406) * sx;
         return box(x, body.top + r.top * sy, width(r) * sx, height(r) * sy);
     }

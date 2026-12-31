@@ -1,10 +1,27 @@
 // Exercise the actual desktop shelf with isolated games and signed desktop modules.
 #include "../arcade/host.cpp"
 #include "gba_fixture.h"
+#include "../arcade/orbit_frame.hpp"
 #include <iostream>
 
 int wmain(int argc, wchar_t** argv) {
     try {
+        for (float sx : {.21f, .8f, 1.f, 1.6f})
+            for (float sy : {.3f, .9f, 1.25f}) {
+                R body = box(17.5f, 13.25f, 1923 * sx, 818 * sy);
+                const float cx = body.left + 291 * sx, cy = body.top + 323 * sy;
+                auto nearEqual = [](float a, float b) { return fabsf(a - b) < .001f; };
+                for (int i = 4; i <= 7; ++i) {
+                    auto r = orbit::directionKey(i, body, sx, sy);
+                    auto opposite = orbit::directionKey(i ^ 1, body, sx, sy);
+                    need(nearEqual(width(r), height(r)) && nearEqual(width(r), width(orbit::directionKey(4, body, sx, sy))));
+                    need(nearEqual(r.left + opposite.right, 2 * cx) && nearEqual(r.top + opposite.bottom, 2 * cy));
+                    float dx = (r.left + r.right) / 2 - cx, dy = (r.top + r.bottom) / 2 - cy;
+                    need(nearEqual(i < 6 ? dy : dx, 0));
+                    need(nearEqual(i == 4 ? dx : i == 5 ? -dx : i == 6 ? -dy : dy, 86 * std::min(sx, sy)));
+                    need(r.right < body.left + 515 * sx && r.bottom < body.top + 492 * sy);
+                }
+            }
         auto dir = fs::temp_directory_path() / (L"ArcadeTests-" + to_wstring(GetCurrentProcessId()));
         need(fs::create_directory(dir));
         Finally cleanup{[&] {

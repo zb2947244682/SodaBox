@@ -99,7 +99,6 @@ struct Machine {
     Pic picture() const;
     unsigned frameNumber() const;
     void flush(bool background = false);
-    bool upgradedDiary{};
     void exportSave(const fs::path&);
     void snapshot(int slot);
     Bytes battery() const;

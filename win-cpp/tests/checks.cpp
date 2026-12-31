@@ -171,8 +171,9 @@ static void checkDiary(const fs::path& dir) {
         old[start + 4] = old[start + 0x34f8] = start == 40 ? 5 : 7;
     }
     Bytes expected(131072, 0xff);
-    std::copy_n(old.begin(), 0x4014, expected.begin());
-    std::copy(old.begin() + 0x4014, old.end(), expected.begin() + 0x10028);
+    // Distinct opaque bytes throughout both banks, including unused sectors.
+    for (size_t i = 0; i < expected.size(); ++i)
+        expected[i] = BYTE((i * 17 + (i >> 16)) & 255);
     if (length) {
         rom = load(fixtures / L"game.gba");
         old = load(fixtures / L"original.sav");
@@ -221,44 +222,33 @@ static void checkDiary(const fs::path& dir) {
     fs::create_directory(folder);
     auto sav = folder / L"diary.sav";
     saveFile(path, rom);
+    // Even a formerly auto-upgraded file must not be rewritten on open or import.
     saveFile(sav, old);
-    {
-        Machine m(path, dir);
-        expect(m.upgradedDiary && m.battery() == expected && load(sav) == expected);
-        m.snapshot(1);
-        expect(!m.resumeLatest().slot);
-    }
-    fs::path backup;
+    rejects([&] { Machine m(path, dir); });
+    expect(load(sav) == old);
+    auto source = dir / L"external.sav";
+    saveFile(source, old);
+    saveFile(sav, expected);
+    rejects([&] { Machine m(path, dir, source); });
+    expect(load(source) == old && load(sav) == expected);
     for (auto& entry : fs::directory_iterator(folder))
-        if (entry.path().extension() == L".bak")
-            backup = entry.path();
-    expect(!backup.empty() && load(backup) == old);
+        expect(entry.path().extension() != L".bak");
+    for (size_t n : {65536u, 131071u}) {
+        Bytes partial(expected.begin(), expected.begin() + n);
+        saveFile(source, partial);
+        rejects([&] { Machine m(path, dir, source); });
+        expect(load(source) == partial && load(sav) == expected);
+    }
+    saveFile(source, expected);
+    {
+        Machine m(path, dir, source);
+        expect(m.battery() == expected && load(sav) == expected);
+        m.exportSave(dir / L"roundtrip.sav");
+        expect(load(dir / L"roundtrip.sav") == expected && load(source) == expected);
+    }
     {
         Machine m(path, dir);
-        expect(!m.upgradedDiary && m.resumeLatest().slot == 1 && m.battery() == expected);
-    }
-    // A changed extension revision or a damaged active slot must not be migrated.
-    if (length && old[40 + 0x34fb] >= 128) {
-        auto invalid = old;
-        invalid[40 + 0x3a73] = 6;
-        saveFile(sav, invalid);
-        rejects([&] { Machine m(path, dir); });
-        expect(load(sav) == invalid);
-    }
-    auto bad = old;
-    bad[0x4018] ^= 1;
-    saveFile(sav, bad);
-    rejects([&] { Machine m(path, dir); });
-    expect(load(sav) == bad);
-    saveFile(sav, old);
-    saveFile(backup, bad);
-    rejects([&] { Machine m(path, dir); });
-    expect(load(sav) == old && load(backup) == bad);
-    saveFile(backup, old);
-    fs::remove(sav);
-    {
-        Machine m(path, dir, backup);
-        expect(m.upgradedDiary && load(sav) == expected && load(backup) == old);
+        expect(m.battery() == expected);
     }
     if (!length)
         return;
@@ -322,7 +312,6 @@ static void checkDiary(const fs::path& dir) {
     for (int start : {0, 65536})
         expect(std::equal(expected.begin() + start, expected.begin() + start + 0xe000,
                           actual.begin() + start));
-    expect(load(backup) == old);
 }
 static void run() {
     {

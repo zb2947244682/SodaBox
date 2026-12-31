@@ -303,8 +303,6 @@ struct Session : GameControls {
                         update.folder = game->savePath.parent_path();
                         update.digest = game->romHash();
                         update.message = importing ? L"已导入 .sav 并重新启动游戏" : L"游戏已加载";
-                        if (game->upgradedDiary)
-                            update.message = L"日记已升级至 128 KiB，原档已备份";
                         if (resumed.slot) {
                             update.message.clear();
                             if (resumed.skipped)
@@ -391,7 +389,7 @@ struct Session : GameControls {
                     }
                 } catch (const SaveMismatch&) {
                     update.error = true;
-                    update.message = L"游戏与存档类型或日记校验不匹配，未改写存档。";
+                    update.message = L"游戏与存档的存储类型或容量不匹配，未改写存档。";
                 } catch (const SaveInUse&) {
                     update.error = true;
                     update.message = L"此游戏已在其他窗口运行，请先关闭该游戏以保护存档。";

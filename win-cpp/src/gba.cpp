@@ -31,101 +31,6 @@ bool validSize(size_t n) {
         n -= 16; // Optional mGBA real-time clock trailer.
     return n == 512 || n == 8192 || n == 32768 || n == 65536 || n == 131072;
 }
-// The logical boundary between the diaries is not the Flash bank boundary.
-uint32_t word(const BYTE* p) {
-    uint32_t result;
-    memcpy(&result, p, sizeof result);
-    return result;
-}
-uint32_t modDigest(const BYTE* part) {
-    uint32_t h = 2166136261u;
-    auto block = [&](int offset, int length) {
-        for (int i = 0; i < length; ++i)
-            h = (h ^ part[offset + i]) * 16777619u;
-        if (offset != 4)
-            h |= 0x80000000u;
-    };
-    block(4, 0x34f4);
-    block(0x3500, 236);
-    // The garden revision selects the exact extension blocks covered by the game.
-    const unsigned revision = part[0x3a73];
-    const auto pets = word(part + 0x3a74);
-    if (part[0x3a72] != 0x4c || revision > 5)
-        throw SaveMismatch{};
-    block(0x3820, pets == 0 || pets == 0xffffffffu ? 596 : 600);
-    if (revision >= 1)
-        block(0x3740, 24);
-    if (revision >= 2)
-        block(0x3760, 164);
-    if (revision >= 3)
-        block(0x3810, 8);
-    if (revision >= 4)
-        block(0x3b00, 256);
-    if (revision >= 5)
-        block(0x3c00, 104);
-    return h;
-}
-// Format migration only. The running core never needs a game identifier.
-bool needsDiaryUpgrade(const Bytes& rom, const Bytes& save) {
-    if (save.empty() || rom.size() != 0x1000000 || memcmp(rom.data() + 0xa0, "BOKUMONOGBA\0A4NJ", 16))
-        return false;
-    auto r = rom.data();
-    bool sram = !memcmp(r + 0x77f570, "SRAM_V113", 9);
-    if (memcmp(r + 0xfb3000, "FLASH1M_V103", 12)) {
-        if (sram && save.size() != 32768)
-            throw SaveMismatch{};
-        return false;
-    }
-    if (sram || word(r + 0x6a4) != 0x47004800 || word(r + 0x6a8) != 0x08fb0001 ||
-        word(r + 0x6e4) != 0x47004800 || word(r + 0x6e8) != 0x08fb0401)
-        throw SaveMismatch{};
-    bool header = !memcmp(save.data(), r + 0xe7a5c, 32);
-    if (save.size() == 131072) {
-        if (header || (save[0xf006] == 0xb4 && save[0xf007] == 0x5a) ||
-            std::all_of(save.begin(), save.end(), [](BYTE b) { return b == 0xff; }))
-            return false;
-        throw SaveMismatch{};
-    }
-    if (!header || save.size() != 32768)
-        throw SaveMismatch{};
-    auto mask = word(save.data() + 32);
-    if (!mask || mask > 3 || word(save.data() + 36) > 1)
-        throw SaveMismatch{};
-    for (int i = 0; i < 2; ++i) {
-        if (!(mask & (1u << i)))
-            continue;
-        auto part = save.data() + (i ? 0x4014 : 40);
-        uint32_t sum = 0, code = word(part + 0x34f8);
-        for (int j = 4; j < 0x34f8; ++j)
-            sum += part[j];
-        if (word(part) != 0x34f4 || (code != sum && code != modDigest(part)))
-            throw SaveMismatch{};
-    }
-    return true;
-}
-void backupDiary(const fs::path& path, const Bytes& original) {
-    auto digest = hash(original);
-    wstring id;
-    for (int i = 0; i < 8; ++i) {
-        id += L"0123456789abcdef"[digest[i] >> 4];
-        id += L"0123456789abcdef"[digest[i] & 15];
-    }
-    auto target = path.parent_path() / (path.stem().wstring() + L".sram-" + id + L".sav.bak");
-    auto file =
-        CreateFileW(target.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (file != INVALID_HANDLE_VALUE) {
-        DWORD count = 0;
-        bool ok = WriteFile(file, original.data(), DWORD(original.size()), &count, nullptr) &&
-                  count == original.size() && FlushFileBuffers(file);
-        CloseHandle(file);
-        if (!ok) {
-            DeleteFileW(target.c_str());
-            need(false);
-        }
-    } else
-        need(GetLastError() == ERROR_FILE_EXISTS);
-    need(read(target, 32768, 32768) == original);
-}
 void quiet(mLogger*, int, mLogLevel, const char*, va_list) {
 }
 void clearAudio(mCore* core) {
@@ -273,14 +178,6 @@ Machine::Machine(const fs::path& rom, const fs::path&, const fs::path& imported,
         last = read(from, 512, 131072 + 16);
         need(validSize(last.size()));
     }
-    Bytes original;
-    if (needsDiaryUpgrade(bytes, last)) {
-        original.swap(last);
-        last.assign(131072, 0xff);
-        std::copy_n(original.begin(), 0x4014, last.begin());
-        std::copy(original.begin() + 0x4014, original.end(), last.begin() + 0x10028);
-        upgradedDiary = true;
-    }
     static mLogger logger{quiet, nullptr};
     static const bool configured = (mLogSetDefaultLogger(&logger), true);
     (void)configured;
@@ -319,13 +216,8 @@ Machine::Machine(const fs::path& rom, const fs::path&, const fs::path& imported,
     reset();
     if (!pcCheckMedia(c, sav, int(last.size())))
         throw SaveMismatch{};
-    if (upgradedDiary) {
-        need(battery() == last);
-        if (!shadow)
-            backupDiary(savePath, original);
-    }
-    if (!shadow && (!imported.empty() || upgradedDiary)) {
-        if (!imported.empty() && fs::exists(prior))
+    if (!shadow && !imported.empty()) {
+        if (fs::exists(prior))
             saveFile(savePath.parent_path() / (savePath.stem().wstring() + L".before-import.sav"),
                      read(prior, 1, 131072 + 16));
         saveFile(savePath, last);
@@ -535,7 +427,6 @@ ResumeResult Machine::resumeLatest(Bytes* linked) {
     ResumeResult result;
     if (linked)
         linked->clear();
-    if (upgradedDiary) return result;
     for (int number : recentSlots(&result.skipped)) {
         try {
             if (linked) {

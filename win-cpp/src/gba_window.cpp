@@ -780,7 +780,7 @@ struct Player final : ToolWindow {
         if (!session)
             return;
         const bool away = losingFocus || IsIconic(h) || GetForegroundWindow() != h;
-        const bool stop = room ? (leaving || modal) : paused || modal || (away && !runInBackground);
+        const bool stop = room ? (leaving || modal) : paused || modal || arcade::bossHidden(h) || (away && !runInBackground);
         // Release physical inputs even if emulation continues behind another window.
         if (stop || away) {
             padReady = false;
@@ -948,7 +948,7 @@ struct Player final : ToolWindow {
             readFlags(root / L"capture.bin", false);
     }
     void show() {
-        if (h && IsWindowVisible(h)) {
+        if (h && arcade::playerOpen(h)) {
             if (IsIconic(h))
                 ShowWindow(h, SW_RESTORE);
             SetForegroundWindow(h);
@@ -1669,7 +1669,7 @@ struct Player final : ToolWindow {
             redraw();
             return 0;
         }
-        if (m == WM_ACTIVATE || m == WM_SIZE || m == WM_KILLFOCUS || m == WM_SETFOCUS) {
+        if (m == WM_SHOWWINDOW || m == WM_ACTIVATE || m == WM_SIZE || m == WM_KILLFOCUS || m == WM_SETFOCUS) {
             auto value = ToolWindow::event(m, a, b);
             sync(m == WM_KILLFOCUS || (m == WM_ACTIVATE && LOWORD(a) == WA_INACTIVE));
             return value;

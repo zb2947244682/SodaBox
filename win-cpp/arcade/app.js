@@ -126,7 +126,7 @@ function details(g){
 const engines={GBA:'mGBA',NDS:'melonDS',PSP:'PPSSPP',PS2:'Play!',NES:'FCEUmm',PSX:'PCSX ReARMed',SFC:'bsnes',PS3:'RPCS3 · 实验性'};
 const builtIn=id=>id!=='PS3';
 function corePage(){
-    return panel('<h3>7 个内置 · 1 个可选</h3><p>仅 PS3 需要单独安装。首次启动可自动下载，也可导入 .sodacore 离线包。更新或卸载不会删除游戏和存档。</p><p>游戏键 WASD / J K U I / Q E，开始 Enter，选择 Space。P 暂停，F11 沉浸，Shift+1–9 存到对应槽位，Ctrl+1–9 读取对应槽位（再次存档将覆盖）。PS3 为实验性支持，需自备系统固件。</p>')+
+    return panel('<h3>7 个内置 · 1 个可选</h3><p>仅 PS3 需要单独安装。首次启动可自动下载，也可导入 .sodacore 离线包。更新或卸载不会删除游戏和存档。</p><p>游戏键 WASD / J K U I / Q E，开始 Enter，选择 Space。Ctrl+B 老板键隐藏或恢复游戏厅，P 暂停，F11 沉浸，Shift+1–9 存到对应槽位，Ctrl+1–9 读取对应槽位（再次存档将覆盖）。PS3 为实验性支持，需自备系统固件。</p>')+
         systems.map(id=>panel(bar(consoleIcon(id)+'<strong>'+id+'</strong><div class="grow">'+engines[id]+
         '<p>'+(builtIn(id)?'内置 · 随主程序更新':cores[id]?'已安装 · '+esc(cores[id].slice(0,8)):'未安装')+'</p></div>'+
         (id==='GBA'?button('player:GBA','启动','on'):builtIn(id)?button('library:'+id,'游戏库'):row(

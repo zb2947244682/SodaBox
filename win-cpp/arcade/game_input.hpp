@@ -2,6 +2,11 @@
 #include <imm.h>
 
 namespace arcade {
+// SW_HIDE normally ends the player loop. Boss mode keeps the session alive.
+inline constexpr wchar_t bossMarker[] = L"SodaArcade.BossHidden";
+inline bool bossHidden(HWND h) { return h && GetPropW(h, bossMarker); }
+inline bool playerOpen(HWND h) { return IsWindowVisible(h) || bossHidden(h); }
+
 // Positive slots save, negative slots load. Ctrl+Shift remains available to macros.
 constexpr int slotCommand(UINT key, bool shift, bool ctrl, bool alt) {
     if (alt || shift == ctrl) return 0;

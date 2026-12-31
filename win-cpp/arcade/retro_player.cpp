@@ -398,7 +398,7 @@ struct Player final : ToolWindow {
         using Clock = std::chrono::steady_clock;
         auto due = Clock::now();
         auto nextSave = GetTickCount64() + 60000;
-        for (unsigned tick = 0; !quit && (test ? tick < 180 : IsWindowVisible(h)); tick++) {
+        for (unsigned tick = 0; !quit && (test ? tick < 180 : arcade::playerOpen(h)); tick++) {
             MSG msg{};
             while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
                 if (msg.message == WM_QUIT) {
@@ -433,7 +433,7 @@ struct Player final : ToolWindow {
                 until = GetTickCount64() + 1800;
                 redraw();
             }
-            if (!test && (paused || IsIconic(h))) {
+            if (!test && (paused || IsIconic(h) || arcade::bossHidden(h))) {
                 Sleep(20);
                 due = Clock::now();
                 continue;

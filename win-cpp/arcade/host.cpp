@@ -762,7 +762,7 @@ int runArcade(HINSTANCE instance, bool test, const fs::path& startupRom) {
     if (FAILED(hr))
         app.failure();
     MSG msg{};
-    while ((IsWindow(app.window) || IsWindowVisible(gba::playerWindow())) &&
+    while ((IsWindow(app.window) || arcade::playerOpen(gba::playerWindow())) &&
            GetMessage(&msg, nullptr, 0, 0) > 0) {
         TranslateMessage(&msg);
         DispatchMessage(&msg);

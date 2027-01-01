@@ -278,6 +278,11 @@ internal fun GameDeck(
                                 changes[storageKey(id + "y")] = (hinge + (dragged - deckTop) / ratio) * 100 / height
                             }
                         }
+                else if (id == "倍速")
+                    Modifier.combinedClickable(interactionSource = source, indication = null,
+                        onLongClickLabel = "恢复 1 倍速",
+                        onLongClick = { feedback?.press(); action("原速") },
+                        onClick = { feedback?.press(); action(id) })
                 else if (b.mask == 0)
                     Modifier.clickable(interactionSource = source, indication = null) { feedback?.press(); action(id) }
                 else

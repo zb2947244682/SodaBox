@@ -1060,6 +1060,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                 }
                 "横竖屏" -> toggleOrientation()
                 "录制" -> toggleRecording()
+                "原速" -> { speed = 1; msg = "1×" }
                 "倍速" -> speed = if (speed == 8) 1 else speed * 2
                 "完成" -> editing = false
             }

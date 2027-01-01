@@ -7,6 +7,21 @@ import org.junit.*
 import java.util.UUID
 
 class ControllerTest {
+    @Test fun speedPressReset() = kotlinx.coroutines.runBlocking {
+        val press = com.jdjy.litebox.SpeedPress(this)
+        var resets = 0
+        press.down(1) { resets++ }
+        check(press.up(1))
+        press.down(2) { resets++ }
+        press.cancel()
+        press.down(3) { resets++ }
+        check(!press.up(4))
+        kotlinx.coroutines.delay(android.view.ViewConfiguration.getLongPressTimeout().toLong()+150)
+        check(resets == 1 && !press.up(3))
+        press.down(3) { resets++ }
+        check(press.up(3))
+    }
+
     private val ctx = InstrumentationRegistry.getInstrumentation().targetContext
     private val id = "pad:test."+UUID.randomUUID()
     private val file = "test."+UUID.randomUUID()

@@ -50,6 +50,9 @@ import androidx.compose.ui.platform.*
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.*
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import kotlin.math.*
 
 private val filters = com.jdjy.feedback.DisplayFilters.names
@@ -154,10 +157,38 @@ internal class DsGeometry(val width: Float, val height: Float, val mode: Int, po
     }
 }
 
-private class DsTouches {
+// NDS handles multiple fingers and the stylus on one canvas. Only the
+// pointer that started a speed press can finish or cancel its timer.
+internal class SpeedPress(private val scope: CoroutineScope) {
+    private var owner = -1
+    private var timer: Job? = null
+    fun down(id: Int, reset: () -> Unit) {
+        if (owner != -1) return
+        owner = id
+        timer = scope.launch {
+            delay(android.view.ViewConfiguration.getLongPressTimeout().toLong())
+            timer = null
+            reset()
+        }
+    }
+    fun up(id: Int): Boolean {
+        if (owner != id) return false
+        val tap = timer != null
+        cancel()
+        return tap
+    }
+    fun cancel() {
+        timer?.cancel()
+        timer = null
+        owner = -1
+    }
+}
+
+private class DsTouches(scope: CoroutineScope) {
+    private val speedPress = SpeedPress(scope)
     private val assigned = mutableMapOf<Int, DsKey>()
     private var stylus = -1
-    fun clear() { assigned.clear(); stylus = -1 }
+    fun clear() { speedPress.cancel(); assigned.clear(); stylus = -1 }
     fun handle(e: MotionEvent, g: DsGeometry, s: DsSession, action: (String) -> Unit): Boolean {
         val idx = e.actionIndex
         val id = e.getPointerId(idx)
@@ -169,12 +200,19 @@ private class DsTouches {
                 if (g.bottom.contains(at) && stylus < 0) stylus = id
                 else if (at.y >= g.space) {
                     g.keys.filter { it.rect.inflate(g.deck*.03f).contains(at) }
-                        .minByOrNull { (it.rect.center-at).getDistanceSquared() }?.let { assigned[id] = it; s.feedback.press() }
+                        .minByOrNull { (it.rect.center-at).getDistanceSquared() }?.let {
+                            assigned[id] = it
+                            s.feedback.press()
+                            if (it.title == "倍速") speedPress.down(id) {
+                                if (s.ready && !s.busy && s.menu.isEmpty()) action("原速")
+                            }
+                        }
                 }
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_POINTER_UP -> {
                 if (stylus == id) stylus = -1
                 assigned.remove(id)?.let {
+                    if (it.title == "倍速" && !speedPress.up(id)) return@let
                     if (it.mask == 0 && it.rect.inflate(g.deck*.04f).contains(at)) action(it.title)
                 }
             }
@@ -190,6 +228,11 @@ private class DsTouches {
                 touch = x + y*256
             }
             val key = assigned[pointer] ?: continue
+            if (key.title == "倍速" && !key.rect.inflate(g.deck*.04f).contains(point)) {
+                speedPress.up(pointer)
+                assigned.remove(pointer)
+                continue
+            }
             if (key.mask == 240) {
                 val delta = point - key.rect.center
                 val dead = max(key.rect.width*.07f, max(abs(delta.x),abs(delta.y))*.40f)
@@ -255,7 +298,11 @@ internal fun DsGame(
     var buttonScale by remember { mutableFloatStateOf(prefs.getFloat("buttonScale",1f)) }
     var alpha by remember { mutableFloatStateOf(prefs.getFloat("alpha",1f)) }
     var flat by remember { mutableStateOf(prefs.getBoolean("flat",false)) }
-    val touches = remember { DsTouches() }
+    val touchScope = rememberCoroutineScope()
+    val touches = remember(s) { DsTouches(touchScope) }
+    DisposableEffect(touches,s.menu,s.busy,s.ready) {
+        onDispose { touches.clear() }
+    }
     var moving by remember { mutableStateOf("") }
     val screen = LocalConfiguration.current
     val keyPrefix = if (screen.screenWidthDp > screen.screenHeightDp && mode != 3) "wide.key" else "key"
@@ -302,6 +349,7 @@ internal fun DsGame(
             "录制" -> show("录制")
             "滤镜" -> setFilter((s.filter+1)%filters.size)
             "双屏" -> switchLayout((mode+1)%layouts.size)
+            "原速" -> { s.speed = 1; s.hint = "1×" }
             "倍速" -> s.speed = if (s.speed >= 8) 1 else s.speed*2
         }
     }

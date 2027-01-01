@@ -272,10 +272,11 @@ unsigned Cable::reg(int i, unsigned address, int value) {
         c->busWrite16(c, 0x04000000 + address, uint16_t(value));
     return c->busRead16(c, 0x04000000 + address);
 }
-Pic Machine::picture() const {
+static Pic renderFrame(const BYTE* pixels) {
     auto image = std::make_shared<Pixels>(screenW, screenH);
-    for (size_t i = 0; i < video.size(); i++) {
-        auto pixel = video[i];
+    for (size_t i = 0; i < screenW * screenH; i++) {
+        UINT pixel;
+        memcpy(&pixel, pixels + 4*i, 4);
         auto dst = image->data.data() + 4 * i;
         dst[0] = BYTE(pixel >> 16);
         dst[1] = BYTE(pixel >> 8);
@@ -283,6 +284,24 @@ Pic Machine::picture() const {
         dst[3] = 255;
     }
     return image;
+}
+Pic Machine::picture() const {
+    return renderFrame(reinterpret_cast<const BYTE*>(video.data()));
+}
+Pic slotPicture(const fs::path& path, const Bytes& identity) {
+    // Native slots contain ROM digest | state | raw LCD | checksum.
+    // Portable states without the trailer remain loadable, with no preview.
+    try {
+        constexpr size_t frameBytes = screenW * screenH * sizeof(UINT);
+        auto bytes = read(path, frameBytes + 64, 4 << 20);
+        if (identity.size() != 32 || !std::equal(identity.begin(), identity.end(), bytes.begin()))
+            return {};
+        Bytes checksum(bytes.end()-32, bytes.end());
+        bytes.resize(bytes.size()-32);
+        if (hash(bytes) == checksum)
+            return renderFrame(bytes.data()+bytes.size()-frameBytes);
+    } catch (...) {}
+    return {};
 }
 Bytes Machine::battery() const {
     // Keep the complete memory file: an unaccessed Flash bank and the RTC trailer

@@ -150,10 +150,16 @@ internal class DsSession(private val activity: Activity, val game: Cartridge) {
         }.onFailure { hint="自动保存失败，请检查目录权限与空间" }
     }
 
+    var previewRevision by mutableIntStateOf(0)
+        private set
+    fun previewState(n:Int)=folder.find("$base.slot-$n.state")?.let { folder.read(it,32 shl 20) }
+
     private fun quickSave(number: Int) {
         flush()
         val bytes = dsState(requireNotNull(DsCore.dump(handle, true)), identity)
         folder.writeState("$base.slot-$number.state", bytes)
+        runCatching { com.jdjy.rapidgba.SlotPreview(activity,game.uri,number).save(bytes,pixels,256,384) }
+        previewRevision++
         slots = slots + number
         hint = "已保存 · 槽位 $number"
     }

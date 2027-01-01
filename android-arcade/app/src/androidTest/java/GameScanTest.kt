@@ -14,6 +14,23 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class GameScanTest {
+    @Test fun slotImageTracksExactState() {
+        val game=Uri.parse("content://test/$id")
+        val preview=SlotPreview(ctx,game,2)
+        val data=byteArrayOf(1,2,3)
+        check(preview.load { data }==null)
+        for((w,h) in listOf(240 to 160,256 to 384)) {
+            val pixels=IntArray(w*h) { android.graphics.Color.RED }
+            pixels[0]=android.graphics.Color.BLUE
+            preview.save(data,pixels,w,h)
+            val image=checkNotNull(preview.load { data })
+            check(image.width==w && image.height==h && image.getPixel(0,0)==pixels[0])
+            check(preview.load { byteArrayOf(9) }==null)
+            check(SlotPreview(ctx,game,1).load { data }==null)
+            data[0]++
+        }
+    }
+
     @Test fun mineralTownPresets() {
         check(initialRomUrl(null) == remakeRomUrl)
         val retired="牧场物语 - 矿石镇的伙伴们【汽水版】.gba"

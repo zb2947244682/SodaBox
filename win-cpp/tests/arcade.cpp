@@ -45,6 +45,15 @@ int wmain(int argc, wchar_t** argv) {
         auto nds = shelf.root / "NDS" / L"外部 测试.nds";
         auto rom = testCartridge();
         std::ofstream(file, std::ios::binary).write(reinterpret_cast<const char*>(rom.data()), rom.size());
+        {
+            gba::Machine machine(file, dir);
+            machine.run(0);
+            machine.snapshot(1);
+            auto preview = gba::slotPicture(machine.statePath(1), machine.romHash());
+            need(preview && preview->data == machine.picture()->data);
+            need(!gba::slotPicture(machine.statePath(1), Bytes(32)));
+            need(!gba::slotPicture(machine.statePath(2), machine.romHash()));
+        }
         std::ofstream(nds) << "test";
         std::ofstream(shelf.root / "GBA" / "skip.sav") << "save";
         for (auto& [id, ext] : formats) {

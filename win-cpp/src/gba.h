@@ -17,6 +17,7 @@ struct SaveMismatch {};
 constexpr int screenW = 240, screenH = 160;
 constexpr unsigned sampleRate = 48000;
 constexpr int slots = 9;
+Pic slotPicture(const fs::path& path, const Bytes& identity);
 constexpr int boostButton = 10, turboA = 11, turboB = 12;
 struct Turbo {
     unsigned phase[2]{};

@@ -601,6 +601,9 @@ internal fun DsGame(
                         for (n in listOf(1,2,4,8)) MenuTile(n.toString()+"X", s.speed==n) { s.speed=n }
                     }
                     Label("即时存档 · 槽位 " + s.slot,14,accent,true)
+                    val previewSlot=s.slot
+                    if(previewSlot in s.slots)
+                        com.jdjy.rapidgba.SlotImage(s.game.uri,previewSlot,s.previewRevision,"槽位 $previewSlot") { s.previewState(previewSlot) }
                     for (row in (1..com.jdjy.feedback.SLOT_COUNT).chunked(3)) MenuRow {
                         for (n in row) MenuTile("$n · "+if(n in s.slots) "有档" else "空",s.slot==n) { s.slot=n }
                     }

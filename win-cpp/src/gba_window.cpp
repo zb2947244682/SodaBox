@@ -108,6 +108,57 @@ struct Mapping final : Panel {
         button(g, 1, box(w - 126, v - 62, 104, 40), Icon::Save, false, L"保存", true);
     }
 };
+struct SlotGallery final : Panel {
+    int selected;
+    std::array<Pic, slots> images{};
+    std::array<bool, slots> occupied{};
+    std::array<ComPtr<ID2D1Bitmap>, slots> textures{};
+    explicit SlotGallery(int slot) : selected(slot) {}
+    void drop() override { for (auto& texture : textures) texture.Reset(); }
+    void action(int id) override {
+        if (id >= 1 && id <= slots) {
+            selected = id;
+            redraw();
+        } else if (id == slots + 3) end(selected);
+        else if (id == slots + 1 || (id == slots + 2 && occupied[selected-1])) end(id);
+    }
+    LRESULT event(UINT m, WPARAM a, LPARAM b) override {
+        if (m == WM_KEYDOWN) {
+            if (a >= '1' && a <= '9') action(int(a-'0'));
+            else if (a == VK_RIGHT || a == VK_LEFT || a == VK_UP || a == VK_DOWN) {
+                int step = a == VK_RIGHT ? 1 : a == VK_LEFT ? -1 : a == VK_UP ? -3 : 3;
+                action((selected-1+step+slots)%slots+1);
+            } else if (a == VK_RETURN) end(selected);
+            else return Panel::event(m,a,b);
+            return 0;
+        }
+        return Panel::event(m,a,b);
+    }
+    void paint(Canvas& g) override {
+        g.fill(box(0,0,w,v),pal.panel);
+        g.text(L"存档管理",box(16,4,120,34),pal.ink,17,true);
+        g.text(L"Shift + 1–9 存档    Ctrl + 1–9 读档",box(142,4,w-150,34),pal.sub,12,false,true);
+        float cw=(w-48)/3, ch=(v-112)/3;
+        for(int i=0;i<slots;++i) {
+            float x=14+(cw+10)*(i%3), y=42+(ch+8)*(i/3);
+            bool active=selected==i+1;
+            R card=box(x,y,cw,ch);
+            buttons.emplace_back(i+1,card);
+            g.fill(card,active || hot==i+1 ? pal.accent : pal.sub,9);
+            g.fill(orbit::inset(card,active?2.f:1.f),pal.panel,8);
+            float hgt=std::min(ch-32,(cw-12)/1.5f);
+            R area=box(x+(cw-hgt*1.5f)/2,y+6,hgt*1.5f,hgt);
+            if(images[i]) g.bitmap(*images[i],textures[i],area);
+            else g.text(occupied[i]?L"暂无快照":L"空槽位",area,pal.sub,13,false,true);
+            g.text((active?L"✓  槽位 ":L"槽位 ")+to_wstring(i+1),box(x,y+ch-26,cw,24),
+                   active?pal.accent:pal.ink,13,true,true);
+        }
+        float bw=(w-48)/3;
+        button(g,slots+1,box(14,v-44,bw,34),Icon::Save,false,occupied[selected-1]?L"覆盖存档":L"保存");
+        if(occupied[selected-1]) button(g,slots+2,box(24+bw,v-44,bw,34),Icon::History,false,L"读取");
+        button(g,slots+3,box(34+2*bw,v-44,bw,34),Icon::Check,false,L"选用槽位");
+    }
+};
 struct CaptureOptions final : Panel {
     bool voice = false, effects = true, network = false;
     int keys = 0, scale = recording::GameMovie::defaultScale;
@@ -1427,17 +1478,15 @@ struct Player final : ToolWindow {
             }
             case 8: {
                 constexpr int saveNow = slots + 1, loadNow = slots + 2;
-                vector<Option> options{
-                    {saveNow, L"保存到槽位 " + to_wstring(slot), Icon::Save, L"Shift+F6"},
-                    {loadNow, L"读取槽位 " + to_wstring(slot), Icon::History, L"F6"},
-                    {0, L""}};
-                for (int n = 1; n <= slots; n++) {
-                    auto path =
-                        folder / (fs::path(title).stem().wstring() + L".slot-" + to_wstring(n) + L".state");
-                    options.push_back({n, L"槽位 " + to_wstring(n), Icon::Save,
-                                       fs::exists(path) ? L"有存档" : L"空", slot == n});
+                SlotGallery gallery(slot);
+                for (int n = 1; n <= slots; ++n) {
+                    auto path = folder / (fs::path(title).stem().wstring() + L".slot-" + to_wstring(n) + L".state");
+                    std::error_code ec;
+                    if ((gallery.occupied[n-1] = fs::exists(path,ec)))
+                        gallery.images[n-1] = slotPicture(path,digest);
                 }
-                int choice = popupMenu(h, options, standalone ? L"Shift+1–9 覆盖存档 · Ctrl+1–9 读档" : L"即时存档 · 再次保存覆盖当前槽位");
+                int choice = gallery.run(h,L"存档管理",490,470,true);
+                if (choice) slot = gallery.selected;
                 if (choice == saveNow || choice == loadNow)
                     request(choice == saveNow ? Op::Snapshot : Op::Restore);
                 else if (choice > 0 && choice <= slots)

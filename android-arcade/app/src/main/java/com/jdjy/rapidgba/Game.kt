@@ -156,6 +156,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
         }
     }
     var title by remember { mutableStateOf("") }
+    var previewRevision by remember { mutableIntStateOf(0) }
     var occupied by remember { mutableStateOf(emptySet<Int>()) }
     var mute by remember { mutableStateOf(prefs.getBoolean("mute", false)) }
     var prompt by remember { mutableStateOf<CompletableDeferred<RecordingChoice>?>(null) }
@@ -459,9 +460,16 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                     fun flush(force: Boolean = false) {
                         last = writer.flush(battery(), force)
                     }
+                    val frame = IntArray(38400)
+                    fun saveWithPreview(number:Int) {
+                        val state=requireNotNull(Engine.dump(h,true))
+                        slots.save(number,state)
+                        occupied=occupied+number
+                        runCatching { SlotPreview(ctx,file,number).save(state,frame,240,160) }
+                        previewRevision++
+                    }
                     val leave = LeaveSave(saveOnLeave) {
-                        slots.save(AUTO_SLOT, requireNotNull(Engine.dump(h, true)))
-                        occupied = occupied + AUTO_SLOT
+                        saveWithPreview(AUTO_SLOT)
                     }
                     fun checkBackground() {
                         if (!saveOnLeave) return
@@ -501,7 +509,6 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                         val output = speaker?.let { GbaSpeaker(it) }
                         if (link == null) tools.attach(h)
                         val pcm = ShortArray(4096)
-                        val frame = IntArray(38400)
                         val filterFrames=com.jdjy.feedback.FilterFrames()
                         prefs.edit()
                             .putString("lastRomUri", file.toString())
@@ -641,8 +648,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                                 msg =
                                     when (cmd) {
                                         1 -> runCatching {
-                                            slots.save(number, requireNotNull(Engine.dump(h, true)))
-                                            occupied = occupied + number
+                                            saveWithPreview(number)
                                             "已保存 · 槽位 $number"
                                         }.getOrDefault("即时存档失败，请检查游戏目录和可用空间")
                                         2, 10 -> runCatching {
@@ -651,8 +657,7 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                                                 occupied = occupied - number
                                                 "槽位为空"
                                             } else {
-                                                occupied = occupied + number
-                                                filterFrames.reset()
+                                                    filterFrames.reset()
                                                 if (Engine.restore(h, state)) {
                                                     output?.reset()
                                                     tools.history.clear()
@@ -1218,7 +1223,13 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                             }
                         }
                     } else if (saves) {
+                        val gameUri=rom
+                        val current=slot
+                        val gameTitle=title
+                        fun readPreview(n:Int)=InstantSlots(GameFolder(ctx.contentResolver,requireNotNull(gameUri),gameTitle),gameTitle).read(n)
                         Label("自动存档", 14, sub)
+                        if(gameUri!=null && AUTO_SLOT in occupied)
+                            SlotImage(gameUri,AUTO_SLOT,previewRevision,"自动存档") { readPreview(AUTO_SLOT) }
                         if (AUTO_SLOT in occupied) MenuAction("读取自动快存") { command.set(10) }
                         else Label("自动存档位为空", 14, sub)
                         Label("手动存档 · ● 已使用", 14, sub)
@@ -1234,6 +1245,8 @@ fun GamePage(incoming: Uri?, consume: () -> Unit, exit: () -> Unit) {
                                 prefs.edit().putInt("gbaActiveSlot", i).apply()
                             }
                         }
+                        if(gameUri!=null && current in occupied)
+                            SlotImage(gameUri,current,previewRevision,"槽位 $current") { readPreview(current) }
                         ActionList {
                             MenuAction("保存") { command.set(1) }
                             MenuAction("读取") { command.set(2) }

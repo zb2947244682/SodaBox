@@ -172,3 +172,4 @@ SRAM、EEPROM 和 Flash 都先写入模拟器内存。单机模式下，mGBA 判
 源码地址和提交见 [sources.json](arcade/sources.json)，兼容补丁和命令见 [build-cores.ps1](arcade/build-cores.ps1)。源码缓存位于 win-cpp\build\cores。升级前先备份旧源码并移开对应目录与构建缓存。需要 Git、带 CMake 和 Ninja 的 VS x64 C++ 工具、C:\msys64 的 make、MINGW64 GCC。PS3 还需要 CLANG64 的 clang、lld、llvm、cmake、ninja、pkgconf、opencv、glew、vulkan-headers、vulkan-loader，另从指定版本的 FFmpeg 构建静态库。PS3 递归子模块与 LLVM 占用较大。
 
 发布使用 Windows 当前用户的 CNG 非导出密钥 SodaBox.Windows.Arcade.Release。公钥保存在 release-key.txt。更换签名账户或密钥需同步更新主程序和网站上传脚本的信任公钥，并重新发布对应包。不要提交私钥。网站运行 Upload.bat -WindowsOnly 上传 Windows 游戏厅及核心，加 -CoresOnly 仅上传核心和清单，加 -CheckOnly 只检查差异。
+GBA 的存档管理使用九宫格显示本机即时档中的游戏画面。选中槽位后可保存、读取或仅切换槽位。便携档不含画面时显示「暂无快照」。

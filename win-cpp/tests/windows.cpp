@@ -345,10 +345,39 @@ static void CALLBACK drivePanel(HWND parent, UINT, UINT_PTR id, DWORD) {
         SendMessage(panel, WM_KEYDOWN, VK_TAB, 0);
     SendMessage(panel, WM_KEYDOWN, VK_RETURN, 0);
 }
-void exercise(bool loopback) {
+void checkBatchExtract() {
+    auto root = fs::temp_directory_path() / (L"SodaBatch-" + to_wstring(GetCurrentProcessId()) +
+                                            L"-" + to_wstring(GetTickCount64()));
+    verify(fs::create_directory(root));
+    Finally clean{[&] {
+        pack::stop();
+        std::error_code ec;
+        fs::remove_all(root, ec);
+    }};
+    auto folder = root / L"输入" / L"示例 A";
+    fs::create_directories(folder);
+    saveFile(folder / L"inside.txt", Bytes{42});
+    fs::create_directory(root / L"示例 A");
+    auto progress = [](auto, auto) {};
+    auto zip = pack::create({folder}, root / L"示例 A.zip", progress);
+    auto seven = pack::create({folder}, root / L"示例 A.7z", progress);
+    auto other = pack::create({folder / L"inside.txt"}, root / L"另一包.zip", progress);
+    auto payload = zip.wstring() + L'\0' + seven.wstring() + L'\0' + other.wstring();
+    COPYDATASTRUCT data{76, DWORD((payload.size() + 1) * sizeof(wchar_t)), payload.data()};
+    verify(SendMessage(hub, WM_COPYDATA, 0, LPARAM(&data)) != 0);
+    pump(100);
+    for (int j = 0; j < 300 && pack::window.busy; ++j)
+        pump(20);
+    verify(!pack::window.busy && !IsWindowVisible(pack::window.h));
+    verify(fs::is_empty(root / L"示例 A"));
+    for (auto name : {L"示例 A (1)", L"示例 A (2)", L"另一包"})
+        verify(fs::file_size(root / name / L"inside.txt") == 1);
+    puts("Batch extraction forwarding, separate folders and duplicate root handling OK");
+}
+void exercise(bool loopback, bool batch) {
     Apartment com;
     registerUI();
-    if (!loopback)
+    if (!loopback && !batch)
         checkOverlay();
     WNDCLASS wc{};
     wc.lpfnWndProc = host;
@@ -362,6 +391,8 @@ void exercise(bool loopback) {
         shutdownModules();
         DestroyWindow(hub);
     }};
+    if (batch)
+        return checkBatchExtract();
     if (!loopback) {
         verify(!castTool);
         for (int n = 0; n < 3; n++) {
@@ -2753,7 +2784,8 @@ int main(int argc, char** argv) {
         return 77;
     }
     try {
-        exercise(argc > 1 && std::string(argv[1]) == "--cast-loopback");
+        exercise(argc > 1 && std::string(argv[1]) == "--cast-loopback",
+                 argc > 1 && std::string(argv[1]) == "--batch-extract");
         return 0;
     } catch (std::exception& e) {
         printf("%s\n", e.what());

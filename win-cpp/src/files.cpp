@@ -247,10 +247,7 @@ vector<fs::path> pack::choose(HWND owner, bool browse) {
     if (browse) {
         COMDLG_FILTERSPEC filter{L"压缩包和光盘镜像", L"*.zip;*.7z;*.rar;*.iso"};
         check(d->SetFileTypes(1, &filter));
-        auto path = showFileDialog(owner, d.Get());
-        if (path.empty())
-            return {};
-        return {path};
+        check(d->SetTitle(L"打开压缩包 · 多选可分别解压到同名文件夹"));
     }
     FILEOPENDIALOGOPTIONS opts{};
     check(d->GetOptions(&opts));

@@ -323,7 +323,7 @@ static void openPath(const wstring& payload, int mode) {
         return;
     vector<fs::path> extra;
     while (end != wstring::npos) {
-        if (mode < 1 || mode > 3)
+        if (mode != 5 && (mode < 1 || mode > 3))
             return;
         auto start = end + 1;
         end = payload.find(L'\0', start);
@@ -473,7 +473,7 @@ static int runApplication(HINSTANCE instance) {
                         return 1;
                 }
             }
-            if (mode >= 4 && argc != 3)
+            if (mode >= 4 && mode != 5 && argc != 3)
                 return 1;
             for (int i = (mode || clipboardImage || clipboardView || trayOnly) ? 2 : 1; i < argc; ++i) {
                 if (!*argv[i])
@@ -590,7 +590,7 @@ static int runApplication(HINSTANCE instance) {
         if (pack::installed() &&
             RegGetValueW(
                 HKEY_CURRENT_USER, LR"(Software\Classes\AllFilesystemObjects\shell\LiteBox.MultiPack)",
-                L"ExplorerCommandHandler", RRF_RT_REG_SZ, nullptr, nullptr, nullptr) != ERROR_SUCCESS) {
+                L"SodaBatchExtract", RRF_RT_REG_SZ, nullptr, nullptr, nullptr) != ERROR_SUCCESS) {
             updatingMenu = true;
             installWorker.run([] {
                 bool ok = false;
@@ -604,7 +604,7 @@ static int runApplication(HINSTANCE instance) {
                 post([ok] {
                     updatingMenu = false;
                     if (!ok)
-                        warn(L"多选压缩菜单升级失败，请从全部功能重新安装压缩服务");
+                        warn(L"多选压缩与解压菜单升级失败，请从全部功能重新安装压缩服务");
                 });
             });
         }

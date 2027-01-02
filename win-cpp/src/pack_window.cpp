@@ -59,6 +59,9 @@ struct PackWindow final : ToolWindow {
     bool busy = false;
     wstring ext = L".zip";
     fs::path source, output;
+    vector<fs::path> batch;
+    size_t current = 0, failures = 0;
+    wstring problems;
     bool customOutput = false;
     float fraction = -1;
     fs::file_time_type stamp{};
@@ -128,6 +131,9 @@ struct PackWindow final : ToolWindow {
         checked.clear();
         first = 0;
         source.clear();
+        batch.clear();
+        current = failures = 0;
+        problems.clear();
         stamp = {};
         output.clear();
         customOutput = false;
@@ -153,6 +159,34 @@ struct PackWindow final : ToolWindow {
         if (!customOutput && items.size() <= 2)
             output = defaultArchivePath(items, ext);
         first = std::max(0, int(items.size()) - 7);
+    }
+    void extract(const fs::path& path, bool listing = false) {
+        source = path;
+        output = path.parent_path() / path.stem();
+        if (output.filename() == L"." || output.filename() == L".." || output.filename().empty())
+            output = path.parent_path() / L"解压文件";
+        start(listing);
+    }
+    void advance(const wstring& error) {
+        if (!error.empty() && !cancel) {
+            ++failures;
+            problems += L"\n" + source.filename().wstring() + L" · " + error;
+        }
+        if (!cancel || error.empty())
+            ++current;
+        if (!cancel && current < batch.size()) {
+            extract(batch[current]);
+            return;
+        }
+        if (failures || cancel) {
+            auto done = current - failures;
+            auto summary = L"已解压 " + to_wstring(done) + L" 个，失败 " + to_wstring(failures) +
+                           L" 个，未完成 " + to_wstring(batch.size() - done - failures) + L" 个";
+            busy = true;
+            showDetails(h, L"批量解压结果", summary + problems);
+            busy = false;
+        }
+        hide();
     }
     void start(bool listing = false, wstring password = {}, int drag = -1) {
         if (!browse() && items.empty())
@@ -251,14 +285,21 @@ struct PackWindow final : ToolWindow {
                     prepared.reset();
                 if (prompt) {
                     wstring value;
-                    if (!cancel && askPassword(h, value, retry)) {
+                    busy = true;
+                    bool accepted = !cancel && askPassword(h, value, retry);
+                    busy = false;
+                    if (accepted) {
                         start(listing, std::move(value), drag);
                         return;
                     }
+                    if (!batch.empty())
+                        return advance(L"已跳过密码输入");
                     status = L"已取消输入密码";
                     redraw();
                     return;
                 }
+                if (!batch.empty())
+                    return advance(error);
                 if (error.empty()) {
                     stamp = modified;
                     if (listing) {
@@ -277,7 +318,8 @@ struct PackWindow final : ToolWindow {
         redraw();
     }
     void launch(int mode, fs::path path, const vector<fs::path>& extra = {}) {
-        if (mode >= 4 && !pack::supported(path))
+        if (mode >= 4 && (!pack::supported(path) ||
+            std::any_of(extra.begin(), extra.end(), [](const auto& p) { return !pack::supported(p); })))
             return;
         open(20, L"汽水盒子 · 压缩与解压", 760, 568);
         if (!mode)
@@ -288,11 +330,11 @@ struct PackWindow final : ToolWindow {
         }
         reset();
         if (mode >= 4) {
-            source = path;
-            output = path.parent_path() / path.stem();
-            if (output.filename() == L"." || output.filename() == L".." || output.filename().empty())
-                output = path.parent_path() / L"解压文件";
-            start(mode == 4);
+            if (mode == 5 && !extra.empty()) {
+                batch.push_back(path);
+                batch.insert(batch.end(), extra.begin(), extra.end());
+            }
+            extract(path, mode == 4);
         } else {
             ext = mode == 2 ? L".7z" : L".zip";
             add(path);
@@ -318,8 +360,11 @@ struct PackWindow final : ToolWindow {
             reset();
         if (id == 2) {
             auto p = choose(h, true);
-            if (!p.empty())
+            if (p.size() == 1)
                 launch(4, p.front());
+            else if (!p.empty() && confirm(h, L"将 " + to_wstring(p.size()) +
+                L" 个压缩包分别解压到各自所在位置的同名文件夹。已有目录将自动编号。", L"分别解压"))
+                launch(5, p.front(), vector<fs::path>(p.begin() + 1, p.end()));
             return;
         }
         if (id == 3)
@@ -470,7 +515,9 @@ struct PackWindow final : ToolWindow {
                box(40, 118, 320, 36), pal.sub, 13, true);
         g.text(L"大小", box(593, 118, 90, 36), pal.sub, 13, true);
         if (!count())
-            g.text(busy       ? (browse() ? L"正在读取压缩包…" : L"正在准备文件…")
+            g.text(!batch.empty() ? L"分别解压到同名文件夹    " + to_wstring(current + 1) +
+                                      L" / " + to_wstring(batch.size()) + L"    ·    失败 " + to_wstring(failures)
+                   : busy       ? (browse() ? L"正在读取压缩包…" : L"正在准备文件…")
                    : browse() ? L"没有可显示的条目"
                               : L"添加文件或文件夹，或打开已有的 ZIP、7z、RAR 或 ISO 镜像",
                    box(36, 215, w - 72, 70), pal.sub, 15, false, true);

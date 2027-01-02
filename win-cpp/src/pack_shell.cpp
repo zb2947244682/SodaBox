@@ -56,6 +56,7 @@ void service(bool enable, HKEY root, bool multiSelect) {
         set(multi, L"Icon", exe + L",0");
         set(multi, L"MultiSelectModel", L"Player");
         set(multi, L"ExplorerCommandHandler", L"{8BDD43AB-6A9B-434D-9623-9131AEF3D240}");
+        set(multi, L"SodaBatchExtract", L"1");
     } else
         remove(multi);
     auto caps = LR"(Software\LiteBox\Capabilities)";

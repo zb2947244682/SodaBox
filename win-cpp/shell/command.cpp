@@ -60,13 +60,25 @@ struct Selection {
         }
         return args;
     }
-    bool archive() const {
-        if (count != 1)
-            return false;
+    static bool supported(PCWSTR path) {
         auto ext = PathFindExtensionW(path);
         return (!_wcsicmp(ext, L".zip") || !_wcsicmp(ext, L".7z") ||
                 !_wcsicmp(ext, L".rar") || !_wcsicmp(ext, L".iso")) &&
                !PathIsDirectoryW(path);
+    }
+    bool archive() const {
+        if (!count || !supported(path))
+            return false;
+        for (DWORD i = 1; i < count; ++i) {
+            ComPtr<IShellItem> item;
+            PWSTR raw{};
+            const bool ok = SUCCEEDED(selection->GetItemAt(i, &item)) &&
+                            SUCCEEDED(item->GetDisplayName(SIGDN_FILESYSPATH, &raw)) && raw && supported(raw);
+            CoTaskMemFree(raw);
+            if (!ok)
+                return false;
+        }
+        return true;
     }
 };
 struct Command final : RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerCommand> {
@@ -76,7 +88,9 @@ struct Command final : RuntimeClass<RuntimeClassFlags<ClassicCom>, IExplorerComm
     HRESULT STDMETHODCALLTYPE GetTitle(IShellItemArray* items, LPWSTR* out) override {
         Selection s;
         return SHStrDupW(
-            s.load(items) && s.archive() ? L"汽水盒子 · 解压到同名文件夹" : L"汽水盒子 · 添加到压缩包…", out);
+            s.load(items) && s.archive()
+                ? (s.count > 1 ? L"汽水盒子 · 分别解压到同名文件夹" : L"汽水盒子 · 解压到同名文件夹")
+                : L"汽水盒子 · 添加到压缩包…", out);
     }
     HRESULT STDMETHODCALLTYPE GetIcon(IShellItemArray*, LPWSTR* out) override {
         try {
@@ -188,6 +202,11 @@ int run(LPWSTR args) {
         zip.count = 1;
         if (FAILED(SHStrDupW(LR"(C:\fixture example.ZIP)", &zip.path)) || !zip.archive())
             return 7;
+        zip.selection = many.Get();
+        zip.count = 2;
+        if (zip.archive() || !Selection::supported(L"example.7Z") ||
+            !Selection::supported(L"example.rar") || !Selection::supported(L"example.iso"))
+            return 8;
         return 0;
     }
     DWORD cookie{};
